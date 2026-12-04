@@ -365,6 +365,7 @@ export default defineUiToolsLocale<Messages>({
       },
       steps: {
         fallback: 'Étape {number}',
+        label: 'Étapes',
       },
       validation: {
         dateMax: 'Date postérieure au {max}',

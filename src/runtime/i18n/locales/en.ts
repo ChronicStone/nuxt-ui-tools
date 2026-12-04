@@ -363,6 +363,7 @@ export default defineUiToolsLocale<Messages>({
       },
       steps: {
         fallback: 'Step {number}',
+        label: 'Steps',
       },
       validation: {
         dateMax: 'Date after {max}',

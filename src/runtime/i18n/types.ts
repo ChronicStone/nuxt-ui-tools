@@ -513,6 +513,8 @@ export interface UiToolsFormMessages {
   steps: {
     /** Name of a step that declares no title: "Step {number}". */
     fallback: string
+    /** Accessible name of the numbered step line: "Steps". */
+    label: string
   }
   validation: {
     required: string
