@@ -131,7 +131,13 @@ function collectDirtyPaths(
     )
   }
 
-  return Object.is(initial, current) ? [] : [path.join('.')]
+  return Object.is(initial, current) || (isEmptyScalar(initial) && isEmptyScalar(current))
+    ? []
+    : [path.join('.')]
+}
+
+function isEmptyScalar(value: FormValue): boolean {
+  return value === null || value === undefined || value === ''
 }
 
 function collectArrayDirtyPaths(
