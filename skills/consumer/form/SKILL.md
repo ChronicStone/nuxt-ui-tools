@@ -159,6 +159,8 @@ list of paths; when omitted, later input changes do not replace local edits.
 Schema `controls` can set `dirtyCheck`, `autoFocus`, `confirmNavOnDirty`, `syncInput`, and
 `validate`. A successful submit makes the submitted values the new baseline, so `isDirty` turns
 false and `confirmNavOnDirty` stops asking; a navigation made by `onSubmit` itself never asks.
+The dirty check treats `null`, `undefined`, and `''` as the same empty value, so typing into an
+empty field and erasing it leaves the form clean, whichever of the three the input started with.
 A form opened with `createForm` as a modal, drawer, or fullscreen overlay asks the provider's
 `confirm` before Escape, an outside click, the close button, Cancel, or `api.close()` discards
 changes, and stays open when the answer is no; a form never edited closes at once. Set

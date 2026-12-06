@@ -274,6 +274,50 @@ describe('form state', () => {
     harness.unmount()
   })
 
+  it('is not dirty once an emptied field is back to an empty baseline', async () => {
+    const schema = defineFormSchema({
+      actions: [],
+      fields: [
+        { key: 'code', type: 'text' },
+        { key: 'notes', type: 'textarea' },
+        { key: 'missing', type: 'text' },
+      ],
+    })
+    const harness = await mountForm({ input: { code: '', notes: null }, schema })
+    expect(harness.form.isDirty.value).toBeFalsy()
+
+    await harness.setInput('code', 'AB12')
+    await harness.setInput('notes', 'Une note')
+    await harness.setInput('missing', 'x')
+    expect(harness.form.isDirty.value).toBeTruthy()
+
+    await harness.setInput('code', '')
+    await harness.setInput('notes', '')
+    await harness.setInput('missing', '')
+    expect(harness.form.state.get('code')).toBeNull()
+    expect(harness.form.state.get('notes')).toBe('')
+    expect(harness.form.isDirty.value).toBeFalsy()
+    harness.unmount()
+  })
+
+  it('stays dirty when an empty baseline gets a value, or a value is emptied', async () => {
+    const schema = defineFormSchema({
+      actions: [],
+      fields: [
+        { key: 'code', type: 'text' },
+        { key: 'city', type: 'text' },
+      ],
+    })
+    const harness = await mountForm({ input: { city: 'Melun', code: '' }, schema })
+
+    await harness.setInput('code', 'AB12')
+    expect(harness.form.isDirty.value).toBeTruthy()
+    await harness.setInput('code', '')
+    await harness.setInput('city', '')
+    expect(harness.form.isDirty.value).toBeTruthy()
+    harness.unmount()
+  })
+
   it('excludes ignored dirty paths from the dirty state', async () => {
     const schema = defineFormSchema({
       actions: [],
