@@ -1,3 +1,15 @@
+## v1.36.2
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.36.1...v1.36.2)
+
+### 🩹 Fixes
+
+- **form:** A field typed into and then erased no longer leaves the form dirty: the dirty check treats `null`, `undefined` and `''` as the same empty value, whichever one the input started with. Stored values and the output are unchanged ([#102](https://github.com/ChronicStone/nuxt-ui-tools/pull/102))
+
+### ❤️ Contributors
+
+- Achraf931 ([@Achraf931](https://github.com/Achraf931))
+
 ## v1.36.1
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.36.0...v1.36.1)
