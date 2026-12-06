@@ -1,3 +1,11 @@
+## v1.36.3
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.36.2...v1.36.3)
+
+### 🩹 Fixes
+
+- **form:** A stepped form shows its steps as one quiet numbered line, « 1 Choisir · 2 Vérifier », the current step in ink and the others muted, instead of solid and soft badges. The line is an `<ol aria-label>` whose current item carries `aria-current="step"`; the `stepper` and `step` ui slots still apply
+
 ## v1.36.2
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.36.1...v1.36.2)
