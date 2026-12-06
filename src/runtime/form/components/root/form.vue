@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import UAlert from '@nuxt/ui/components/Alert.vue'
-import UBadge from '@nuxt/ui/components/Badge.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import USkeleton from '@nuxt/ui/components/Skeleton.vue'
 import { useScrollShadow } from '@nuxt/ui/composables/useScrollShadow'
@@ -290,20 +289,36 @@ function getSchemaShowStepper(schema: FormValue) {
         />
       </div>
 
-      <div
+      <ol
         v-if="runtime.isStepped.value && showStepper"
-        :class="mergeFormUiClass('flex flex-wrap gap-2', formUi.ui.value.root?.ui?.stepper)"
+        :aria-label="t('form.steps.label')"
+        :class="
+          mergeFormUiClass(
+            'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-4',
+            formUi.ui.value.root?.ui?.stepper,
+          )
+        "
       >
-        <UBadge
+        <li
           v-for="(step, index) in runtime.steps.value"
           :key="step.key"
-          :color="step.active ? 'primary' : 'neutral'"
-          :variant="step.active ? 'solid' : 'soft'"
-          :class="formUi.ui.value.root?.ui?.step"
+          :aria-current="step.active ? 'step' : undefined"
+          :data-active="step.active || undefined"
+          :class="
+            mergeFormUiClass(
+              'flex min-w-0 items-center gap-2',
+              step.active ? 'font-medium text-highlighted' : 'text-muted',
+              formUi.ui.value.root?.ui?.step,
+            )
+          "
         >
-          {{ stepLabel(index) }}
-        </UBadge>
-      </div>
+          <span v-if="index > 0" aria-hidden="true" class="text-dimmed">·</span>
+          <span class="truncate"
+            ><span class="tabular-nums">{{ index + 1 }}</span
+            >&nbsp;{{ stepLabel(index) }}</span
+          >
+        </li>
+      </ol>
     </header>
 
     <div
