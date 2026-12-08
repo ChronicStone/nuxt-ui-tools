@@ -1,3 +1,11 @@
+## v1.36.4
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.36.3...v1.36.4)
+
+### 🩹 Fixes
+
+- **table:** Spare width no longer grows a column past its `maxWidth`. When the table is wider than its columns, the extra width is shared in proportion to each column's size, but a column stops at its `maxWidth` and what it cannot take goes to the columns that still have room. Give fixed columns (a number, a date, a status) `maxWidth` equal to `width` and the text columns get all the extra room. When every column is capped, the rest is shared as before so the table still fills its body
+
 ## v1.36.3
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.36.2...v1.36.3)
