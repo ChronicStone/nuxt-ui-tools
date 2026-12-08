@@ -46,7 +46,7 @@ function startResize(event: MouseEvent | TouchEvent) {
     >
       <button
         type="button"
-        class="nut-dl-th__btn flex h-full w-full min-w-0 items-center gap-1 bg-transparent text-left transition-colors duration-100 outline-none hover:text-highlighted focus-visible:text-highlighted"
+        class="nut-dl-th__btn flex h-full w-full min-w-0 items-center gap-1 bg-transparent text-left transition-colors duration-100 outline-none hover:text-highlighted focus-visible:text-highlighted focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         :class="[
           align === 'right'
             ? 'flex-row-reverse text-right'
