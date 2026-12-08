@@ -292,7 +292,7 @@ const columnWidths = computed(() => {
   const grown = distributeSpareWidth({
     columns: growable.map((column) => ({
       id: column.id,
-      maxSize: column.columnDef.maxSize,
+      maxSize: column.columnDef.meta?.maxWidth,
       size: column.getSize(),
     })),
     spare,
@@ -302,7 +302,15 @@ const columnWidths = computed(() => {
   }
   return widths
 })
-const filled = computed(() => spareWidth.value > 0 && growableColumns.value.length === 0)
+/* Spare width no column may take (none is growable, or all are at their `maxWidth`) goes to an
+   empty fill column. Under a pixel is rounding, not room. */
+const filled = computed(() => {
+  const grown = leafColumns.value.reduce(
+    (sum, leaf) => sum + (columnWidths.value.get(leaf.id) ?? leaf.getSize()) - leaf.getSize(),
+    0,
+  )
+  return spareWidth.value - grown >= 1
+})
 const tableCols = computed(() => {
   const cols: { key: string; width?: string }[] = leafColumns.value.map((leaf) => ({
     key: leaf.id,

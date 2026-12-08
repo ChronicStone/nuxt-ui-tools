@@ -119,6 +119,8 @@ export interface DataListColumnMeta {
   ellipsis?: boolean
   skeleton?: TableColumnSkeleton
   lines?: number
+  /** The schema's `maxWidth`, absent when the author set none. Caps how far spare width grows it. */
+  maxWidth?: number
   render: (params: { row: GenericObject; index: number }) => import('vue').VNodeChild
   renderHeader?: () => import('vue').VNodeChild
 }

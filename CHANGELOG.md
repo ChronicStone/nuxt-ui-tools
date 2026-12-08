@@ -4,7 +4,7 @@
 
 ### 🩹 Fixes
 
-- **table:** Spare width no longer grows a column past its `maxWidth`. When the table is wider than its columns, the extra width is shared in proportion to each column's size, but a column stops at its `maxWidth` and what it cannot take goes to the columns that still have room. Give fixed columns (a number, a date, a status) `maxWidth` equal to `width` and the text columns get all the extra room. When every column is capped, the rest is shared as before so the table still fills its body
+- **table:** Spare width no longer grows a column past its `maxWidth`. When the table is wider than its columns, the extra width is shared in proportion to each column's size; a column stops at its `maxWidth` and what it cannot take is shared again between the columns that still have room. Only a `maxWidth` you set caps this growth: a column without one takes as much as its share gives it. Give fixed columns (a number, a date, a status) `maxWidth` equal to `width` and the text columns get all the extra room. When every column is capped, the columns keep their maximum and the rest of the row stays empty, before the end-pinned columns
 
 ## v1.36.3
 
