@@ -25,6 +25,8 @@ const props = defineProps<{
   previewSummary?: string
   active?: boolean
   dynamic?: boolean
+  /** Whether the filter's popover is open: each button that opens it says so (the tag itself is no trigger). */
+  expanded?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -77,6 +79,10 @@ const previewItems = computed<{ label: string; icon?: string; color?: string }[]
     ? props.previewEntries
     : (props.previewTags ?? []).map((label) => ({ label })),
 )
+const popupProps = computed(() => ({
+  'aria-haspopup': 'dialog' as const,
+  'aria-expanded': props.expanded === true,
+}))
 const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.toolbarGap}`)
 </script>
 
@@ -92,7 +98,7 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
   >
     <template v-if="showOperatorPickerFirst">
       <UButton
-        v-bind="triggerProps"
+        v-bind="{ ...triggerProps, ...popupProps }"
         :ui="{ base: mergeDataListUiClass(DORMANT_CLASS, undefined, ui?.trigger) }"
         @click.stop="emit('requestMatchMode')"
       >
@@ -109,7 +115,7 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
 
     <UButton
       v-else-if="!props.active"
-      v-bind="triggerProps"
+      v-bind="{ ...triggerProps, ...popupProps }"
       :ui="{ base: mergeDataListUiClass(DORMANT_CLASS, undefined, ui?.trigger) }"
       @click.stop="emit('activate', props.operator)"
     >
@@ -135,7 +141,7 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
       "
     >
       <UButton
-        v-bind="activeProps"
+        v-bind="{ ...activeProps, ...popupProps }"
         :ui="{
           base: mergeDataListUiClass(
             'nut-dl-tag__label min-w-0 shrink-0 pr-1 text-muted hover:bg-transparent',
@@ -157,7 +163,7 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
 
       <UButton
         v-if="showMatchMode"
-        v-bind="operatorProps"
+        v-bind="{ ...operatorProps, ...popupProps }"
         :label="props.operatorLabel"
         trailing-icon="i-lucide-chevron-down"
         :ui="{ base: mergeDataListUiClass('shrink-0', undefined, ui?.operatorTrigger) }"
@@ -165,7 +171,7 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
       />
 
       <UButton
-        v-bind="valueProps"
+        v-bind="{ ...valueProps, ...popupProps }"
         :ui="{
           base: mergeDataListUiClass(
             'nut-dl-tag__value min-w-0 max-w-[min(22rem,45vw)] overflow-hidden px-1 hover:bg-transparent',
@@ -227,13 +233,13 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
       </UButton>
 
       <UButton
-        v-bind="dismissProps"
+        v-bind="props.dynamic ? dismissProps : { ...dismissProps, ...popupProps }"
         :icon="props.dynamic ? 'i-lucide-x' : 'i-lucide-chevron-down'"
         square
         :aria-label="props.dynamic ? 'Clear filter' : props.label"
         :ui="{
           base: mergeDataListUiClass(
-            'nut-dl-tag__dismiss shrink-0 pl-0.5 text-dimmed hover:bg-transparent hover:text-default',
+            'nut-dl-tag__dismiss min-w-6 shrink-0 justify-center pl-0.5 text-dimmed hover:bg-transparent hover:text-default',
             undefined,
             ui?.dismiss,
           ),

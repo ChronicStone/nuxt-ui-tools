@@ -66,6 +66,34 @@ describe('filter tags bar', () => {
     expect(w.find('.nut-dl-tag--clear').exists()).toBeFalsy()
   })
 
+  it('says on its own buttons that a tag opens its editor, not on the tag around them', async () => {
+    harness = await mountTags({
+      schema: createAccountsSchema({ statusDefault: ['active'] }),
+    })
+    const w = harness.wrapper
+    const wrap = w.find('.nut-dl-tag-wrap')
+    expect([wrap.attributes('aria-expanded'), wrap.attributes('type')]).toStrictEqual([
+      undefined,
+      undefined,
+    ])
+    const value = w.find('.nut-dl-tag__value')
+    expect([value.attributes('aria-haspopup'), value.attributes('aria-expanded')]).toStrictEqual([
+      'dialog',
+      'false',
+    ])
+
+    await value.trigger('click')
+    await harness.flush()
+    expect(w.find('.nut-dl-tag__value').attributes('aria-expanded')).toBe('true')
+  })
+
+  it('gives the dismiss button of a tag a 24 px target', async () => {
+    harness = await mountTags({
+      schema: createAccountsSchema({ statusDefault: ['active'] }),
+    })
+    expect(harness.wrapper.find('.nut-dl-tag__dismiss').classes()).toContain('min-w-6')
+  })
+
   it('selects an option when clicking the row outside its text and checkbox', async () => {
     harness = await mountTags({
       schema: createAccountsSchema({ statusDefault: ['active'] }),
