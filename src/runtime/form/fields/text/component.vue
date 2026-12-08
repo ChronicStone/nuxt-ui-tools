@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import UButton from '@nuxt/ui/components/Button.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
+import { useResizeObserver } from '@vueuse/core'
 import { vMaska } from 'maska/vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { Directive } from 'vue'
 
 import { useUiToolsLocale } from '../../../i18n/use-locale'
@@ -67,6 +68,63 @@ const hasLeading = computed(() => Boolean(prefix.value) || Boolean(fieldProps.va
 const hasTrailing = computed(
   () => Boolean(suffix.value) || Boolean(fieldProps.value.trailingIcon) || showClear.value,
 )
+// The input pads one icon's width at each end, but a text prefix or suffix (`https://`, a site
+// address, a unit) is wider and would sit over the value. The padding follows the measured width
+// of the slot, estimated from the text's length until it is laid out.
+const AFFIX_GAP_PX = 6
+const leadingSlot = ref<HTMLElement | null>(null)
+const trailingSlot = ref<HTMLElement | null>(null)
+const leadingWidth = ref<number | null>(null)
+const trailingWidth = ref<number | null>(null)
+
+function slotOf(element: HTMLElement | null) {
+  return element?.closest<HTMLElement>('[data-slot="leading"], [data-slot="trailing"]') ?? null
+}
+
+useResizeObserver(
+  () => slotOf(leadingSlot.value),
+  ([entry]) => {
+    leadingWidth.value = entry ? (entry.target as HTMLElement).offsetWidth : null
+  },
+)
+useResizeObserver(
+  () => slotOf(trailingSlot.value),
+  ([entry]) => {
+    trailingWidth.value = entry ? (entry.target as HTMLElement).offsetWidth : null
+  },
+)
+
+function affixInset(measured: number | null, text: string | undefined) {
+  return measured
+    ? `${measured + AFFIX_GAP_PX}px`
+    : `${Math.max(2.25, (text?.length ?? 0) * 0.55 + 1.5)}rem`
+}
+
+// A long affix gives up its start, never the value: each one takes at most half the input, and
+// the prefix is cut from the left so its end (`…/boutique/`) stays next to the value.
+const affixUi = computed(() => ({
+  ...controlProps.value.ui,
+  leading: mergeFormUiClass(controlProps.value.ui?.leading, prefix.value ? 'max-w-1/2' : undefined),
+  trailing: mergeFormUiClass(
+    controlProps.value.ui?.trailing,
+    suffix.value ? 'max-w-1/2' : undefined,
+  ),
+  base: mergeFormUiClass(
+    controlProps.value.ui?.base,
+    mergeFormUiClass(
+      prefix.value ? 'ps-(--nut-form-prefix-width)' : undefined,
+      suffix.value ? 'pe-(--nut-form-suffix-width)' : undefined,
+    ),
+  ),
+}))
+const affixStyle = computed(() => ({
+  ...(prefix.value
+    ? { '--nut-form-prefix-width': affixInset(leadingWidth.value, prefix.value) }
+    : {}),
+  ...(suffix.value
+    ? { '--nut-form-suffix-width': affixInset(trailingWidth.value, suffix.value) }
+    : {}),
+}))
 const controlClass = computed(() =>
   mergeFormUiClass(
     mergeFormUiClass('w-full', fieldProps.value.mono ? 'font-mono tabular-nums' : undefined),
@@ -105,6 +163,8 @@ function clear() {
     v-model="model"
     v-optional-maska="maskOptions"
     v-bind="controlProps"
+    :ui="affixUi"
+    :style="affixStyle"
     :class="controlClass"
     :type="fieldProps.inputType ?? 'text'"
     :placeholder="placeholder"
@@ -117,10 +177,24 @@ function clear() {
     @blur="handleBlur"
   >
     <template v-if="prefix" #leading>
-      <span class="text-sm text-muted" data-form-prefix="">{{ prefix }}</span>
+      <span
+        ref="leadingSlot"
+        dir="rtl"
+        class="block min-w-0 truncate text-sm text-muted"
+        :title="prefix"
+        data-form-prefix=""
+        ><bdi dir="ltr">{{ prefix }}</bdi></span
+      >
     </template>
     <template v-if="hasTrailing" #trailing>
-      <span v-if="suffix" class="text-sm text-muted" data-form-suffix="">{{ suffix }}</span>
+      <span
+        v-if="suffix"
+        ref="trailingSlot"
+        class="block min-w-0 truncate text-sm text-muted"
+        :title="suffix"
+        data-form-suffix=""
+        >{{ suffix }}</span
+      >
       <UButton
         v-if="showClear"
         icon="i-lucide-x"
@@ -139,6 +213,8 @@ function clear() {
       v-model="model"
       v-optional-maska="maskOptions"
       v-bind="controlProps"
+      :ui="affixUi"
+      :style="affixStyle"
       :class="controlClass"
       :type="fieldProps.inputType ?? 'text'"
       :placeholder="placeholder"
@@ -151,10 +227,24 @@ function clear() {
       @blur="handleBlur"
     >
       <template v-if="prefix" #leading>
-        <span class="text-sm text-muted" data-form-prefix="">{{ prefix }}</span>
+        <span
+          ref="leadingSlot"
+          dir="rtl"
+          class="block min-w-0 truncate text-sm text-muted"
+          :title="prefix"
+          data-form-prefix=""
+          ><bdi dir="ltr">{{ prefix }}</bdi></span
+        >
       </template>
       <template v-if="hasTrailing" #trailing>
-        <span v-if="suffix" class="text-sm text-muted" data-form-suffix="">{{ suffix }}</span>
+        <span
+          v-if="suffix"
+          ref="trailingSlot"
+          class="block min-w-0 truncate text-sm text-muted"
+          :title="suffix"
+          data-form-suffix=""
+          >{{ suffix }}</span
+        >
         <UButton
           v-if="showClear"
           icon="i-lucide-x"

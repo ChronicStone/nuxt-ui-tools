@@ -1,3 +1,11 @@
+## v1.36.5
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.36.4...v1.36.5)
+
+### 🩹 Fixes
+
+- **form:** A text field's `prefix` and `suffix` no longer sit over the value. The input used to pad one icon's width at each end, so a longer affix (`https://`, a site address, a unit) covered what was typed. The padding now follows the affix's measured width, estimated from its length until it is laid out. A long affix takes at most half the input: a prefix is cut from its start (`…/boutique/`) so its end stays next to the value, and the full text shows on hover
+
 ## v1.36.4
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.36.3...v1.36.4)
