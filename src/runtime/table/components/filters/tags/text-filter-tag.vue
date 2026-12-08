@@ -173,6 +173,7 @@ function handleValueUpdate(value: string | number | undefined) {
 <template>
   <FilterPopoverShell
     :open="session.isOpen.value"
+    :anchored="!$slots.trigger"
     :embedded="embedded"
     :transitioning="stageTransitioning"
     :content-class="
@@ -196,6 +197,7 @@ function handleValueUpdate(value: string | number | undefined) {
       }"
     >
       <TableFilterTrigger
+        :expanded="session.isOpen.value"
         :label="internals.filters.getFilterLabelText({ label: definition.label })"
         :leading-icon="resolveFilterTriggerIcon(definition)"
         :operator="operator"
