@@ -71,6 +71,12 @@ describe('text parity props', () => {
 
     expect(harness.field('rate').find('[data-form-prefix]').text()).toBe('1 USD =')
     expect(harness.field('rate').find('[data-form-suffix]').text()).toBe('EUR')
+    // The input pads to the affixes instead of one icon's width, so they never cover the value.
+    const input = harness.field('rate').find('input').element as HTMLInputElement
+    expect(input.className).toContain('ps-(--nut-form-prefix-width)')
+    expect(input.className).toContain('pe-(--nut-form-suffix-width)')
+    expect(input.style.getPropertyValue('--nut-form-prefix-width')).not.toBe('')
+    expect(input.style.getPropertyValue('--nut-form-suffix-width')).not.toBe('')
     await harness.field('rate').find('[data-form-clear]').trigger('click')
     expect(harness.form.state.get('rate')).toBeNull()
     harness.unmount()
