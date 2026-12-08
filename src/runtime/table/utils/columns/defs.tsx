@@ -107,10 +107,11 @@ export function createColumnDefs(options: {
     const authored = normalizeColumnSize({ size: runtimeColumn.width })
     const min = normalizeColumnSize({ size: runtimeColumn.minWidth }) ?? MIN_COLUMN_SIZE
     const floor = headerFloor(runtimeColumn.label, sortable)
+    const maxWidth = normalizeColumnSize({ size: runtimeColumn.maxWidth })
     defs.push({
       enableResizing: column.resizable !== false,
       id: runtimeColumn.id,
-      maxSize: normalizeColumnSize({ size: runtimeColumn.maxWidth }) ?? MAX_COLUMN_SIZE,
+      maxSize: maxWidth ?? MAX_COLUMN_SIZE,
       meta: {
         align: runtimeColumn.align,
         canHide: runtimeColumn.canHide,
@@ -118,6 +119,7 @@ export function createColumnDefs(options: {
         icon: runtimeColumn.icon,
         label: runtimeColumn.label,
         lines: runtimeColumn.lines,
+        maxWidth,
         render: ({ row, index }) =>
           renderColumnCell({ column, params: options.params, row, rowIndex: index }),
         skeleton: runtimeColumn.skeleton ?? (runtimeColumn.align === 'right' ? 'number' : 'text'),

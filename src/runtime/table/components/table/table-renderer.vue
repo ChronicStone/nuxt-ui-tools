@@ -26,6 +26,7 @@ import {
   SELECT_COLUMN_WIDTH,
   TREE_COLUMN_ID,
 } from '../../utils/columns/types'
+import { distributeSpareWidth } from '../../utils/columns/widths'
 import {
   TREE_CHECK_WIDTH,
   TREE_GAP,
@@ -285,20 +286,31 @@ const columnWidths = computed(() => {
   const widths = new Map(leafColumns.value.map((leaf) => [leaf.id, leaf.getSize()]))
   const spare = spareWidth.value
   const growable = growableColumns.value
-  const base = growable.reduce((sum, column) => sum + column.getSize(), 0)
-  if (spare === 0 || base === 0) {
+  if (spare === 0 || growable.length === 0) {
     return widths
   }
-  let remaining = spare
-  growable.forEach((column, index) => {
-    const share =
-      index === growable.length - 1 ? remaining : Math.floor((spare * column.getSize()) / base)
-    widths.set(column.id, column.getSize() + share)
-    remaining -= share
+  const grown = distributeSpareWidth({
+    columns: growable.map((column) => ({
+      id: column.id,
+      maxSize: column.columnDef.meta?.maxWidth,
+      size: column.getSize(),
+    })),
+    spare,
   })
+  for (const [id, width] of grown) {
+    widths.set(id, width)
+  }
   return widths
 })
-const filled = computed(() => spareWidth.value > 0 && growableColumns.value.length === 0)
+/* Spare width no column may take (none is growable, or all are at their `maxWidth`) goes to an
+   empty fill column. Under a pixel is rounding, not room. */
+const filled = computed(() => {
+  const grown = leafColumns.value.reduce(
+    (sum, leaf) => sum + (columnWidths.value.get(leaf.id) ?? leaf.getSize()) - leaf.getSize(),
+    0,
+  )
+  return spareWidth.value - grown >= 1
+})
 const tableCols = computed(() => {
   const cols: { key: string; width?: string }[] = leafColumns.value.map((leaf) => ({
     key: leaf.id,

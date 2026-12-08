@@ -451,6 +451,8 @@ export function createAuditSchema(
     onPage?: (cursor: string | null) => void
     /** Reads each event as a summary row. */
     summary?: boolean
+    /** Sizing per column, to drive how spare width is shared. */
+    sizes?: Partial<Record<'action' | 'actor' | 'at', { width?: number; maxWidth?: number }>>
   } = {},
 ) {
   const total = options.total ?? 45
@@ -503,9 +505,9 @@ export function createAuditSchema(
     }),
     table: {
       columns: (column) => [
-        column.field('action', { label: 'Action', width: 160 }),
-        column.field('actor', { label: 'Acteur' }),
-        column.field('at', { label: 'Date' }),
+        column.field('action', { label: 'Action', width: 160, ...options.sizes?.action }),
+        column.field('actor', { label: 'Acteur', ...options.sizes?.actor }),
+        column.field('at', { label: 'Date', ...options.sizes?.at }),
       ],
       summary: options.summary
         ? {
