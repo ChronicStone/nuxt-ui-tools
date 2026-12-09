@@ -77,6 +77,16 @@ export interface FormPageSection<
    * the section takes the whole row.
    */
   span?: number
+  /**
+   * Places the section in the page's side column, a second column beside the main one, so a short
+   * card (billing, documents) keeps its own height instead of stretching to a neighbour's. The
+   * main sections stack in the first column and the `aside` sections in the second, each in
+   * declaration order, and the two columns are not aligned row by row. The side column is 372px
+   * wide (`--nut-form-page-aside-width`) once the sections area is at least 48rem wide; below that
+   * width the page is one column: the main sections, then the `aside` ones. A page where no
+   * visible section is `aside` keeps its layout, and while one is, `span` has no effect.
+   */
+  aside?: boolean
   /** Raw dependency paths read before evaluating `condition`. */
   dependencies?: readonly (string | readonly [string, string])[]
   /** Hides the section, its navigation entry, and its fields while it returns `false`. */
@@ -202,6 +212,8 @@ export type FormPageSectionStatus = 'invalid' | 'pending' | 'complete' | 'option
 export interface FormPageSectionState {
   /** Section key. */
   key: string
+  /** True when the section sits in the side column of the page, see `FormPageSection.aside`. */
+  aside: boolean
   /** Position among the visible sections. */
   index: number
   /** Resolved title. */
@@ -219,7 +231,10 @@ export interface FormPageSectionState {
   missing: number
   /** Number of required fields, the fields of array items included. */
   required: number
-  /** Columns, out of twelve, the section takes on a wide sections area: 12 without a `span`. */
+  /**
+   * Columns, out of twelve, the section takes on a wide sections area: 12 without a `span`. Not
+   * applied while the page has a side column.
+   */
   span: number
   /** Where the section stands, see `FormPageSectionStatus`. */
   status: FormPageSectionStatus

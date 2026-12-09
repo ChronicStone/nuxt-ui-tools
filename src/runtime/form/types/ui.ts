@@ -293,6 +293,17 @@ export interface FormPageUi {
   /** The bold "3 sections" of the summary. */
   navigationSummaryCount?: FormUiClass
   sections?: FormUiClass
+  /**
+   * Main column of the sections, with at least one `aside` section on the page. Stacks the
+   * sections that are not `aside`.
+   */
+  sectionsMain?: FormUiClass
+  /**
+   * Side column of the sections, for the `aside` sections. Its width is the
+   * `--nut-form-page-aside-width` variable (`372px` by default), set on the sections or an
+   * element around them.
+   */
+  sectionsAside?: FormUiClass
   /** Placeholder card shown while the schema context loads. */
   sectionSkeleton?: FormUiClass
   section?: FormUiClass

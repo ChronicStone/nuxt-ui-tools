@@ -914,6 +914,166 @@ describe('form page panels, spans and status', () => {
   })
 })
 
+function asideSection(key: string, aside?: boolean) {
+  return defineFormPageSection({
+    aside,
+    fields: [{ key: `${key}Field`, label: key, type: 'text' }],
+    key,
+    label: key,
+  })
+}
+
+function asideSchema(ui?: FormUiConfig) {
+  return defineFormPageSchema({
+    sections: [
+      asideSection('identity'),
+      asideSection('type', true),
+      asideSection('address'),
+      asideSection('billing', true),
+      asideSection('contacts'),
+    ],
+    ui,
+  })
+}
+
+const columnKeys = (harness: PageHarness, column: string) =>
+  [
+    ...harness.wrapper.element.querySelectorAll(
+      `[data-form-page-column="${column}"] [data-form-page-section]`,
+    ),
+  ].map((element) => element.getAttribute('data-form-page-section'))
+
+describe('a form page side column', () => {
+  it('stacks the main and the aside sections in two columns, each in order', async () => {
+    const harness = await mountPage({ schema: asideSchema() })
+    const sections = harness.wrapper.find('[data-form-page-sections]')
+    const grid = harness.wrapper.find('[data-form-page-columns]')
+
+    expect(sections.classes()).toEqual(
+      expect.arrayContaining(['@container/form-sections', 'flex', 'flex-col']),
+    )
+    expect(grid.classes()).toEqual(
+      expect.arrayContaining([
+        'grid-cols-1',
+        '@3xl/form-sections:grid-cols-[minmax(0,1fr)_var(--nut-form-page-aside-width,372px)]',
+        '@3xl/form-sections:items-start',
+      ]),
+    )
+    expect(harness.wrapper.findAll('[data-form-page-column]')).toHaveLength(2)
+    expect(columnKeys(harness, 'main')).toEqual(['identity', 'address', 'contacts'])
+    expect(columnKeys(harness, 'aside')).toEqual(['type', 'billing'])
+    // The navigation keeps the order of the schema, whatever the column.
+    expect(
+      harness.wrapper.findAll('[data-form-page-section]').map((w) => w.attributes('id')),
+    ).toEqual(['identity', 'address', 'contacts', 'type', 'billing'])
+  })
+
+  it('ignores a span while the page has a side column', async () => {
+    const harness = await mountPage({
+      schema: defineFormPageSchema({
+        sections: [
+          defineFormPageSection({
+            fields: [{ key: 'a', label: 'A', type: 'text' }],
+            key: 'main',
+            label: 'Main',
+            span: 4,
+          }),
+          defineFormPageSection({
+            aside: true,
+            fields: [{ key: 'b', label: 'B', type: 'text' }],
+            key: 'side',
+            label: 'Side',
+          }),
+        ],
+      }),
+    })
+
+    expect(harness.wrapper.find('[data-form-page-sections]').classes()).not.toContain(
+      'grid-cols-12',
+    )
+    expect(harness.section('main').classList).not.toContain('col-span-12')
+    expect(harness.section('main').style.getPropertyValue('--nut-form-page-section-span')).toBe('')
+  })
+
+  it('leaves no empty column when the aside sections are hidden', async () => {
+    const harness = await mountPage({
+      schema: defineFormPageSchema({
+        sections: [
+          defineFormPageSection({
+            fields: [{ key: 'kind', label: 'Type', type: 'text' }],
+            key: 'type',
+            label: 'Type',
+          }),
+          defineFormPageSection({
+            aside: true,
+            condition: ({ deps }) => deps.get('kind') === 'show',
+            dependencies: ['kind'],
+            fields: [{ key: 'doc', label: 'Doc', type: 'text' }],
+            key: 'documents',
+            label: 'Documents',
+          }),
+        ],
+      }),
+    })
+
+    expect(harness.wrapper.find('[data-form-page-columns]').exists()).toBe(false)
+    expect(harness.wrapper.find('[data-form-page-column]').exists()).toBe(false)
+    expect(harness.wrapper.find('[data-form-page-sections]').classes()).toContain('flex')
+
+    await harness.setValue('kind', 'show')
+    expect(columnKeys(harness, 'aside')).toEqual(['documents'])
+    expect(columnKeys(harness, 'main')).toEqual(['type'])
+
+    await harness.setValue('kind', 'hide')
+    expect(harness.wrapper.find('[data-form-page-column="aside"]').exists()).toBe(false)
+    expect(harness.wrapper.find('[data-form-page-columns]').exists()).toBe(false)
+  })
+
+  it('keeps one section column when no section is aside', async () => {
+    const harness = await mountPage({ schema: accountSchema() })
+
+    expect(harness.wrapper.find('[data-form-page-columns]').exists()).toBe(false)
+    expect(harness.wrapper.find('[data-form-page-column]').exists()).toBe(false)
+    expect(harness.wrapper.find('[data-form-page-sections]').classes()).not.toContain(
+      '@container/form-sections',
+    )
+    // A span grid stays a span grid.
+    const spanned = await mountPage({ schema: spanSchema() })
+    expect(spanned.wrapper.find('[data-form-page-columns]').exists()).toBe(false)
+    expect(spanned.wrapper.find('[data-form-page-sections]').classes()).toContain('grid-cols-12')
+  })
+
+  it('tells the section state which sections are aside', async () => {
+    const harness = await mountPage({
+      layout: () => [
+        h(FormPageSections, null, {
+          actions: ({ section }: { section: { key: string; aside: boolean } }) =>
+            h('i', { 'data-aside-of': section.key, 'data-aside': String(section.aside) }),
+        }),
+      ],
+      schema: asideSchema(),
+    })
+    const aside = (key: string) =>
+      harness.wrapper.element.querySelector(`[data-aside-of="${key}"]`)?.getAttribute('data-aside')
+
+    expect(aside('identity')).toBe('false')
+    expect(aside('type')).toBe('true')
+    expect(aside('billing')).toBe('true')
+  })
+
+  it('merges the page ui over the columns', async () => {
+    const harness = await mountPage({
+      schema: asideSchema({
+        page: { ui: { sectionsAside: 'gap-3 bg-red-500', sectionsMain: 'gap-3' } },
+      }),
+    })
+    const column = (key: string) => harness.wrapper.find(`[data-form-page-column="${key}"]`)
+
+    expect(column('main').classes()).toContain('gap-3')
+    expect(column('aside').classes()).toEqual(expect.arrayContaining(['gap-3', 'bg-red-500']))
+  })
+})
+
 describe('a flush section', () => {
   it('leaves the padding off its body and keeps it on the others', async () => {
     const harness = await mountPage({

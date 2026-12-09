@@ -613,6 +613,19 @@ the ones on a row stretch to the same height. Without a `span` a section takes t
 a page where no section sets one keeps its single column. Set spans only where the sections are
 short and related; a stack of full rows is the right layout for most forms.
 
+`aside: true` puts a section in the page's side column instead. The main sections stack in one
+column and the `aside` ones in a second, 372px wide (`--nut-form-page-aside-width`) once the
+sections area is 48rem wide, each column in declaration order. The columns are independent, not
+aligned row by row, so a short card keeps its own height. Below 48rem the page is one column: the
+main sections, then the aside ones. Style the columns with `ui.page.ui.sectionsMain` and
+`sectionsAside`; the gap comes from `ui.page.ui.sections`. While a visible section is `aside`,
+`span` has no effect, and a column with no visible section is not drawn. The section state
+carries `aside: boolean`.
+
+```ts
+defineFormPageSection({ key: 'billing', label: 'Billing', aside: true, fields: [...] })
+```
+
 `page.status: true` shows where each section stands at the end of its heading: "2 sur 3" while
 required fields are missing, "Complété", or "À corriger" once a field shows an error. An optional
 section with nothing entered shows its "Facultatif" tag in that same place. Style it with `ui.page.ui.sectionStatus`
