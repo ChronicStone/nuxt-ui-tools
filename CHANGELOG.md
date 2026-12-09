@@ -1,3 +1,11 @@
+## v1.37.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.36.5...v1.37.0)
+
+### 🚀 Enhancements
+
+- **form:** A form page can have a side column. Set `aside: true` on a `defineFormPageSection` and the section moves to a second column beside the main one: the main sections stack in the first column and the `aside` ones in the second, each in declaration order, and the two columns are independent (not aligned row by row), so a short card keeps its own height instead of stretching to a neighbour's. The side column is 372px wide (`--nut-form-page-aside-width`) once the sections area is 48rem wide; below that the page is one column, the main sections first. Style the columns with `ui.page.ui.sectionsMain` and `ui.page.ui.sectionsAside`; the gap between cards still comes from `ui.page.ui.sections`. While a visible section is `aside`, `span` has no effect, and a column without a visible section is not drawn. `FormPageSectionState` carries `aside: boolean`. A page where no visible section is `aside` is unchanged
+
 ## v1.36.5
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.36.4...v1.36.5)
