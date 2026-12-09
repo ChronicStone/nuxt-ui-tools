@@ -618,8 +618,9 @@ column and the `aside` ones in a second, 372px wide (`--nut-form-page-aside-widt
 sections area is 48rem wide, each column in declaration order. The columns are independent, not
 aligned row by row, so a short card keeps its own height. Below 48rem the page is one column: the
 main sections, then the aside ones. Style the columns with `ui.page.ui.sectionsMain` and
-`sectionsAside`; the gap comes from `ui.page.ui.sections`. While a visible section is `aside`,
-`span` has no effect, and a column with no visible section is not drawn. The section state
+`sectionsAside`; the gap comes from `ui.page.ui.sections`. Once a section is `aside`, `span`
+has no effect on the page, and a column with no visible section is not drawn (the other takes the
+whole row). The section state
 carries `aside: boolean`.
 
 ```ts

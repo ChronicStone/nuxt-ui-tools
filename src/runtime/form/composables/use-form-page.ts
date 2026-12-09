@@ -68,10 +68,13 @@ export function useFormPage(params: {
   /** Shows where each section stands in its heading, from the `page.status` UI option. */
   const statusVisible = computed(() => root.formUi.ui.value.page?.status === true)
   /**
-   * True once a visible section is `aside`: the sections lay out in a main column and a side
-   * column, and no `span` applies.
+   * True once the page declares an `aside` section, visible or not: the sections lay out in a main
+   * column and a side column, and no `span` applies. Read from the schema, not from what shows,
+   * so a section that appears or hides never moves the others between layouts.
    */
-  const asided = computed(() => sections.value.some((section) => section.aside))
+  const asided = computed(() =>
+    getFormPageSections(root.schema.value).some((entry) => entry.section.aside === true),
+  )
   /** True once a visible section takes less than the full row: the sections lay out in a grid. */
   const spanned = computed(
     () => !asided.value && sections.value.some((section) => section.span < 12),

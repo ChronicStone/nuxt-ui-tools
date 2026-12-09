@@ -294,7 +294,7 @@ export interface FormPageUi {
   navigationSummaryCount?: FormUiClass
   sections?: FormUiClass
   /**
-   * Main column of the sections, with at least one `aside` section on the page. Stacks the
+   * Main column of the sections, once the page declares an `aside` section. Stacks the
    * sections that are not `aside`.
    */
   sectionsMain?: FormUiClass

@@ -42,7 +42,8 @@ const flow = computed(() => {
 const fullRow = computed(() => (page.spanned.value ? 'col-span-12' : ''))
 /**
  * The sections of each column, in order. A column without a visible section is left out, so a
- * page whose `aside` sections are all hidden has no empty column.
+ * page whose `aside` sections are all hidden has no empty column. The wrapper around them stays,
+ * so a section that appears or hides keeps the others mounted.
  */
 const columns = computed(() =>
   [
@@ -50,9 +51,15 @@ const columns = computed(() =>
     { items: page.items.value.filter((item) => item.section.aside), key: 'aside' as const },
   ].filter((column) => column.items.length > 0),
 )
-/** The two columns side by side from 48rem of sections area, the aside one at its set width. */
-const columnsGrid =
-  'grid min-w-0 grid-cols-1 [gap:inherit] @3xl/form-sections:grid-cols-[minmax(0,1fr)_var(--nut-form-page-aside-width,372px)] @3xl/form-sections:items-start'
+/**
+ * The two columns sit side by side from 48rem of sections area, the aside one at its set width.
+ * A page showing only one of them gives it the whole row, as a page without an aside would.
+ */
+const columnsGrid = computed(() =>
+  columns.value.length > 1
+    ? 'grid min-w-0 grid-cols-1 [gap:inherit] @3xl/form-sections:grid-cols-[minmax(0,1fr)_var(--nut-form-page-aside-width,372px)] @3xl/form-sections:items-start'
+    : 'grid min-w-0 grid-cols-1 [gap:inherit]',
+)
 const columnClasses = computed(() => ({
   aside: mergeFormUiClass(
     `flex min-w-0 flex-col [gap:inherit] ${page.surfaceClasses.value.sectionsAside}`,

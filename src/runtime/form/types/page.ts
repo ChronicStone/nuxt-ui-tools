@@ -84,7 +84,9 @@ export interface FormPageSection<
    * declaration order, and the two columns are not aligned row by row. The side column is 372px
    * wide (`--nut-form-page-aside-width`) once the sections area is at least 48rem wide; below that
    * width the page is one column: the main sections, then the `aside` ones. A page where no
-   * visible section is `aside` keeps its layout, and while one is, `span` has no effect.
+   * section is `aside` keeps its layout; once one is, `span` has no effect, whether the `aside`
+   * section shows or not. A column without a visible section is not drawn, and the other takes the
+   * whole row.
    */
   aside?: boolean
   /** Raw dependency paths read before evaluating `condition`. */
