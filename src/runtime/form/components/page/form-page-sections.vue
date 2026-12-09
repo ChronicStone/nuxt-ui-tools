@@ -62,7 +62,7 @@ const columnsGrid = computed(() =>
 )
 const columnClasses = computed(() => ({
   aside: mergeFormUiClass(
-    `flex min-w-0 flex-col [gap:inherit] ${page.surfaceClasses.value.sectionsAside}`,
+    `flex min-w-0 flex-col [gap:inherit] ${columns.value.length > 1 ? page.surfaceClasses.value.sectionsAside : ''}`,
     pageUi.value?.sectionsAside,
   ),
   main: mergeFormUiClass('flex min-w-0 flex-col [gap:inherit]', pageUi.value?.sectionsMain),
