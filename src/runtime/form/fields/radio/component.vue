@@ -7,6 +7,7 @@ import FormOptionChoiceLabel from '../../components/utils/form-option-choice-lab
 import { useChoiceGroupItems } from '../../composables/use-choice-group-items'
 import { useFieldControl } from '../../composables/use-field-control'
 import type { FormRadioField } from '../../types'
+import { choiceIndicator } from '../../utils/choice-indicator'
 import { formOptionKey } from '../../utils/options'
 import { isBoolean, isNumber, isString } from '../../utils/predicate'
 import { mergeFormUiClass } from '../../utils/ui'
@@ -38,10 +39,22 @@ const { items, optionOf } = useChoiceGroupItems({
   ui: () => controlProps.value.ui,
   valueOf: (option) => option.value,
 })
+/**
+ * A radio group without an explicit variant is a list that flows inline; once an option carries a
+ * description, the group is drawn as cards (one choice, its line under it), never as a stacked
+ * list of label-and-paragraph rows.
+ */
+const variant = computed(
+  () =>
+    fieldProps.value.variant ??
+    (items.value.some((item) => Boolean((item as { description?: unknown }).description))
+      ? 'card'
+      : 'list'),
+)
 const groupUi = computed(() => ({
   ...controlProps.value.ui,
   item: mergeFormUiClass(
-    fieldProps.value.variant === 'card' ? CARD_SELECTED_RING : undefined,
+    variant.value === 'card' ? CARD_SELECTED_RING : undefined,
     controlProps.value.ui?.item,
   ),
 }))
@@ -57,9 +70,9 @@ const groupUi = computed(() => ({
       description-key="description"
       :items="items"
       :ui="groupUi"
-      :variant="fieldProps.variant ?? 'list'"
+      :variant="variant"
       :orientation="fieldProps.orientation"
-      :indicator="fieldProps.indicator"
+      :indicator="choiceIndicator(fieldProps.indicator, options.items.value, variant)"
       :disabled="disabled"
       @blur="handleBlur"
     >

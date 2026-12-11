@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import UButton from '@nuxt/ui/components/Button.vue'
-import UIcon from '@nuxt/ui/components/Icon.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
 import UPopover from '@nuxt/ui/components/Popover.vue'
-import UProgress from '@nuxt/ui/components/Progress.vue'
 import { computed, ref } from 'vue'
 
 import { useUiToolsLocale } from '../../../i18n/use-locale'
@@ -13,6 +11,7 @@ import type { ResolvedFieldProps } from '../../composables/use-field-control'
 import type { FormPasswordField, FormPasswordRequirement } from '../../types'
 import { isObject, isString } from '../../utils/predicate'
 import { resolveFormText } from '../../utils/text'
+import FormPasswordRequirements from './password-requirements.vue'
 
 const props = defineProps<{
   field: FormPasswordField
@@ -25,7 +24,7 @@ const { fieldProps, form, controlProps, controlSize, disabled, handleBlur, place
   useFieldControl(
     () => props.field,
     () => props.path,
-    { omit: ['requirements', 'visibilityToggle'] },
+    { omit: ['requirements', 'requirementsDisplay', 'visibilityToggle'] },
   )
 type PasswordVisibilityConfig = Exclude<
   NonNullable<ResolvedFieldProps<FormPasswordField>['visibilityToggle']>,
@@ -44,6 +43,9 @@ const inputType = computed(() => (visible.value ? 'text' : 'password'))
 const requirements = computed<readonly FormPasswordRequirement[]>(() =>
   Array.isArray(fieldProps.value.requirements) ? fieldProps.value.requirements : [],
 )
+const requirementsDisplay = computed(() => fieldProps.value.requirementsDisplay ?? 'inline')
+const requirementsPopover = computed(() => requirementsDisplay.value === 'popover')
+const requirementsInline = computed(() => requirementsDisplay.value === 'inline')
 const requirementResults = computed(() => {
   const value = model.value ?? ''
 
@@ -91,77 +93,9 @@ const model = computed<string | undefined>({
 </script>
 
 <template>
-  <UPopover
-    v-if="bare"
-    :open="requirementsOpen && requirements.length > 0"
-    :content="{ align: 'start', side: 'bottom', sideOffset: 8 }"
-    :ui="{ content: 'w-[min(22rem,calc(100vw-2rem))] p-3.5' }"
-  >
-    <UInput
-      v-model="model"
-      v-bind="controlProps"
-      class="w-full"
-      :type="inputType"
-      :placeholder="placeholder"
-      :disabled="disabled"
-      @focus="requirementsOpen = true"
-      @blur="handleInputBlur"
-    >
-      <template v-if="visibilityToggleEnabled" #trailing>
-        <UButton
-          type="button"
-          color="neutral"
-          variant="link"
-          :size="controlSize"
-          :icon="visibilityIcon"
-          :aria-label="visibilityLabel"
-          :title="visibilityLabel"
-          :aria-pressed="visible"
-          :disabled="disabled"
-          :ui="{ base: 'p-0' }"
-          @mousedown.prevent
-          @click="visible = !visible"
-        />
-      </template>
-    </UInput>
-
-    <template #content>
-      <div class="space-y-3" data-form-password-requirements="">
-        <div class="flex items-center justify-between gap-3 text-xs font-medium text-toned">
-          <span>{{ t('form.fields.password.requirements') }}</span>
-          <span class="tabular-nums">
-            {{ passedRequirementCount }}/{{ requirementResults.length }}
-          </span>
-        </div>
-        <UProgress
-          :model-value="passedRequirementCount"
-          :max="requirementResults.length"
-          size="sm"
-          color="success"
-          data-form-password-progress=""
-          :data-value="passedRequirementCount"
-          :data-max="requirementResults.length"
-        />
-        <ul class="space-y-1.5">
-          <li
-            v-for="requirement in requirementResults"
-            :key="requirement.key"
-            class="flex items-start gap-2 text-xs"
-            :class="requirement.passed ? 'text-success' : 'text-muted'"
-          >
-            <UIcon
-              :name="requirement.passed ? 'i-lucide-check' : 'i-lucide-x'"
-              class="mt-0.5 size-3.5 shrink-0"
-            />
-            <span>{{ requirement.label }}</span>
-          </li>
-        </ul>
-      </div>
-    </template>
-  </UPopover>
-  <FormFieldShell v-else :field="field" :path="path">
+  <div v-if="bare" class="w-full">
     <UPopover
-      :open="requirementsOpen && requirements.length > 0"
+      :open="requirementsPopover && requirementsOpen && requirements.length > 0"
       :content="{ align: 'start', side: 'bottom', sideOffset: 8 }"
       :ui="{ content: 'w-[min(22rem,calc(100vw-2rem))] p-3.5' }"
     >
@@ -194,39 +128,68 @@ const model = computed<string | undefined>({
       </UInput>
 
       <template #content>
-        <div class="space-y-3" data-form-password-requirements="">
-          <div class="flex items-center justify-between gap-3 text-xs font-medium text-toned">
-            <span>{{ t('form.fields.password.requirements') }}</span>
-            <span class="tabular-nums">
-              {{ passedRequirementCount }}/{{ requirementResults.length }}
-            </span>
-          </div>
-          <UProgress
-            :model-value="passedRequirementCount"
-            :max="requirementResults.length"
-            size="sm"
-            color="success"
-            data-form-password-progress=""
-            :data-value="passedRequirementCount"
-            :data-max="requirementResults.length"
-          />
-          <ul class="space-y-1.5">
-            <li
-              v-for="requirement in requirementResults"
-              :key="requirement.key"
-              class="flex items-start gap-2 text-xs"
-              :class="requirement.passed ? 'text-success' : 'text-muted'"
-            >
-              <UIcon
-                :name="requirement.passed ? 'i-lucide-check' : 'i-lucide-x'"
-                class="mt-0.5 size-3.5 shrink-0"
-              />
-              <span>{{ requirement.label }}</span>
-            </li>
-          </ul>
-        </div>
+        <FormPasswordRequirements
+          variant="popover"
+          :results="requirementResults"
+          :passed="passedRequirementCount"
+        />
       </template>
     </UPopover>
+    <FormPasswordRequirements
+      v-if="requirementsInline && requirements.length > 0"
+      variant="inline"
+      :results="requirementResults"
+      :passed="passedRequirementCount"
+    />
+  </div>
+  <FormFieldShell v-else :field="field" :path="path">
+    <UPopover
+      :open="requirementsPopover && requirementsOpen && requirements.length > 0"
+      :content="{ align: 'start', side: 'bottom', sideOffset: 8 }"
+      :ui="{ content: 'w-[min(22rem,calc(100vw-2rem))] p-3.5' }"
+    >
+      <UInput
+        v-model="model"
+        v-bind="controlProps"
+        class="w-full"
+        :type="inputType"
+        :placeholder="placeholder"
+        :disabled="disabled"
+        @focus="requirementsOpen = true"
+        @blur="handleInputBlur"
+      >
+        <template v-if="visibilityToggleEnabled" #trailing>
+          <UButton
+            type="button"
+            color="neutral"
+            variant="link"
+            :size="controlSize"
+            :icon="visibilityIcon"
+            :aria-label="visibilityLabel"
+            :title="visibilityLabel"
+            :aria-pressed="visible"
+            :disabled="disabled"
+            :ui="{ base: 'p-0' }"
+            @mousedown.prevent
+            @click="visible = !visible"
+          />
+        </template>
+      </UInput>
+
+      <template #content>
+        <FormPasswordRequirements
+          variant="popover"
+          :results="requirementResults"
+          :passed="passedRequirementCount"
+        />
+      </template>
+    </UPopover>
+    <FormPasswordRequirements
+      v-if="requirementsInline && requirements.length > 0"
+      variant="inline"
+      :results="requirementResults"
+      :passed="passedRequirementCount"
+    />
   </FormFieldShell>
 </template>
 

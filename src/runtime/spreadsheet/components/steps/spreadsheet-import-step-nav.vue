@@ -26,7 +26,24 @@ const { t } = useUiToolsLocale()
 
 const step = computed(() => steps.value?.step ?? null)
 const submitting = computed(() => step.value?.builtIn === 'submit')
+/** The last step before the import starts it: « Importer » replaces « Continuer » (no extra click),
+ * with the rows and the file name beside it. */
+const submitsNext = computed(() => {
+  const list = steps.value?.list ?? []
+  const index = list.findIndex((entry) => entry.state === 'current')
+  const upcoming = list.slice(index + 1).find((entry) => !entry.skipped)
+  return upcoming?.builtIn === 'submit'
+})
 const status = computed(() => importer.value.submit.status)
+
+const summary = computed(() =>
+  importer.value.file.loaded
+    ? t('spreadsheet.nav.summary', {
+        count: importer.value.rows.all.length.toLocaleString(),
+        file: importer.value.file.name,
+      })
+    : '',
+)
 
 const hint = computed(() => {
   const current = step.value
@@ -47,16 +64,20 @@ const hint = computed(() => {
     if (!importer.value.readiness.importable)
       return { blocking: true, text: t('spreadsheet.nav.blockers.review') }
     const invalid = importer.value.readiness.invalidRows
-    return {
-      blocking: false,
-      text: invalid ? t('spreadsheet.nav.blockers.invalid', { count: invalid }) : '',
-    }
+    if (invalid) return { blocking: false, text: t('spreadsheet.nav.blockers.invalid', { count: invalid }) }
+    return { blocking: false, text: submitsNext.value ? summary.value : '' }
   }
+  if (submitsNext.value) return { blocking: false, text: summary.value }
   return { blocking: false, text: '' }
 })
 
 function next() {
   steps.value?.next()
+}
+
+function submit() {
+  steps.value?.next()
+  void importer.value.submit.run()
 }
 
 function back() {
@@ -95,7 +116,7 @@ function another() {
     />
     <span
       v-if="hint.text"
-      class="order-last basis-full text-sm sm:order-none sm:ms-auto sm:basis-auto sm:text-end"
+      class="order-last basis-full text-[13px] sm:order-none sm:ms-auto sm:basis-auto sm:text-end"
       :class="hint.blocking ? 'font-medium text-error' : 'text-muted'"
     >
       {{ hint.text }}
@@ -114,6 +135,14 @@ function another() {
           <UButton v-else-if="cancelTo" :to="cancelTo" :label="t('spreadsheet.nav.close')" />
         </template>
       </template>
+      <UButton
+        v-else-if="submitsNext"
+        data-spreadsheet-submit
+        icon="i-lucide-upload"
+        :label="t('spreadsheet.nav.start')"
+        :disabled="!steps.canNext || !importer.readiness.canSubmit"
+        @click="submit"
+      />
       <UButton
         v-else
         data-spreadsheet-next

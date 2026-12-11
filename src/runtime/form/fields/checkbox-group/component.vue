@@ -7,6 +7,7 @@ import FormOptionChoiceLabel from '../../components/utils/form-option-choice-lab
 import { useChoiceGroupItems } from '../../composables/use-choice-group-items'
 import { useFieldControl } from '../../composables/use-field-control'
 import type { FormValue, FormCheckboxGroupField, FormOptionValue } from '../../types'
+import { choiceIndicator } from '../../utils/choice-indicator'
 import { formOptionKey } from '../../utils/options'
 import { isBoolean, isNumber, isString, isUndefined } from '../../utils/predicate'
 import { mergeFormUiClass } from '../../utils/ui'
@@ -74,7 +75,7 @@ function isOptionValue(value: FormValue): value is FormOptionValue {
       :orientation="fieldProps.orientation"
       :ui="groupUi"
       :variant="fieldProps.variant ?? 'list'"
-      :indicator="fieldProps.indicator"
+      :indicator="choiceIndicator(fieldProps.indicator, options.items.value, fieldProps.variant)"
       :disabled="disabled"
       @blur="handleBlur"
     >

@@ -17,6 +17,45 @@ describe('responsive value helpers', () => {
     })
   })
 
+  it('files a bare value as the base, and applies `sm:` from sm up', () => {
+    expect(parseResponsiveValue('1 sm:2', breakpointKeys)).toStrictEqual({
+      lg: '2',
+      md: '2',
+      sm: '2',
+      xl: '2',
+    })
+    expect(
+      parseResponsiveValue('1 sm:2', breakpointKeys, { belowFirstBreakpoint: true }),
+    ).toStrictEqual({
+      lg: '2',
+      md: '2',
+      sm: '1',
+      xl: '2',
+    })
+    expect(parseResponsiveValue('1 sm:2 lg:3', breakpointKeys)).toStrictEqual({
+      lg: '3',
+      md: '2',
+      sm: '2',
+      xl: '3',
+    })
+  })
+
+  it('resolves a `sm:` layout string below and from the sm threshold', () => {
+    expect(
+      resolveResponsiveValueAtBreakpoint(
+        '1 sm:2',
+        { belowFirstBreakpoint: true, breakpoint: 'sm', breakpointKeys },
+        'integer',
+      ),
+    ).toBe(1)
+    expect(
+      resolveResponsiveValueAtBreakpoint('1 sm:2', { breakpoint: 'sm', breakpointKeys }, 'integer'),
+    ).toBe(2)
+    expect(
+      resolveResponsiveValueAtBreakpoint('1 sm:2', { breakpoint: 'lg', breakpointKeys }, 'integer'),
+    ).toBe(2)
+  })
+
   it('returns null before the first declared breakpoint value exists', () => {
     expect(
       resolveResponsiveValueAtBreakpoint('lg:3', {

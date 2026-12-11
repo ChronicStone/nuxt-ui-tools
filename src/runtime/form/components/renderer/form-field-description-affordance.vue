@@ -3,9 +3,11 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import UModal from '@nuxt/ui/components/Modal.vue'
 import UTooltip from '@nuxt/ui/components/Tooltip.vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import { useUiToolsLocale } from '../../../i18n/use-locale'
+import { useFormUi } from '../../composables/use-form-ui'
+import { mergeFormUiClass } from '../../utils/ui'
 
 /**
  * What stands in for an inline description when a field's `description` has `display: 'tooltip'`
@@ -21,6 +23,10 @@ defineProps<{
 }>()
 
 const { t } = useUiToolsLocale()
+const formUi = useFormUi()
+const iconClass = computed(() =>
+  mergeFormUiClass('size-3.5', formUi.ui.value.field?.ui?.descriptionIcon),
+)
 const open = ref<boolean>(false)
 
 /** A click here belongs to the affordance: inside a control's `<label>` it must not toggle it. */
@@ -33,8 +39,8 @@ function keep(event: Event) {
 <template>
   <UTooltip v-if="tooltip" :text="tooltip.text">
     <UIcon
-      name="i-lucide-circle-help"
-      class="size-3.5 text-dimmed"
+      name="i-lucide-info"
+      :class="mergeFormUiClass('text-dimmed', iconClass)"
       tabindex="0"
       role="img"
       :aria-label="tooltip.text"
@@ -54,7 +60,7 @@ function keep(event: Event) {
       data-form-description-modal=""
       @click.stop
     >
-      <UIcon name="i-lucide-info" class="size-3.5" aria-hidden="true" />
+      <UIcon name="i-lucide-info" :class="iconClass" aria-hidden="true" />
       {{ t('form.fields.description.more') }}
     </button>
     <template #body>

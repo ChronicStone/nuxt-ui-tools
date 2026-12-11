@@ -133,6 +133,8 @@ export function useFieldControl<TField extends FormField>(
   )
 
   let lastValue = cloneFormValue(form.getValue(path()))
+  /** The value changed since the field mounted: leaving a field nobody touched shows no error. */
+  let edited = false
   watchWithFilter(
     () => form.getValue(path()),
     async (value) => {
@@ -140,6 +142,7 @@ export function useFieldControl<TField extends FormField>(
         return
       }
       lastValue = cloneFormValue(value)
+      edited = true
       api.value.validation.clearError()
       if (!createFormFieldInstance(field()).capability.has('validation')) {
         return
@@ -204,6 +207,12 @@ export function useFieldControl<TField extends FormField>(
   function commitBlurValidation() {
     stopBlurBoundaryWatch()
     if (!canBlurValidate()) {
+      return
+    }
+
+    // A field left as it was found stays quiet; a submit attempt touches every field, so errors
+    // that attempt showed keep being revalidated on blur.
+    if (!edited && !form.isFieldTouched(path())) {
       return
     }
 

@@ -223,6 +223,14 @@ describe('form page', () => {
     // Required sections wait to be completed: none shows an error before the user acts.
     expect(harness.wrapper.find('[data-state="invalid"]').exists()).toBe(false)
 
+    // Leaving an untouched required field stays quiet: nothing was typed yet.
+    await harness.wrapper.find('[data-form-field="name"] input').trigger('blur')
+    await harness.flush()
+    expect(harness.wrapper.find('[data-state="invalid"]').exists()).toBe(false)
+
+    // Typing then emptying the field, and leaving it, flags the section.
+    await harness.setValue('name', 'D')
+    await harness.setValue('name', '')
     await harness.wrapper.find('[data-form-field="name"] input').trigger('blur')
     await harness.flush()
     expect(harness.entry('identity').dataset.state).toBe('invalid')
@@ -856,6 +864,8 @@ describe('form page panels, spans and status', () => {
     expect(badge('identity')?.textContent?.trim()).toBe('Complété')
     expect(badge('identity')?.getAttribute('data-form-page-status')).toBe('complete')
 
+    await harness.setValue('kind', 'x')
+    await harness.setValue('kind', '')
     await harness.wrapper.find('[data-form-field="kind"] input').trigger('blur')
     await harness.flush()
     expect(badge('profile')?.textContent?.trim()).toBe('À corriger')

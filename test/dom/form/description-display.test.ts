@@ -54,6 +54,17 @@ describe.each(['switch', 'checkbox'] as const)(
       expect(harness.output().flag).not.toBe(true)
     })
 
+    it('sizes the ⓘ from the field ui slot descriptionIcon', async () => {
+      harness = await mountForm({
+        schema: schema(type, 'tooltip'),
+        ui: { field: { ui: { descriptionIcon: 'size-[13px]' } } },
+      })
+      const icon = harness.field('flag').find('[data-form-description-tooltip]')
+
+      expect(icon.classes()).toContain('size-[13px]')
+      expect(icon.classes()).not.toContain('size-3.5')
+    })
+
     it('opens the text in a dialog with a more button that does not toggle the control', async () => {
       harness = await mountForm({ schema: schema(type, 'modal') })
       const field = harness.field('flag')

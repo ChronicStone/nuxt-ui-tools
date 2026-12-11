@@ -3,7 +3,7 @@ import { computed, inject, onScopeDispose, shallowRef, toRaw, watch } from 'vue'
 import { filePreviewApiKey } from '../../../file-preview/composables/use-file-preview-api'
 import type { FilePreviewFile } from '../../../file-preview/types'
 import { useUiToolsLocale } from '../../../i18n/use-locale'
-import { fileNameFromUrl, isImageType } from '../../../shared/utils/file'
+import { acceptsFile, fileNameFromUrl, formatFileSize, isImageType } from '../../../shared/utils/file'
 import { useResolvedFieldProps } from '../../composables/use-field-control'
 import { useFormRuntimeContext } from '../../composables/use-form-runtime'
 import type { FormValue } from '../../types'
@@ -25,6 +25,8 @@ export interface FormUploadItem {
   resolving: boolean
   progress: number | null
   error: string | null
+  /** Refused before upload (format or size): retrying cannot help, only removing it. */
+  refused: boolean
 }
 
 interface LocalUpload {
@@ -35,6 +37,7 @@ interface LocalUpload {
   error: string | null
   controller: AbortController | null
   thumbnail: string | null
+  refused: boolean
 }
 
 interface ResolvedUpload {
@@ -81,6 +84,7 @@ function localItem(item: LocalUpload): FormUploadItem {
     name: item.file.name,
     openable: false,
     progress: item.progress,
+    refused: item.refused,
     resolving: false,
     size: item.file.size,
     status: item.status,
@@ -96,7 +100,7 @@ function localItem(item: LocalUpload): FormUploadItem {
 export function useUploadItems(field: () => FormUploadField, path: () => readonly string[]) {
   const form = useFormRuntimeContext()
   const fieldProps = useResolvedFieldProps(field, path)
-  const { t } = useUiToolsLocale()
+  const { t, code } = useUiToolsLocale()
   const filePreview = inject(filePreviewApiKey, null)
   const local = shallowRef<readonly LocalUpload[]>([])
   const resolved = shallowRef<ReadonlyMap<FormUploadValue, ResolvedUpload>>(new Map())
@@ -114,17 +118,19 @@ export function useUploadItems(field: () => FormUploadField, path: () => readonl
     if (Array.isArray(value)) return value.filter(isUploadValue)
     return isUploadValue(value) ? [value] : []
   })
+  /** Local files that will upload: a refused row only explains itself, it holds no slot. */
+  const live = computed<readonly LocalUpload[]>(() => local.value.filter((item) => !item.refused))
   const capacity = computed<number>(() => {
     if (!multiple.value) return 1
     const max = fieldProps.value.max
-    return isNumber(max) ? Math.max(0, max - stored.value.length - local.value.length) : Infinity
+    return isNumber(max) ? Math.max(0, max - stored.value.length - live.value.length) : Infinity
   })
   const items = computed<readonly FormUploadItem[]>(() => [
-    ...(multiple.value || local.value.length === 0 ? stored.value.map(storedItem) : []),
+    ...(multiple.value || live.value.length === 0 ? stored.value.map(storedItem) : []),
     ...local.value.map(localItem),
   ])
   const canSelect = computed<boolean>(() =>
-    multiple.value ? capacity.value > 0 : items.value.length === 0,
+    multiple.value ? capacity.value > 0 : stored.value.length === 0 && live.value.length === 0,
   )
   const busy = computed<boolean>(() => local.value.some((item) => item.status === 'uploading'))
 
@@ -157,6 +163,7 @@ export function useUploadItems(field: () => FormUploadField, path: () => readonl
         file.openable ??
         Boolean(field().upload.open ?? file.url ?? (filePreview?.mounted.value ? session : null)),
       progress: null,
+      refused: false,
       resolving: !session && (!state || state.pending),
       size: file.size ?? session?.file.size ?? null,
       status: 'stored',
@@ -215,25 +222,47 @@ export function useUploadItems(field: () => FormUploadField, path: () => readonl
     uploaded.delete(toRaw(value))
   }
 
+  /** Why a file is refused before upload (`accept`, `maxSize`), or `null` when it may go. */
+  function refusal(file: File) {
+    const accept = fieldProps.value.accept
+    if (accept && !acceptsFile(accept, file)) return t('form.fields.upload.refusedFormat')
+    const maxSize = fieldProps.value.maxSize
+    if (isNumber(maxSize) && file.size > maxSize)
+      return t('form.fields.upload.refusedSize', {
+        max: formatFileSize(maxSize, code.value),
+        size: formatFileSize(file.size, code.value),
+      })
+    return null
+  }
+
   function select(files: readonly File[]) {
-    const accepted = files.slice(0, capacity.value)
+    // Refuse first, then fill the free slots with valid files only: a bad file never takes a
+    // good one's place. A single field keeps the first valid file, or else the first refusal.
+    const checked = files.map((file) => ({ error: refusal(file), file }))
+    const valid = checked.filter((entry) => entry.error === null).slice(0, capacity.value)
+    const refused = checked.filter((entry) => entry.error !== null)
+    const accepted = multiple.value
+      ? checked.filter((entry) => entry.error !== null || valid.includes(entry))
+      : [valid[0] ?? refused[0]].filter((entry) => entry !== undefined)
     if (accepted.length === 0) return
     if (!multiple.value) for (const item of local.value) drop(item.key)
 
-    const added = accepted.map<LocalUpload>((file) => {
+    const added = accepted.map<LocalUpload>(({ error, file }) => {
       sequence += 1
       return {
         controller: null,
-        error: null,
+        error,
         file,
         key: `local:${sequence}`,
         progress: null,
-        status: 'queued',
-        thumbnail: preview.value && isImageType(file.type) ? URL.createObjectURL(file) : null,
+        refused: error !== null,
+        status: error === null ? 'queued' : 'failed',
+        thumbnail:
+          error === null && preview.value && isImageType(file.type) ? URL.createObjectURL(file) : null,
       }
     })
     local.value = [...local.value, ...added]
-    if (autoUpload.value) for (const item of added) void run(item.key)
+    if (autoUpload.value) for (const item of added) if (!item.refused) void run(item.key)
   }
 
   async function commit(key: string, result: FormUploadValue | readonly FormUploadValue[] | null) {
@@ -281,6 +310,7 @@ export function useUploadItems(field: () => FormUploadField, path: () => readonl
   function run(key: string) {
     const item = local.value.find((entry) => entry.key === key)
     if (!item || item.status === 'uploading') return tasks.get(key) ?? Promise.resolve()
+    if (item.refused) return Promise.resolve()
 
     const controller = new AbortController()
     patch(key, { controller, error: null, progress: null, status: 'uploading' })
@@ -290,7 +320,9 @@ export function useUploadItems(field: () => FormUploadField, path: () => readonl
   }
 
   function localKeys(status: LocalUpload['status']) {
-    return local.value.filter((item) => item.status === status).map((item) => item.key)
+    return local.value
+      .filter((item) => item.status === status && !item.refused)
+      .map((item) => item.key)
   }
 
   async function remove(key: string) {
@@ -359,7 +391,7 @@ export function useUploadItems(field: () => FormUploadField, path: () => readonl
     cancel: async () => {
       for (const key of localKeys('uploading')) drop(key)
     },
-    pending: () => local.value.length > 0,
+    pending: () => live.value.length > 0,
     remove: removeValue,
     retry: async () => {
       await Promise.all(localKeys('failed').map(run))

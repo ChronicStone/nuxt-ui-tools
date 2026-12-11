@@ -260,6 +260,10 @@ export interface UiToolsSpreadsheetMessages {
     cancel: string
     close: string
     import: string
+    /** The button that leaves the last step before the import and starts it. */
+    start: string
+    /** The line beside it: rows and file name. Receives `count` and `file`. */
+    summary: string
     another: string
     blockers: {
       file: string
@@ -278,7 +282,10 @@ export interface UiToolsSpreadsheetMessages {
     reading: string
     readFailed: string
     replace: string
+    /** « {rows} · {sheets} », each part from `rowCount` and `sheetCount`. */
     summary: string
+    rowCount: string
+    sheetCount: string
     sheet: string
     sheetOption: string
     headerRow: string
@@ -574,6 +581,8 @@ export interface UiToolsFormMessages {
       createNamed: string
       loadMore: string
       loadingMore: string
+      /** Names the cross that removes one chosen option, with `{label}`. */
+      remove: string
       retry: string
       loadError: string
     }
@@ -618,9 +627,15 @@ export interface UiToolsFormMessages {
       cancel: string
       retry: string
       replace: string
+      /** The visible label of the replace button beside a stored file. */
+      replaceShort: string
       uploading: string
       queued: string
       pending: string
+      /** A file the field's `accept` refuses, shown in its row before any upload. */
+      refusedFormat: string
+      /** A file over `maxSize`: `{size}` and `{max}` are formatted sizes. */
+      refusedSize: string
     }
     phone: {
       country: string

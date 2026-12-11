@@ -7,6 +7,7 @@ import { computed, ref, useId } from 'vue'
 
 import { useUiToolsLocale } from '../../../i18n/use-locale'
 import { useFormFieldBare } from '../../composables/use-form-field-chrome'
+import FormFieldDescriptionScope from './form-field-description-scope.vue'
 import { useFormRuntimeContext } from '../../composables/use-form-runtime'
 import { useFormUi } from '../../composables/use-form-ui'
 import type { FormField } from '../../types'
@@ -88,6 +89,11 @@ const shellLabel = computed(() => (props.inlineLabel ? undefined : label.value))
  */
 const labelId = useId()
 const slotLabelId = computed(() => (shellLabel.value ? labelId : undefined))
+/**
+ * An inline description is drawn by the shell under the control, never between the label and the
+ * input: a hint above would push the control down, so controls in one row would stop sharing a
+ * line whatever their hints. Nuxt UI's own description slot (above the control) is not used.
+ */
 const shellDescription = computed(() => (props.inlineLabel ? undefined : description.value))
 const shellHint = computed(() => (props.inlineLabel ? undefined : hint.value))
 const shellLabelExtra = computed(() => (props.inlineLabel ? undefined : labelExtra.value))
@@ -169,7 +175,6 @@ function renderLabelExtra() {
     v-else
     :name="path.join('.')"
     :label="shellLabel"
-    :description="shellDescription"
     :hint="shellLabelExtra === undefined || shellLabelExtra === null ? shellHint : undefined"
     :error="error"
     :help="shellHelp ?? disabledReason"
@@ -232,15 +237,25 @@ function renderLabelExtra() {
       <template #content>
         <div :class="mergeFormUiClass('flex items-start gap-2', fieldUi?.body)">
           <div :class="mergeFormUiClass('min-w-0 flex-1', fieldUi?.content)">
-            <slot
-              :label="label"
-              :description="description"
-              :hint="hint"
-              :required="required"
-              :label-id="slotLabelId"
-              :description-tooltip="descriptionTooltip"
-              :description-modal="descriptionModal"
-            />
+            <FormFieldDescriptionScope v-slot="{ descriptionId }" :description="shellDescription">
+              <slot
+                :label="label"
+                :description="description"
+                :hint="hint"
+                :required="required"
+                :label-id="slotLabelId"
+                :description-tooltip="descriptionTooltip"
+                :description-modal="descriptionModal"
+              />
+              <p
+                v-if="shellDescription"
+                :id="descriptionId"
+                :class="mergeFormUiClass('mt-1.5 text-sm text-muted', fieldUi?.description)"
+                data-form-field-description=""
+              >
+                {{ shellDescription }}
+              </p>
+            </FormFieldDescriptionScope>
           </div>
           <UIcon
             v-if="pending"
@@ -265,15 +280,25 @@ function renderLabelExtra() {
     </UCollapsible>
     <div v-else :class="mergeFormUiClass('flex items-start gap-2', fieldUi?.body)">
       <div :class="mergeFormUiClass('min-w-0 flex-1', fieldUi?.content)">
-        <slot
-          :label="label"
-          :description="description"
-          :hint="hint"
-          :required="required"
-          :label-id="slotLabelId"
-          :description-tooltip="descriptionTooltip"
-          :description-modal="descriptionModal"
-        />
+        <FormFieldDescriptionScope v-slot="{ descriptionId }" :description="shellDescription">
+          <slot
+            :label="label"
+            :description="description"
+            :hint="hint"
+            :required="required"
+            :label-id="slotLabelId"
+            :description-tooltip="descriptionTooltip"
+            :description-modal="descriptionModal"
+          />
+          <p
+            v-if="shellDescription"
+            :id="descriptionId"
+            :class="mergeFormUiClass('mt-1.5 text-sm text-muted', fieldUi?.description)"
+            data-form-field-description=""
+          >
+            {{ shellDescription }}
+          </p>
+        </FormFieldDescriptionScope>
       </div>
       <UIcon
         v-if="pending"

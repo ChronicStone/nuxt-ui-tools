@@ -110,7 +110,7 @@ describe('field chrome parity props', () => {
     expect(erp.find('[data-ui="UFormField"]').attributes('data-orientation')).toBe('horizontal')
     expect(erp.find('[data-form-description-tooltip]').exists()).toBeTruthy()
     expect(harness.field('vtestId').find('[data-form-description-modal]').exists()).toBeTruthy()
-    expect(harness.field('name').find('[data-ui-description]').text()).toBe('Plain description')
+    expect(harness.field('name').find('[data-form-field-description]').text()).toBe('Plain description')
     harness.unmount()
   })
 })

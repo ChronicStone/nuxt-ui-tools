@@ -52,6 +52,8 @@ export interface FormFieldUi {
   help?: FormUiClass
   disabledReason?: FormUiClass
   disabledReasonIcon?: FormUiClass
+  /** The ⓘ of a field description shown as a tooltip or a "more" dialog (default `size-3.5`). */
+  descriptionIcon?: FormUiClass
   body?: FormUiClass
   content?: FormUiClass
   pending?: FormUiClass

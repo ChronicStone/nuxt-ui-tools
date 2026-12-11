@@ -58,6 +58,12 @@ function triggerName(labelId: string | undefined) {
 }
 const [DefineControl, ReuseControl] = createReusableTemplate<{ labelId?: string }>()
 const searchTerm = ref<string>('')
+/**
+ * A clearable select keeps its chevron at rest and shows the clear button only while the pointer
+ * is over it or it holds focus, so a filled field reads like any other select.
+ */
+const clearShown = ref<boolean>(false)
+const focused = ref<boolean>(false)
 const open = ref<boolean>(false)
 const model = computed<FormOptionValue | FormOptionValue[] | null | undefined>({
   get: () => {
@@ -96,6 +102,10 @@ const controlUi = computed(() => ({
     menu.leadingOption.value ? leadingVisualPadding(controlProps.value.size) : undefined,
   ),
   content: mergeFormUiClass(controlProps.value.ui?.content, interactionOwnerClass.value),
+  // Tokens sit 6px from the edge, so their avatars line up with the text of the other fields.
+  ...(tokenOptions.value.length
+    ? { base: mergeFormUiClass(controlProps.value.ui?.base, 'ps-1.5') }
+    : {}),
   itemDescription: mergeFormUiClass(
     menu.renderOption.value ? 'hidden' : 'text-[12.5px]',
     controlProps.value.ui?.itemDescription,
@@ -168,6 +178,17 @@ async function refreshOptions() {
 function isOptionValue(value: FormValue): value is FormOptionValue {
   return isString(value) || isNumber(value) || isBoolean(value)
 }
+
+function onBlur(event: FocusEvent) {
+  focused.value = false
+  handleBlur(event)
+}
+
+function removeToken(option: ResolvedFormOption) {
+  if (!Array.isArray(model.value)) return
+  const key = formOptionKey(option.value)
+  model.value = model.value.filter((value) => formOptionKey(value) !== key)
+}
 </script>
 
 <template>
@@ -193,12 +214,15 @@ function isOptionValue(value: FormValue): value is FormOptionValue {
       :trailing="true"
       :search-input="searchable"
       :ignore-filter="options.remote.value"
-      :clear="fieldProps.clearable === true"
+      :clear="fieldProps.clearable === true && (clearShown || focused || open)"
       :create-item="createItem"
       :ui="controlUi"
       @update:open="handleOpen"
       @create="handleNativeCreate"
-      @blur="handleBlur"
+      @focus="focused = true"
+      @blur="onBlur"
+      @pointerenter="clearShown = true"
+      @pointerleave="clearShown = false"
     >
       <template v-if="menu.leadingOption.value" #leading="{ ui }">
         <FormOptionLeading
@@ -218,7 +242,15 @@ function isOptionValue(value: FormValue): value is FormOptionValue {
         </span>
       </template>
       <template v-else-if="tokenOptions.length" #default>
-        <FormOptionTokens :options="tokenOptions" />
+        <FormOptionTokens
+          :options="tokenOptions"
+          :remove-label="
+            disabled
+              ? undefined
+              : (option) => t('form.fields.options.remove', { label: option.label })
+          "
+          @remove="removeToken"
+        />
       </template>
 
       <template #item-leading="{ item }">
