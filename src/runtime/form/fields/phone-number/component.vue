@@ -271,7 +271,8 @@ function toFlagEmoji(code: CountryCode) {
         :disabled="disabled"
         :search-input="true"
         :ui="{
-          base: 'w-auto min-w-[5.75rem]',
+          // The focused (or open) half sits above its neighbour, so its focus ring is not cut.
+          base: 'relative w-auto min-w-[5.75rem] focus-visible:z-[1] data-[state=open]:z-[1]',
           content: interactionOwnerClass,
         }"
       />
@@ -280,7 +281,7 @@ function toFlagEmoji(code: CountryCode) {
         v-bind="controlProps"
         :id="`${controlId}-number`"
         :aria-label="t('form.fields.phone.number')"
-        class="min-w-0 flex-1"
+        class="min-w-0 flex-1 focus-within:z-[1]"
         type="tel"
         :placeholder="placeholder"
         :disabled="disabled || !selectedCountry"

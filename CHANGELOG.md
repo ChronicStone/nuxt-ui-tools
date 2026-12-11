@@ -29,6 +29,8 @@
 
 ### 🩹 Fixes
 
+- **form:** the select's « Nouveau … » action closes the list before running, multiple selects included, so the list never stays drawn over the dialog it opens.
+- **form:** the focused half of a phone field draws its full focus ring instead of being cut by its neighbour.
 - **form:** A `switch` or `checkbox` whose `description` is `{ text, display: 'tooltip' }` or `{ text, display: 'modal' }` showed no description at all. It now draws the same ⓘ (focusable, with the text in a tooltip on hover and focus) or "En savoir plus" button (opens the text in a dialog) right after its label, and a click on it no longer toggles the control
 
 ## v1.36.5

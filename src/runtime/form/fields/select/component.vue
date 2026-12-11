@@ -155,11 +155,11 @@ async function handleCreate(label: string) {
   await options.create(label)
 }
 
+// The « Nouveau … » action usually opens a dialog: the list closes first, multiple or not, so it
+// never stays drawn over that dialog.
 async function handleCreateAction() {
   const label = searchTerm.value.trim() || undefined
-  if (!fieldProps.value.multiple) {
-    open.value = false
-  }
+  open.value = false
   await options.create(label)
 }
 
