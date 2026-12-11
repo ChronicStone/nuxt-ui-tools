@@ -4,7 +4,7 @@
 
 ### 🩹 Fixes
 
-- **form:** `createForm` with an `onSubmit` that can return `{ success: false }` types `submitData` from the handler again. Since 1.38.0 the failure result declares optional `error` and `band`, so TypeScript matched the call to the `createForm(schema, input)` overload first and `submitData` became `undefined` (or `never` once narrowed). The typed overload now infers the handler's whole result
+- **form:** `createForm` with an `onSubmit` that can return `{ success: false }` types `submitData` from the handler again. Since 1.38.0 the failure result declares optional `error` and `band`, so TypeScript matched the call to the `createForm(schema, input)` overload first and `submitData` became `undefined` (or `never` once narrowed). The typed overload now infers the handler's whole result. Two results type differently: `{ success: true }` without `data` gives `submitData: undefined` (was `unknown`), and `{ success: someBoolean, data }`, where `success` is a `boolean` variable rather than `true` or `false`, gives `submitData: undefined` (was the data's type); return `{ success: true, data }` and `{ success: false }` from separate branches to keep the data type
 
 ## v1.38.0
 
