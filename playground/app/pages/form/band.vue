@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 
 import { defineFormSchema, useFormApi } from '#ui-tools/form'
-import type { FormBandTone } from '#ui-tools/form'
+import type { FormBandClearOn, FormBandTone } from '#ui-tools/form'
 
 const formApi = useFormApi()
 const outcome = ref('')
@@ -20,7 +20,7 @@ function schema(count: number) {
   })
 }
 
-async function open(tone: FormBandTone, count: number) {
+async function open(tone: FormBandTone, count: number, clearOn?: FormBandClearOn) {
   const result = await formApi.createForm(schema(count), {
     mode: 'modal',
     onSubmit: async ({ api }) => {
@@ -28,6 +28,7 @@ async function open(tone: FormBandTone, count: number) {
       if (tone === 'error') {
         return {
           error: {
+            clearOn,
             description: 'It has 2 left. Top this account up in VTest, or add fewer.',
             title: 'Not enough tests at Partner for testing',
           },
@@ -53,6 +54,17 @@ async function open(tone: FormBandTone, count: number) {
       variant="outline"
       @click="open(tone, 14)"
     />
+    <UButton
+      label="error, clears only on Field 1"
+      variant="subtle"
+      @click="open('error', 3, ['field0'])"
+    />
+    <UButton
+      label="error, stays until submit"
+      variant="subtle"
+      @click="open('error', 3, 'submit')"
+    />
+    <UButton label="error, never clears" variant="subtle" @click="open('error', 3, 'never')" />
     <p class="w-full text-sm">{{ outcome }}</p>
   </div>
 </template>

@@ -1,3 +1,13 @@
+## v1.38.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.37.0...v1.38.0)
+
+### 🚀 Enhancements
+
+- **form:** A form shows a band for what a submit leaves behind. Return `{ success: false, error: 'Title' }` or `{ success: false, error: { title, description } }` from `onSubmit`, or `{ success: false, band: { tone, title, description? } }` for another tone (`error`, `warning`, `info`, `success`, `loading`); or call `api.setFormBand(band)`, `api.setFormError(error)` and `api.clearFormBand()` from a form callback. The band is a full-width strip pinned under the form header (modal, drawer, fullscreen, inline) or under the page header (form page), so it stays visible while the body scrolls. It has no close button, is announced (`role="alert"` for error and warning, `role="status"` otherwise), keeps the values, and by default clears as soon as any field is edited (on each keystroke, even in a field that only commits on blur) or the form is submitted again; `clearOn` on a band, on the `error` object or in `api.setFormError(error, { clearOn })` changes that (`'change'`, `'submit'`, `'never'`, or a list of field paths). A `loading` band locks the fields until it is replaced or cleared. A thrown error still reaches the app error handler and shows no band. Restyle it from the app: `ui.root.ui.band`, `bandIcon`, `bandTitle` and `bandDescription` for every tone, and `ui.root.ui.bands.<tone>.{ root, icon, title, description }` for one tone (`error`, `warning`, `info`, `success`, `loading`); the defaults are Nuxt UI colour tokens, and the app's classes win over them
+- **form:** An action takes `loadingLabel`, the label the button shows while that action runs (the submit action while the form submits)
+- **form:** The body of a modal, drawer or fullscreen form shows a soft shadow under the header while it is scrolled, and above the footer while more content follows. It replaces the faded mask on the body edges, and nothing shows when the body fits. Its colour is a `from-*` class set with `ui.root.ui.scrollEdge`
+
 ## v1.37.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.36.5...v1.37.0)

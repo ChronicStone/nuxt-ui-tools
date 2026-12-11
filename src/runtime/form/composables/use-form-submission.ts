@@ -5,6 +5,7 @@ import type {
   FormApi,
   FormContextData,
   FormBand,
+  FormBandClearOn,
   FormBandInput,
   FormErrorInput,
   FormObject,
@@ -13,6 +14,7 @@ import type {
   FormSubmitHandlerResult,
   FormSubmitResult,
 } from '../types'
+import { isEqualFormValue } from '../utils/compare'
 import { isRecord } from '../utils/path'
 import { isFunction, isString } from '../utils/predicate'
 
@@ -32,23 +34,44 @@ export function useFormSubmission<TSubmitData = FormValue>(params: {
     band.value = input === null ? null : toBand(input)
   }
 
-  function setFormError(error: FormErrorInput | null) {
-    setFormBand(error === null ? null : toErrorBand(error))
+  function setFormError(error: FormErrorInput | null, options?: { clearOn?: FormBandClearOn }) {
+    setFormBand(error === null ? null : toErrorBand(error, options))
   }
 
   function clearFormBand() {
     band.value = null
   }
 
-  // A band is about the values that were sent: editing any of them makes it stale. A `loading`
-  // band locks the fields, so it never meets an edit.
+  // A band is about the values that were sent: by default editing any of them makes it stale
+  // (`clearOn`). A `loading` band locks the fields, so it never meets an edit.
+  function clearOnEdit(paths: readonly string[] | null) {
+    const current = band.value
+    if (!current) return
+    const rule = current.clearOn ?? 'change'
+    if (rule === 'submit' || rule === 'never') return
+    if (rule === 'change') {
+      band.value = null
+      return
+    }
+    if (paths && paths.some((edited) => rule.some((name) => touches(name, edited)))) {
+      band.value = null
+    }
+  }
+
+  // Committed values: covers every field type, whether or not it fires a native `input` event.
   watch(
     () => params.getOutput(),
-    () => {
-      band.value = null
+    (next, previous) => {
+      if (!band.value) return
+      clearOnEdit(changedPaths(previous, next))
     },
     { flush: 'sync' },
   )
+
+  /** Called with each native `input` event, so a keystroke clears before the value commits. */
+  function noteFieldInput(path?: string | null) {
+    clearOnEdit(path ? [path] : null)
+  }
 
   async function submitHandler(
     externalSubmitHandler?: FormSubmitHandler<FormObject, TSubmitData>,
@@ -56,7 +79,7 @@ export function useFormSubmission<TSubmitData = FormValue>(params: {
     if (actionPending.value) return { success: false }
 
     actionPending.value = 'submit'
-    band.value = null
+    if (band.value?.clearOn !== 'never') band.value = null
     try {
       const isValid = await params.validate()
       if (!isValid) {
@@ -111,6 +134,7 @@ export function useFormSubmission<TSubmitData = FormValue>(params: {
     actionPending: computed(() => actionPending.value),
     clearFormBand,
     formBand: computed(() => band.value),
+    noteFieldInput,
     setFormBand,
     setFormError,
     submitHandler,
@@ -119,14 +143,32 @@ export function useFormSubmission<TSubmitData = FormValue>(params: {
 
 function toBand(input: FormBandInput): FormBand {
   return {
+    clearOn: input.clearOn,
     description: input.description,
     title: input.title,
     tone: input.tone,
   }
 }
 
-function toErrorBand(error: FormErrorInput): FormBandInput {
-  return isString(error) ? { title: error, tone: 'error' } : { ...error, tone: 'error' }
+function toErrorBand(
+  error: FormErrorInput,
+  options?: { clearOn?: FormBandClearOn },
+): FormBandInput {
+  const clearOn = options?.clearOn
+  if (isString(error)) return { clearOn, title: error, tone: 'error' }
+  return { ...error, clearOn: error.clearOn ?? clearOn, tone: 'error' }
+}
+
+/** A listed field is touched by an edit of itself, of a parent object or of a child path. */
+function touches(name: string, edited: string) {
+  return name === edited || name.startsWith(`${edited}.`) || edited.startsWith(`${name}.`)
+}
+
+/** Top-level keys whose value differs between two outputs. */
+function changedPaths(previous: FormObject | undefined, next: FormObject): string[] {
+  const before = previous ?? {}
+  const keys = new Set([...Object.keys(before), ...Object.keys(next)])
+  return [...keys].filter((key) => !isEqualFormValue(before[key] ?? null, next[key] ?? null))
 }
 
 function normalizeSubmitResult<TSubmitData>(

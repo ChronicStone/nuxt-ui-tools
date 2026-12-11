@@ -398,6 +398,7 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
     clearErrors: () => validation.clearError(),
     clearFormBand: submission.clearFormBand,
     formBand: submission.formBand,
+    noteFieldInput: submission.noteFieldInput,
     setFormBand: submission.setFormBand,
     setFormError: submission.setFormError,
     context,

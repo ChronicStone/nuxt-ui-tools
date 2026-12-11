@@ -20,6 +20,7 @@ import type {
   FormUiConfig,
   FormValidationMode,
 } from '../../types'
+import { fieldPathOfInput } from '../../utils/field-input'
 import { createFormFieldInstance } from '../../utils/field-instance'
 import { getFormHeader } from '../../utils/overlay'
 import { isRecord } from '../../utils/path'
@@ -234,7 +235,12 @@ function getSchemaShowStepper(schema: FormValue) {
 </script>
 
 <template>
-  <form novalidate :class="rootClass" @submit.prevent="submit">
+  <form
+    novalidate
+    :class="rootClass"
+    @input="runtime.noteFieldInput(fieldPathOfInput($event))"
+    @submit.prevent="submit"
+  >
     <header v-if="showHeading || runtime.isStepped.value || isOverlayShell" :class="headerClass">
       <div
         v-if="showHeading || isOverlayShell"
@@ -409,20 +415,22 @@ function getSchemaShowStepper(schema: FormValue) {
         <span
           aria-hidden="true"
           data-form-scroll-edge="top"
-          :class="[
-            SCROLL_EDGE_CLASS,
-            'top-0 bg-gradient-to-b',
-            showTopEdge ? 'opacity-100' : 'opacity-0',
-          ]"
+          :class="
+            mergeFormUiClass(
+              `${SCROLL_EDGE_CLASS} top-0 bg-gradient-to-b ${showTopEdge ? 'opacity-100' : 'opacity-0'}`,
+              formUi.ui.value.root?.ui?.scrollEdge,
+            )
+          "
         />
         <span
           aria-hidden="true"
           data-form-scroll-edge="bottom"
-          :class="[
-            SCROLL_EDGE_CLASS,
-            'bottom-0 bg-gradient-to-t',
-            showBottomEdge ? 'opacity-100' : 'opacity-0',
-          ]"
+          :class="
+            mergeFormUiClass(
+              `${SCROLL_EDGE_CLASS} bottom-0 bg-gradient-to-t ${showBottomEdge ? 'opacity-100' : 'opacity-0'}`,
+              formUi.ui.value.root?.ui?.scrollEdge,
+            )
+          "
         />
       </template>
     </div>

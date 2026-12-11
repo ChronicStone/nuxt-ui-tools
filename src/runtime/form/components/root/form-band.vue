@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import UIcon from '@nuxt/ui/components/Icon.vue'
+import { twMerge } from 'tailwind-merge'
 import { computed } from 'vue'
 
 import { useFormUi } from '../../composables/use-form-ui'
 import type { FormBandTone, FormRuntime } from '../../types'
-import { mergeFormUiClass } from '../../utils/ui'
 
 /**
  * The band of a form: what a submit handler returned or set through `api.setFormBand` and
@@ -76,6 +76,17 @@ const GLYPHS: Record<Exclude<FormBandTone, 'loading'>, string> = {
 const tone = computed(
   () => TONES[band.value && band.value.tone !== 'loading' ? band.value.tone : 'info'],
 )
+/** The app sets its own palette: shared `band*` slots, then the slots of the tone. */
+const slots = computed(() => {
+  const ui = formUi.ui.value.root?.ui
+  const own = band.value ? ui?.bands?.[band.value.tone] : undefined
+  return {
+    description: twMerge(tone.value.description, ui?.bandDescription, own?.description),
+    icon: twMerge(tone.value.icon, ui?.bandIcon, own?.icon),
+    root: twMerge(`${tone.value.surface} ${tone.value.line}`, ui?.band, own?.root),
+    title: twMerge(tone.value.title, ui?.bandTitle, own?.title),
+  }
+})
 const glyph = computed(() =>
   band.value && band.value.tone !== 'loading' ? GLYPHS[band.value.tone] : undefined,
 )
@@ -90,31 +101,25 @@ const role = computed(() =>
     :role="role"
     data-form-band
     :data-tone="band.tone"
-    :class="
-      mergeFormUiClass(
-        'flex items-start gap-2.5 border-y py-3',
-        `${tone.surface} ${tone.line}`,
-        formUi.ui.value.root?.ui?.band,
-      )
-    "
+    :class="twMerge('flex items-start gap-2.5 border-y py-3', slots.root)"
   >
     <UIcon
       v-if="band.tone === 'loading'"
       name="i-lucide-loader-circle"
-      :class="['mt-px size-[18px] shrink-0 animate-spin', tone.icon]"
+      :class="['mt-px size-[18px] shrink-0 animate-spin', slots.icon]"
       aria-hidden="true"
     />
     <svg
       v-else
       viewBox="0 0 20 20"
       aria-hidden="true"
-      :class="['mt-px size-[18px] shrink-0', tone.icon]"
+      :class="['mt-px size-[18px] shrink-0', slots.icon]"
     >
       <path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" :d="glyph" />
     </svg>
     <div class="grid min-w-0 flex-1 gap-0.5">
-      <p :class="['text-sm leading-5 font-semibold', tone.title]">{{ band.title }}</p>
-      <p v-if="band.description" :class="['text-[13.5px] leading-5', tone.description]">
+      <p :class="['text-sm leading-5 font-semibold', slots.title]">{{ band.title }}</p>
+      <p v-if="band.description" :class="['text-[13.5px] leading-5', slots.description]">
         {{ band.description }}
       </p>
     </div>

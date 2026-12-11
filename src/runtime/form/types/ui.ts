@@ -1,3 +1,4 @@
+import type { FormBandTone } from './api'
 import type { FormFieldType } from './field-base'
 
 export type FormDensity = 'compact' | 'default' | 'comfortable'
@@ -36,8 +37,26 @@ export interface FormRootUi {
   skeletonControl?: FormUiClass
   footer?: FormUiClass
   close?: FormUiClass
-  /** Band (error, warning, info, success, loading) a submit leaves inside the form. */
+  /** Band (error, warning, info, success, loading) a submit leaves inside the form: every tone. */
   band?: FormUiClass
+  bandIcon?: FormUiClass
+  bandTitle?: FormUiClass
+  bandDescription?: FormUiClass
+  /**
+   * One tone of the band. These classes come after the defaults and the shared `band*` slots, so an
+   * app sets its own palette here (`bands.error.root: 'bg-pink-100 dark:bg-pink-950'`).
+   */
+  bands?: Partial<Record<FormBandTone, FormBandToneUi>>
+  /** Soft shadow at the scrolled edges of an overlay body (its colour is a `from-*` class). */
+  scrollEdge?: FormUiClass
+}
+
+export interface FormBandToneUi {
+  /** Surface, text colour and hairlines of the strip. */
+  root?: FormUiClass
+  icon?: FormUiClass
+  title?: FormUiClass
+  description?: FormUiClass
 }
 
 /** Slots forwarded to UFormField plus form-engine-owned body controls. */

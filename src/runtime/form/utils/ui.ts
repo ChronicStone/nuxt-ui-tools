@@ -1,9 +1,11 @@
 import { twMerge } from 'tailwind-merge'
 
 import type {
+  FormBandTone,
   FormFieldControlConfigs,
   FormUiClass,
   FormUiConfig,
+  FormRootUi,
   FormUiPartConfig,
   FormValue,
 } from '../types'
@@ -53,7 +55,7 @@ function mergeFormUiPair(current: FormUiConfig, next: FormUiConfig | undefined):
     matrix: mergePart(current.matrix, next.matrix),
     modal: mergePart(current.modal, next.modal),
     page: mergePart(current.page, next.page),
-    root: mergePart(current.root, next.root),
+    root: mergeRoot(current.root, next.root),
     tree: mergePart(current.tree, next.tree),
     treeSelect: mergePart(current.treeSelect, next.treeSelect),
   }
@@ -81,6 +83,22 @@ function mergeFieldControls(
   }
 
   return merged
+}
+
+/** The root part keeps the per-tone band slots of every layer, tone by tone. */
+function mergeRoot(
+  current: FormUiPartConfig<FormRootUi> | undefined,
+  next: FormUiPartConfig<FormRootUi> | undefined,
+): FormUiPartConfig<FormRootUi> {
+  const merged = mergePart(current, next)
+  const before = current?.ui?.bands
+  const after = next?.ui?.bands
+  if (!before || !after) return merged
+  const bands: NonNullable<FormRootUi['bands']> = { ...before }
+  for (const tone of Object.keys(after) as FormBandTone[]) {
+    bands[tone] = { ...before[tone], ...after[tone] }
+  }
+  return { ...merged, ui: { ...merged.ui, bands } }
 }
 
 function mergePart<TUi extends object>(

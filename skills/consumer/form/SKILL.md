@@ -230,12 +230,22 @@ onSubmit: async ({ formData }) => {
 `tone` is `error`, `warning`, `info`, `success` or `loading`. The band is a full-width strip pinned
 under the form header (modal, drawer, fullscreen, inline) or under the page header (form page):
 it stays visible while the body scrolls. It has no close button, is announced to screen readers
-(`role="alert"` for error and warning, `role="status"` otherwise), keeps the values, and clears
-when the user edits a field or submits again. A `loading` band shows a spinner and locks the
+(`role="alert"` for error and warning, `role="status"` otherwise), keeps the values, and by
+default clears when the user edits any field (as they type, even in a number or date field that
+only commits on blur) or submits again. `clearOn` changes that, per band: `'change'` (default),
+`'submit'` (stays through edits, goes at the next submit), `'never'` (only `api.clearFormBand()`
+clears it, a submit does not), or a list of field paths (`['amount']`: only an edit of one of those
+fields, or of its parent or child path, clears it). Set it on the band
+(`{ tone, title, clearOn }`), on the error object (`error: { title, clearOn }`) or as the second
+argument of `api.setFormError(error, { clearOn })`. A `loading` band shows a spinner and locks the
 fields until it is replaced or cleared. A thrown error still reaches the app error handler and
 shows no band. The submit button already shows its loading state while the handler runs; give an
 action `loadingLabel` to change its label meanwhile (`{ key: 'submit', label: 'Add', loadingLabel: 'Adding…' }`).
-Restyle it with `ui.root.ui.band`.
+Restyle it from `app.config` (`nuxtUiTools.form.root.ui`): `band`, `bandIcon`, `bandTitle` and
+`bandDescription` apply to every tone; `bands.<tone>.{ root, icon, title, description }` sets one
+tone (`error`, `warning`, `info`, `success`, `loading`). Defaults are Nuxt UI colour tokens; your
+classes come after them and win. `scrollEdge` sets the colour of the scroll shadow
+(`from-stone-900/10 dark:from-black/50`).
 
 In stepped forms, the built-in `Next` action validates only the visible step, then awaits
 `onBeforeNext`. `actionPending` stays `'next'` for that entire transaction, so the Next button
