@@ -15,18 +15,25 @@ describe('field description scope', () => {
     })
     const Field = defineComponent({
       setup(_, { slots }) {
-        provide(formFieldInjectionKey, computed(() => ({ ariaId: 'v-1', name: 'siret' }) as never))
+        provide(
+          formFieldInjectionKey,
+          computed(() => ({ ariaId: 'v-1', name: 'siret' }) as never),
+        )
         return () => slots.default?.()
       },
     })
     const wrapper = mount(() =>
       h(Field, null, () =>
-        h(FormFieldDescriptionScope, { description: 'The 14 digits' }, {
-          default: ({ descriptionId }: { descriptionId?: string }) => [
-            h(Control),
-            h('p', { id: descriptionId }, 'The 14 digits'),
-          ],
-        }),
+        h(
+          FormFieldDescriptionScope,
+          { description: 'The 14 digits' },
+          {
+            default: ({ descriptionId }: { descriptionId?: string }) => [
+              h(Control),
+              h('p', { id: descriptionId }, 'The 14 digits'),
+            ],
+          },
+        ),
       ),
     )
 

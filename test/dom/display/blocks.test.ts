@@ -552,7 +552,12 @@ describe('UiDisplay', () => {
       props: {
         tone: 'neutral',
         items: [
-          { text: 'Candidats sans e-mail', tone: 'error', count: 2, action: { label: 'Compléter', onClick } },
+          {
+            text: 'Candidats sans e-mail',
+            tone: 'error',
+            count: 2,
+            action: { label: 'Compléter', onClick },
+          },
           { text: 'Tarif manquant', tone: 'warning' },
         ],
       },
@@ -592,12 +597,18 @@ describe('UiDisplay', () => {
         ],
       },
     })
-    expect(wrapper.findAll('[data-kind]').map((line) => line.attributes('data-kind'))).toEqual(['same', 'removed', 'added'])
+    expect(wrapper.findAll('[data-kind]').map((line) => line.attributes('data-kind'))).toEqual([
+      'same',
+      'removed',
+      'added',
+    ])
     expect(wrapper.find('[data-kind="removed"] .line-through').exists()).toBe(true)
   })
 
   it('stat: strikes the previous value before the new one', () => {
-    const wrapper = mount(DisplayStat, { props: { variant: 'price', previous: '120,00 €', value: '140,00 €' } })
+    const wrapper = mount(DisplayStat, {
+      props: { variant: 'price', previous: '120,00 €', value: '140,00 €' },
+    })
     expect(wrapper.find('[data-display-previous]').text()).toBe('120,00 €')
     expect(wrapper.text()).toContain('140,00 €')
   })

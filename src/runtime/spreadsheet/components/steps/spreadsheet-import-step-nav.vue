@@ -64,7 +64,8 @@ const hint = computed(() => {
     if (!importer.value.readiness.importable)
       return { blocking: true, text: t('spreadsheet.nav.blockers.review') }
     const invalid = importer.value.readiness.invalidRows
-    if (invalid) return { blocking: false, text: t('spreadsheet.nav.blockers.invalid', { count: invalid }) }
+    if (invalid)
+      return { blocking: false, text: t('spreadsheet.nav.blockers.invalid', { count: invalid }) }
     return { blocking: false, text: submitsNext.value ? summary.value : '' }
   }
   if (submitsNext.value) return { blocking: false, text: summary.value }

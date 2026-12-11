@@ -154,7 +154,11 @@ const classes = computed(() =>
           <span :class="classes.previous" data-display-previous
             ><DisplayRender :content="previous"
           /></span>
-          <UIcon name="i-lucide-arrow-right" class="size-4 shrink-0 text-dimmed" aria-hidden="true" />
+          <UIcon
+            name="i-lucide-arrow-right"
+            class="size-4 shrink-0 text-dimmed"
+            aria-hidden="true"
+          />
         </template>
         <div v-reveal-truncated :class="classes.value">
           <DisplayRender :content="value" />

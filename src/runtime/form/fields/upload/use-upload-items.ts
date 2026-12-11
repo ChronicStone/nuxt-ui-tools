@@ -3,7 +3,12 @@ import { computed, inject, onScopeDispose, shallowRef, toRaw, watch } from 'vue'
 import { filePreviewApiKey } from '../../../file-preview/composables/use-file-preview-api'
 import type { FilePreviewFile } from '../../../file-preview/types'
 import { useUiToolsLocale } from '../../../i18n/use-locale'
-import { acceptsFile, fileNameFromUrl, formatFileSize, isImageType } from '../../../shared/utils/file'
+import {
+  acceptsFile,
+  fileNameFromUrl,
+  formatFileSize,
+  isImageType,
+} from '../../../shared/utils/file'
 import { useResolvedFieldProps } from '../../composables/use-field-control'
 import { useFormRuntimeContext } from '../../composables/use-form-runtime'
 import type { FormValue } from '../../types'
@@ -258,7 +263,9 @@ export function useUploadItems(field: () => FormUploadField, path: () => readonl
         refused: error !== null,
         status: error === null ? 'queued' : 'failed',
         thumbnail:
-          error === null && preview.value && isImageType(file.type) ? URL.createObjectURL(file) : null,
+          error === null && preview.value && isImageType(file.type)
+            ? URL.createObjectURL(file)
+            : null,
       }
     })
     local.value = [...local.value, ...added]

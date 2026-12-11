@@ -7,7 +7,6 @@ import { computed, ref, useId } from 'vue'
 
 import { useUiToolsLocale } from '../../../i18n/use-locale'
 import { useFormFieldBare } from '../../composables/use-form-field-chrome'
-import FormFieldDescriptionScope from './form-field-description-scope.vue'
 import { useFormRuntimeContext } from '../../composables/use-form-runtime'
 import { useFormUi } from '../../composables/use-form-ui'
 import type { FormField } from '../../types'
@@ -19,6 +18,7 @@ import { resolveRequired } from '../../utils/state'
 import { resolveFieldDescription, resolveFieldText, resolveFormText } from '../../utils/text'
 import { mergeFormUiClass } from '../../utils/ui'
 import FormFieldDescriptionAffordance from './form-field-description-affordance.vue'
+import FormFieldDescriptionScope from './form-field-description-scope.vue'
 
 const props = defineProps<{
   field: FormField

@@ -79,13 +79,27 @@ const EXTENSIONS_BY_TYPE: Record<string, readonly string[]> = {
 }
 const EXTENSIONS_BY_FAMILY: Record<string, readonly string[]> = {
   'audio/': ['.aac', '.flac', '.m4a', '.mp3', '.ogg', '.wav'],
-  'image/': ['.avif', '.bmp', '.gif', '.heic', '.heif', '.jpeg', '.jpg', '.png', '.svg', '.tif', '.tiff', '.webp'],
+  'image/': [
+    '.avif',
+    '.bmp',
+    '.gif',
+    '.heic',
+    '.heif',
+    '.jpeg',
+    '.jpg',
+    '.png',
+    '.svg',
+    '.tif',
+    '.tiff',
+    '.webp',
+  ],
   'video/': ['.avi', '.m4v', '.mkv', '.mov', '.mp4', '.webm'],
 }
 const JPEG = ['.jpg', '.jpeg']
 
 function fileMatchesFormat(format: string, name: string, type: string) {
-  const hasExtension = (extensions: readonly string[]) => extensions.some((extension) => name.endsWith(extension))
+  const hasExtension = (extensions: readonly string[]) =>
+    extensions.some((extension) => name.endsWith(extension))
   if (format.endsWith('/*')) {
     const family = format.slice(0, -1)
     return type ? type.startsWith(family) : hasExtension(EXTENSIONS_BY_FAMILY[family] ?? [])

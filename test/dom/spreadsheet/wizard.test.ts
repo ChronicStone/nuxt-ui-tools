@@ -150,7 +150,9 @@ describe('spreadsheet import wizard', () => {
     // The review step starts the import itself: « Importer » replaces « Continuer ».
     expect(view.find('[data-spreadsheet-next]').exists()).toBe(false)
     // Beside it, the rows and the file it imports.
-    expect(view.find('[data-spreadsheet-step-nav]').text()).toContain('4 lignes · vtest_export.xlsx')
+    expect(view.find('[data-spreadsheet-step-nav]').text()).toContain(
+      '4 lignes · vtest_export.xlsx',
+    )
     await view.find('[data-spreadsheet-submit]').trigger('click')
     await flush()
     expect(step()).toBe('submit')

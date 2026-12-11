@@ -73,7 +73,12 @@ describe('rich option normalization', () => {
       { avatar: { alt: 3, src: '/a.png', text: 'A' }, value: 'a' },
     ])
 
-    expect(option?.avatar).toStrictEqual({ alt: undefined, class: undefined, src: '/a.png', text: 'A' })
+    expect(option?.avatar).toStrictEqual({
+      alt: undefined,
+      class: undefined,
+      src: '/a.png',
+      text: 'A',
+    })
   })
 
   it('hands back the authored option untouched, custom data included', () => {

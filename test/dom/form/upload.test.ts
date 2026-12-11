@@ -96,8 +96,12 @@ describe('upload field', () => {
     expect(acceptsFile('application/pdf', { name: 'scan.txt', type: '' })).toBe(false)
     expect(acceptsFile('.jpeg', { name: 'x.jpg', type: 'image/jpeg' })).toBe(true)
     // Windows reports .csv files as Excel: the extension wins.
-    expect(acceptsFile('text/csv', { name: 'list.csv', type: 'application/vnd.ms-excel' })).toBe(true)
-    expect(acceptsFile('text/csv', { name: 'list.xls', type: 'application/vnd.ms-excel' })).toBe(false)
+    expect(acceptsFile('text/csv', { name: 'list.csv', type: 'application/vnd.ms-excel' })).toBe(
+      true,
+    )
+    expect(acceptsFile('text/csv', { name: 'list.xls', type: 'application/vnd.ms-excel' })).toBe(
+      false,
+    )
     // A typeless file of a format with no known extension is left to the server.
     expect(acceptsFile('application/x-custom', { name: 'data.bin', type: '' })).toBe(true)
   })

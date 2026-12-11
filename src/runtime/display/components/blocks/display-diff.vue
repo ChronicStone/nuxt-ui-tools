@@ -49,7 +49,8 @@ const classes = computed(() =>
       line: 'flex items-start gap-2.5 px-3 py-1 data-[kind=added]:bg-[var(--nut-display-success-soft)] data-[kind=removed]:bg-[var(--nut-display-error-soft)]',
       lineSign: 'w-2.5 shrink-0 font-mono text-xs leading-5 text-dimmed',
       lineText: 'min-w-0 leading-5',
-      lines: 'flex flex-col overflow-hidden rounded-[var(--nut-display-radius)] bg-elevated py-1.5 text-sm',
+      lines:
+        'flex flex-col overflow-hidden rounded-[var(--nut-display-radius)] bg-elevated py-1.5 text-sm',
       label: 'mb-1 flex items-center gap-2 text-xs text-muted',
       note: '',
       root: 'flex min-w-0 flex-col gap-2.5',
@@ -86,7 +87,11 @@ const classes = computed(() =>
         }}</span>
         <span :class="[classes.lineText, line.kind === 'removed' && 'line-through']">
           <span v-if="line.kind" class="sr-only">{{
-            line.kind === 'added' ? t('display.after') : line.kind === 'removed' ? t('display.before') : ''
+            line.kind === 'added'
+              ? t('display.after')
+              : line.kind === 'removed'
+                ? t('display.before')
+                : ''
           }}</span>
           <DisplayRender :content="line.text" />
         </span>
