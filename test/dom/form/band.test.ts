@@ -161,3 +161,20 @@ describe('form band', () => {
     await submitting
   })
 })
+
+describe('form scroll edges', () => {
+  it('draws a top and a bottom edge cue in an overlay form, hidden while the body fits', async () => {
+    const form = await mountForm({ schema, shell: 'modal' })
+    const top = form.wrapper.find('[data-form-scroll-edge="top"]')
+    const bottom = form.wrapper.find('[data-form-scroll-edge="bottom"]')
+    expect(top.exists()).toBe(true)
+    expect(bottom.exists()).toBe(true)
+    expect(top.classes()).toContain('opacity-0')
+    expect(bottom.classes()).toContain('opacity-0')
+  })
+
+  it('draws no edge cue in an inline form', async () => {
+    const form = await mountForm({ schema })
+    expect(form.wrapper.find('[data-form-scroll-edge]').exists()).toBe(false)
+  })
+})
