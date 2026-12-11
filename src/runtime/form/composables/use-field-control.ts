@@ -124,6 +124,7 @@ export function useFieldControl<TField extends FormField>(
     () =>
       isFieldDisabledByCallback(field(), params.value) ||
       form.actionPending.value !== null ||
+      form.formBand.value?.tone === 'loading' ||
       (options.disableOnLoading.value && options.loading.value),
   )
 

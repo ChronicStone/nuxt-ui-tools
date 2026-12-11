@@ -30,6 +30,7 @@ import { mergeFormUiClass } from '../../utils/ui'
 import FormActions from '../actions/form-actions.vue'
 import FormFieldRenderer from '../renderer/form-field-renderer.vue'
 import FormDirectionalTransition from '../utils/form-directional-transition.vue'
+import FormBand from './form-band.vue'
 
 const props = defineProps<{
   form?: FormRendererController
@@ -320,6 +321,9 @@ function getSchemaShowStepper(schema: FormValue) {
         </li>
       </ol>
     </header>
+
+    <!-- The band is a strip pinned under the header: the body scrolls below it. -->
+    <FormBand v-if="runtime.formBand.value" :runtime="runtime" class="shrink-0 px-[22px]" />
 
     <div
       ref="viewportRef"

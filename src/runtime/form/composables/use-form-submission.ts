@@ -1,9 +1,12 @@
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 
 import type {
   FormValue,
   FormApi,
   FormContextData,
+  FormBand,
+  FormBandInput,
+  FormErrorInput,
   FormObject,
   FormSubmitAction,
   FormSubmitHandler,
@@ -11,7 +14,7 @@ import type {
   FormSubmitResult,
 } from '../types'
 import { isRecord } from '../utils/path'
-import { isFunction } from '../utils/predicate'
+import { isFunction, isString } from '../utils/predicate'
 
 export function useFormSubmission<TSubmitData = FormValue>(params: {
   validate: () => Promise<boolean>
@@ -23,6 +26,29 @@ export function useFormSubmission<TSubmitData = FormValue>(params: {
   getContext: () => FormContextData
 }) {
   const actionPending = ref<FormSubmitAction | null>(null)
+  const band = shallowRef<FormBand | null>(null)
+
+  function setFormBand(input: FormBandInput | null) {
+    band.value = input === null ? null : toBand(input)
+  }
+
+  function setFormError(error: FormErrorInput | null) {
+    setFormBand(error === null ? null : toErrorBand(error))
+  }
+
+  function clearFormBand() {
+    band.value = null
+  }
+
+  // A band is about the values that were sent: editing any of them makes it stale. A `loading`
+  // band locks the fields, so it never meets an edit.
+  watch(
+    () => params.getOutput(),
+    () => {
+      band.value = null
+    },
+    { flush: 'sync' },
+  )
 
   async function submitHandler(
     externalSubmitHandler?: FormSubmitHandler<FormObject, TSubmitData>,
@@ -30,6 +56,7 @@ export function useFormSubmission<TSubmitData = FormValue>(params: {
     if (actionPending.value) return { success: false }
 
     actionPending.value = 'submit'
+    band.value = null
     try {
       const isValid = await params.validate()
       if (!isValid) {
@@ -66,16 +93,40 @@ export function useFormSubmission<TSubmitData = FormValue>(params: {
         api: params.getApi(),
         formData: params.getOutput(),
       })
+      showFailure(externalResult)
       return normalizeSubmitResult(externalResult)
     } finally {
       actionPending.value = null
     }
   }
 
+  /** A handler that returns `{ success: false, error | band }` shows it inside the form. */
+  function showFailure(result: FormSubmitResult<TSubmitData> | undefined) {
+    if (!result || typeof result !== 'object' || result.success !== false) return
+    if (result.band) setFormBand(result.band)
+    else if (result.error) setFormError(result.error)
+  }
+
   return {
     actionPending: computed(() => actionPending.value),
+    clearFormBand,
+    formBand: computed(() => band.value),
+    setFormBand,
+    setFormError,
     submitHandler,
   }
+}
+
+function toBand(input: FormBandInput): FormBand {
+  return {
+    description: input.description,
+    title: input.title,
+    tone: input.tone,
+  }
+}
+
+function toErrorBand(error: FormErrorInput): FormBandInput {
+  return isString(error) ? { title: error, tone: 'error' } : { ...error, tone: 'error' }
 }
 
 function normalizeSubmitResult<TSubmitData>(

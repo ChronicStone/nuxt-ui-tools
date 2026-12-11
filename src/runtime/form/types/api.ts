@@ -255,6 +255,15 @@ export interface FormApi<TOutput = FormObject> {
   clearError: (path?: FormFieldPath<TOutput>) => void
   /** Focuses a mounted field by raw path. */
   focus: (path: FormFieldPath<TOutput> | readonly string[]) => Promise<boolean>
+  /**
+   * Shows a band inside the form (error, warning, info, success or loading) and keeps the values.
+   * Pass `null` to hide it. A band clears when the user edits a field or submits again; a `loading` band also locks the fields until it is replaced or cleared.
+   */
+  setFormBand: (band: FormBandInput | null) => void
+  /** Shortcut for `setFormBand` with the `error` tone. */
+  setFormError: (error: FormErrorInput | null) => void
+  /** Hides the band. */
+  clearFormBand: () => void
   /** Submits the form through the configured submit lifecycle. */
   submit: () => Promise<void>
   /** Resets the form and waits for dependency effects triggered by the reset. */
@@ -270,10 +279,35 @@ export interface FormApi<TOutput = FormObject> {
 
 export type FormSubmitAction = 'next' | 'previous' | 'submit' | 'reset'
 
+export type FormBandTone = 'error' | 'warning' | 'info' | 'success' | 'loading'
+
+/** Text of an error band: a title alone, or a title with a description. */
+export type FormErrorInput = string | { title: string; description?: string }
+
+/** Strip shown inside a form, pinned under its header: an error, a warning, a wait, a success. */
+export interface FormBandInput {
+  tone: FormBandTone
+  title: string
+  description?: string
+}
+
+/** The band a form currently shows. */
+export interface FormBand {
+  tone: FormBandTone
+  title: string
+  description?: string
+}
+
 export type FormSubmitResult<TSubmitData = FormValue> =
   | boolean
   | void
-  | { success: false }
+  | {
+      success: false
+      /** Shown inside the form as an error band; the values stay. */
+      error?: FormErrorInput
+      /** Shown inside the form as a band of any tone. Wins over `error`. */
+      band?: FormBandInput
+    }
   | { success: true; data?: TSubmitData }
 
 export interface FormSubmitHandlerParams<TOutput = FormObject> {

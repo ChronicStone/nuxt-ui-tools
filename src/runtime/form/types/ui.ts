@@ -36,6 +36,8 @@ export interface FormRootUi {
   skeletonControl?: FormUiClass
   footer?: FormUiClass
   close?: FormUiClass
+  /** Band (error, warning, info, success, loading) a submit leaves inside the form. */
+  band?: FormUiClass
 }
 
 /** Slots forwarded to UFormField plus form-engine-owned body controls. */

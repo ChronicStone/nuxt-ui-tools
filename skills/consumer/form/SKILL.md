@@ -210,6 +210,33 @@ a field clears its own external error automatically. External errors remain visi
 participate in validation or block a later submission attempt. When one error belongs to multiple fields,
 declare those fields as dependencies and clear the sibling error from `onDependencyChange`.
 
+### Form band: an error, a warning or a wait that belongs to the whole form
+
+A failure that no field owns (a server refusal, a timeout) goes inside the form, not in a toast
+under the overlay. Return it from `onSubmit`, or set it through the form api:
+
+```ts
+onSubmit: async ({ formData }) => {
+  const response = await allocate(formData)
+  if (response.error) {
+    return { success: false, error: { title: 'Pas assez de tests', description: 'Il en reste 2.' } }
+  }
+}
+// also: { success: false, error: 'Short title' }
+//       { success: false, band: { tone: 'warning', title: '…', description: '…' } }
+//       api.setFormBand({ tone, title, description? }) · api.setFormError(error) · api.clearFormBand()
+```
+
+`tone` is `error`, `warning`, `info`, `success` or `loading`. The band is a full-width strip pinned
+under the form header (modal, drawer, fullscreen, inline) or under the page header (form page):
+it stays visible while the body scrolls. It has no close button, is announced to screen readers
+(`role="alert"` for error and warning, `role="status"` otherwise), keeps the values, and clears
+when the user edits a field or submits again. A `loading` band shows a spinner and locks the
+fields until it is replaced or cleared. A thrown error still reaches the app error handler and
+shows no band. The submit button already shows its loading state while the handler runs; give an
+action `loadingLabel` to change its label meanwhile (`{ key: 'submit', label: 'Add', loadingLabel: 'Adding…' }`).
+Restyle it with `ui.root.ui.band`.
+
 In stepped forms, the built-in `Next` action validates only the visible step, then awaits
 `onBeforeNext`. `actionPending` stays `'next'` for that entire transaction, so the Next button
 shows its loader and other actions are disabled; duplicate calls return `false`. An async
