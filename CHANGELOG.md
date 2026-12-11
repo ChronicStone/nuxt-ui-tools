@@ -6,6 +6,27 @@
 
 - **form:** A form page can have a side column. Set `aside: true` on a `defineFormPageSection` and the section moves to a second column beside the main one: the main sections stack in the first column and the `aside` ones in the second, each in declaration order, and the two columns are independent (not aligned row by row), so a short card keeps its own height instead of stretching to a neighbour's. The side column is 372px wide (`--nut-form-page-aside-width`) once the sections area is 48rem wide; below that the page is one column, the main sections first. Style the columns with `ui.page.ui.sectionsMain` and `ui.page.ui.sectionsAside`; the gap between cards still comes from `ui.page.ui.sections`. Once a section is `aside`, `span` has no effect on the page, and a column without a visible section is not drawn (the other takes the whole row). `FormPageSectionState` carries `aside: boolean`. A page where no section is `aside` is unchanged
 
+- **display:** A `diff` block takes `variant: 'lines'` with `lines: [{ kind: 'added' | 'removed' | 'same', text }]` to show a text compared line by line; `items` is now optional (it belongs to `inline` and `columns`)
+- **display:** A `table` block takes `groups: [{ label, tone?, rows }]` to split its rows under labelled headings, each with its row count
+- **display:** An `alert` item takes `tone` (colours its dot or icon), `count` (a figure after the text) and `action` (one fixing button at the end, which turns the items into rows)
+- **display:** A `stat` takes `previous`, the value it replaces, struck before the new one with an arrow
+- **form:** A `password` field takes `requirementsDisplay: 'inline' | 'popover' | 'none'`
+- **form:** An `upload` field takes `maxSize` in bytes. A file over it, or one `accept` refuses, never leaves the browser and shows as a refused row
+- **form:** Choice options with an icon draw their radio or checkbox at the end of the row, never before the icon
+- **form:** Messages accept plural forms `one | many`, picked with `Intl.PluralRules`
+- **form:** `ui.descriptionIcon` styles the ⓘ of a description shown as a tooltip or dialog; avatar options take a `class`
+- **table:** `actionsWidth` sets the width of the pinned row-actions column (default 56)
+
+### ⚠️ Behaviour changes
+
+- **form:** A field description is drawn under the control instead of between the label and the control. It keeps `aria-describedby`. The attribute `[data-ui-description]` is now `[data-form-field-description]`
+- **form:** Blurring a field the user never changed no longer validates it
+- **form:** New defaults: password requirements `inline` (was a popover), a radio whose options have descriptions renders as `card`, the description tooltip icon is `info` (was `circle-help`), and the responsive value `'1 sm:2'` means 2 from 640px
+- **form:** `acceptsFile`: a known file extension wins over a mismatched MIME type, and a file with no type and an unknown extension passes (client side only)
+- **form:** `FormUploadItem` has a required `refused: boolean`
+- **spreadsheet:** The last step's button reads « Importer » and the nav shows « N lignes · fichier »; the French back label is « Retour »
+- **table:** The selection column is 32px wide (`SELECT_COLUMN_WIDTH`, was 44); the column header menu always uses the small menu size; the footer range reads « 1 – 24 sur 24 »; numbered page buttons are 30px squares; the header scrollbar starts below the header, 5px wide; the mobile filter button hides when a list has no filters
+
 ### 🩹 Fixes
 
 - **form:** A `switch` or `checkbox` whose `description` is `{ text, display: 'tooltip' }` or `{ text, display: 'modal' }` showed no description at all. It now draws the same ⓘ (focusable, with the text in a tooltip on hover and focus) or "En savoir plus" button (opens the text in a dialog) right after its label, and a click on it no longer toggles the control
