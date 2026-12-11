@@ -107,6 +107,8 @@ const classes = computed(() =>
       item: ITEM_CLASSES[variant],
       list: `m-0 list-none p-0 text-sm ${LIST_CLASSES[variant]}`,
       marker: MARKER_CLASSES[variant],
+      /** Box around an `icons` marker, such as a tinted tile. */
+      markerBox: 'contents',
       meta: 'ms-auto shrink-0 text-xs text-dimmed',
       more: 'self-start',
       root: 'flex min-w-0 flex-col gap-2',
@@ -265,11 +267,16 @@ function downloadFile(index: number) {
           <span v-else-if="variant === 'numbered'" :class="classes.marker" aria-hidden="true">{{
             index + 1
           }}</span>
-          <UIcon
+          <span
             v-else-if="variant === 'icons'"
-            :name="item.icon ?? icons.chevronRight"
-            :class="[classes.marker, item.tone ? 'text-[var(--nut-tone-ink)]' : '']"
-          />
+            :class="[classes.markerBox, item.tone && displayToneClass(item.tone)]"
+            :data-tone="item.tone"
+          >
+            <UIcon
+              :name="item.icon ?? icons.chevronRight"
+              :class="[classes.marker, item.tone ? 'text-[var(--nut-tone-ink)]' : '']"
+            />
+          </span>
           <UIcon
             v-else-if="variant === 'checks'"
             :name="item.done ? icons.success : 'i-lucide-circle'"

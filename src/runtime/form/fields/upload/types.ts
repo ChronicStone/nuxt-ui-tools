@@ -80,6 +80,8 @@ export interface FormUploadProps {
   /** Maximum number of stored and pending files when `multiple` is enabled. */
   max?: number
   accept?: string
+  /** Largest file in bytes. A bigger file, or one `accept` refuses, never leaves the browser: it shows as a refused row. */
+  maxSize?: number
   /** Uploads files as soon as they are selected. Defaults to `true`. */
   autoUpload?: boolean
   dropzoneLabel?: FormText

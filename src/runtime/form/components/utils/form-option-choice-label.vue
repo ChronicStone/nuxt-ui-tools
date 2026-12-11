@@ -42,7 +42,7 @@ function content() {
   >
     <FormOptionLeading :option="option" />
     <span class="min-w-0 flex-1 break-words">{{ option.label }}</span>
-    <FormOptionSuffix :option="option" class="ps-2 font-normal" />
+    <FormOptionSuffix :option="option" class="ps-2 text-[13px] font-normal" />
   </span>
   <template v-else>{{ option.label }}</template>
 </template>

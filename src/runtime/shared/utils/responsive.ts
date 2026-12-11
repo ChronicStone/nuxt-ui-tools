@@ -16,45 +16,51 @@ export interface ViewportLike {
   queries: { value: Record<string, { size: number }> }
 }
 
+/**
+ * Resolves a responsive string (`'1 md:2 xl:4'`) for every breakpoint.
+ *
+ * A bare token is the base value (no breakpoint): it applies everywhere until a prefixed token
+ * overrides it. A prefixed token applies from its breakpoint up, like Tailwind: `'1 sm:2'` is 1
+ * below `sm` and 2 from `sm` up. The first breakpoint's own token is skipped when
+ * `belowFirstBreakpoint` is set, because the viewport's smallest bucket also covers widths under
+ * that breakpoint's threshold.
+ */
 export function parseResponsiveValue(
   value: string,
   breakpointKeys: string[],
+  options: { belowFirstBreakpoint?: boolean } = {},
 ): Record<string, string | null> {
-  const tokens = value
-    .trim()
-    .split(/\s+/u)
-    .filter(Boolean)
-    .map((token) => {
-      const separatorIndex = token.indexOf(':')
+  let base: string | null = null
+  const byBreakpoint = new Map<string, string>()
 
-      if (separatorIndex === -1) {
-        return { breakpoint: breakpointKeys[0] ?? '', value: token }
-      }
+  for (const token of value.trim().split(/\s+/u).filter(Boolean)) {
+    const separatorIndex = token.indexOf(':')
 
-      return {
-        breakpoint: token.slice(0, separatorIndex),
-        value: token.slice(separatorIndex + 1),
-      }
-    })
-
-  return breakpointKeys.reduce<Record<string, string | null>>((acc, breakpoint, index) => {
-    let resolvedValue = tokens.find((token) => token.breakpoint === breakpoint)?.value ?? null
-
-    if (resolvedValue) {
-      acc[breakpoint] = resolvedValue
-      return acc
+    if (separatorIndex === -1) {
+      base ??= token
+      continue
     }
 
-    let fallbackIndex = index - 1
-    while (fallbackIndex >= 0 && resolvedValue === null) {
-      resolvedValue =
-        tokens.find((token) => token.breakpoint === breakpointKeys[fallbackIndex])?.value ?? null
-      fallbackIndex -= 1
+    const breakpoint = token.slice(0, separatorIndex)
+    if (!byBreakpoint.has(breakpoint)) {
+      byBreakpoint.set(breakpoint, token.slice(separatorIndex + 1))
     }
+  }
 
-    acc[breakpoint] = resolvedValue
-    return acc
-  }, {})
+  const resolved: Record<string, string | null> = {}
+  let current = base
+
+  breakpointKeys.forEach((breakpoint) => {
+    current = byBreakpoint.get(breakpoint) || current
+    resolved[breakpoint] = current
+  })
+
+  const [first] = breakpointKeys
+  if (options.belowFirstBreakpoint && first !== undefined) {
+    resolved[first] = base
+  }
+
+  return resolved
 }
 
 export function resolveResponsiveValueAtBreakpoint<TValue extends ResponsiveValueInput>(
@@ -76,7 +82,9 @@ export function resolveResponsiveValueAtBreakpoint(
   }
 
   const resolvedValue =
-    parseResponsiveValue(value, context.breakpointKeys)[context.breakpoint] ?? null
+    parseResponsiveValue(value, context.breakpointKeys, {
+      belowFirstBreakpoint: context.belowFirstBreakpoint,
+    })[context.breakpoint] ?? null
   if (resolvedValue === null) {
     return null
   }

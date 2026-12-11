@@ -559,6 +559,8 @@ export interface DataListTableConfig extends DataListPartConfig<
 > {
   /** Horizontal padding of the first and last cells, in px; defaults to the cell padding. */
   gutter?: number
+  /** Width of the pinned row-actions column, in px; defaults to 56. */
+  actionsWidth?: number
 }
 
 /**

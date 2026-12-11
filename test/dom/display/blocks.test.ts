@@ -546,6 +546,73 @@ describe('UiDisplay', () => {
     expect(wrapper.find('h3').classes()).not.toContain('text-sm')
   })
 
+  it('alert: toned items with a count and a fixing action read as rows', async () => {
+    const onClick = vi.fn()
+    const wrapper = mount(DisplayAlert, {
+      props: {
+        tone: 'neutral',
+        items: [
+          {
+            text: 'Candidats sans e-mail',
+            tone: 'error',
+            count: 2,
+            action: { label: 'Compléter', onClick },
+          },
+          { text: 'Tarif manquant', tone: 'warning' },
+        ],
+      },
+    })
+    const items = wrapper.findAll('[data-tone="error"], [data-tone="warning"]')
+    expect(items).toHaveLength(2)
+    expect(items[0]!.text()).toContain('2')
+    expect(items[0]!.find('.rounded-full').exists()).toBe(true)
+    await items[0]!.find('[data-ui="UButton"]').trigger('click')
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  it('table: groups rows under a heading with their count', () => {
+    const wrapper = mount(DisplayTable, {
+      props: {
+        columns: [{ key: 'name', label: 'Candidat' }],
+        groups: [
+          { label: 'Éligibles', tone: 'success', rows: [{ name: 'Gora' }, { name: 'Inès' }] },
+          { label: 'Exclus', tone: 'error', rows: [{ name: 'Karim' }] },
+        ],
+      },
+    })
+    const bodies = wrapper.findAll('tbody')
+    expect(bodies).toHaveLength(2)
+    expect(bodies[0]!.find('th').text()).toBe('Éligibles2')
+    expect(bodies[1]!.findAll('td').map((cell) => cell.text())).toEqual(['Karim'])
+  })
+
+  it('diff lines: strikes removed lines and marks added ones', () => {
+    const wrapper = mount(DisplayDiff, {
+      props: {
+        variant: 'lines',
+        lines: [
+          { text: 'Bonjour,' },
+          { kind: 'removed', text: 'Le 18 décembre.' },
+          { kind: 'added', text: 'Le 20 décembre.' },
+        ],
+      },
+    })
+    expect(wrapper.findAll('[data-kind]').map((line) => line.attributes('data-kind'))).toEqual([
+      'same',
+      'removed',
+      'added',
+    ])
+    expect(wrapper.find('[data-kind="removed"] .line-through').exists()).toBe(true)
+  })
+
+  it('stat: strikes the previous value before the new one', () => {
+    const wrapper = mount(DisplayStat, {
+      props: { variant: 'price', previous: '120,00 €', value: '140,00 €' },
+    })
+    expect(wrapper.find('[data-display-previous]').text()).toBe('120,00 €')
+    expect(wrapper.text()).toContain('140,00 €')
+  })
+
   it('renders render functions as content', () => {
     const wrapper = mount(UiDisplay, {
       props: { display: 'text', props: { text: () => h('b', 'bold') } },

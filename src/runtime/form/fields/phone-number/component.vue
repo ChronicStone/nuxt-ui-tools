@@ -37,6 +37,10 @@ const formUi = useFormUi()
 const countryCode = ref<CountryCode | undefined>(undefined)
 const phoneValue = ref<string>('')
 const syncingFromExternal = ref<boolean>(false)
+// The country and number last read from the form value. Vue runs the watcher below after the
+// read has finished, so a flag alone lets the read write a reformatted value back and the form
+// turns dirty on open; comparing with this pair keeps a read from ever writing.
+const externalPair = ref<string | null>(null)
 const syncingToForm = ref<boolean>(false)
 const mounted = ref<boolean>(false)
 const controlId = useId()
@@ -92,6 +96,7 @@ onMounted(() => {
   if (!countryCode.value) {
     countryCode.value = resolveDefaultCountryCode()
   }
+  externalPair.value = currentPair()
   mounted.value = true
 })
 
@@ -106,7 +111,7 @@ watch(
 )
 
 watch([phoneValue, countryCode], () => {
-  if (!mounted.value || syncingFromExternal.value) {
+  if (!mounted.value || syncingFromExternal.value || currentPair() === externalPair.value) {
     return
   }
   syncToFormValue()
@@ -180,6 +185,7 @@ function syncFromExternalValue(value: FormValue) {
   if (!isString(value) || !value) {
     phoneValue.value = ''
     countryCode.value = resolveDefaultCountryCode()
+    externalPair.value = currentPair()
     syncingFromExternal.value = false
     return
   }
@@ -188,17 +194,24 @@ function syncFromExternalValue(value: FormValue) {
   if (parsed?.country && isCountryCodeAvailable(parsed.country)) {
     countryCode.value = parsed.country
     phoneValue.value = parsed.formatNational()
+    externalPair.value = currentPair()
     syncingFromExternal.value = false
     return
   }
 
   countryCode.value = resolveDefaultCountryCode()
   phoneValue.value = value
+  externalPair.value = currentPair()
   syncingFromExternal.value = false
+}
+
+function currentPair() {
+  return `${countryCode.value ?? ''}|${phoneValue.value}`
 }
 
 function syncToFormValue() {
   syncingToForm.value = true
+  externalPair.value = null
   form.setValue(props.path, phoneValue.value ? (processedValue.value.value ?? '') : null)
 
   if (processedValue.value.valid && fieldProps.value.displayFormat !== 'raw' && countryCode.value) {
@@ -258,7 +271,8 @@ function toFlagEmoji(code: CountryCode) {
         :disabled="disabled"
         :search-input="true"
         :ui="{
-          base: 'w-auto min-w-[5.75rem]',
+          // The focused (or open) half sits above its neighbour, so its focus ring is not cut.
+          base: 'relative w-auto min-w-[5.75rem] focus-visible:z-[1] data-[state=open]:z-[1]',
           content: interactionOwnerClass,
         }"
       />
@@ -267,7 +281,7 @@ function toFlagEmoji(code: CountryCode) {
         v-bind="controlProps"
         :id="`${controlId}-number`"
         :aria-label="t('form.fields.phone.number')"
-        class="min-w-0 flex-1"
+        class="min-w-0 flex-1 focus-within:z-[1]"
         type="tel"
         :placeholder="placeholder"
         :disabled="disabled || !selectedCountry"

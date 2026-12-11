@@ -3,8 +3,6 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import UCollapsible from '@nuxt/ui/components/Collapsible.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
-import UModal from '@nuxt/ui/components/Modal.vue'
-import UTooltip from '@nuxt/ui/components/Tooltip.vue'
 import { computed, ref, useId } from 'vue'
 
 import { useUiToolsLocale } from '../../../i18n/use-locale'
@@ -19,6 +17,8 @@ import { isFunction, isNumber, isString } from '../../utils/predicate'
 import { resolveRequired } from '../../utils/state'
 import { resolveFieldDescription, resolveFieldText, resolveFormText } from '../../utils/text'
 import { mergeFormUiClass } from '../../utils/ui'
+import FormFieldDescriptionAffordance from './form-field-description-affordance.vue'
+import FormFieldDescriptionScope from './form-field-description-scope.vue'
 
 const props = defineProps<{
   field: FormField
@@ -52,7 +52,6 @@ const descriptionTooltip = computed(() =>
 const descriptionModal = computed(() =>
   descriptionConfig.value?.display === 'modal' ? descriptionConfig.value : undefined,
 )
-const descriptionModalOpen = ref<boolean>(false)
 const labelPosition = computed(() => {
   const layout = 'layout' in props.field ? props.field.layout : undefined
   return layout?.labelPosition ?? form.currentLayout.value.labelPosition ?? 'top'
@@ -90,6 +89,11 @@ const shellLabel = computed(() => (props.inlineLabel ? undefined : label.value))
  */
 const labelId = useId()
 const slotLabelId = computed(() => (shellLabel.value ? labelId : undefined))
+/**
+ * An inline description is drawn by the shell under the control, never between the label and the
+ * input: a hint above would push the control down, so controls in one row would stop sharing a
+ * line whatever their hints. Nuxt UI's own description slot (above the control) is not used.
+ */
 const shellDescription = computed(() => (props.inlineLabel ? undefined : description.value))
 const shellHint = computed(() => (props.inlineLabel ? undefined : hint.value))
 const shellLabelExtra = computed(() => (props.inlineLabel ? undefined : labelExtra.value))
@@ -163,13 +167,14 @@ function renderLabelExtra() {
       :hint="hint"
       :required="required"
       :label-id="slotLabelId"
+      :description-tooltip="descriptionTooltip"
+      :description-modal="descriptionModal"
     />
   </template>
   <UFormField
     v-else
     :name="path.join('.')"
     :label="shellLabel"
-    :description="shellDescription"
     :hint="shellLabelExtra === undefined || shellLabelExtra === null ? shellHint : undefined"
     :error="error"
     :help="shellHelp ?? disabledReason"
@@ -183,42 +188,11 @@ function renderLabelExtra() {
       <span v-if="!descriptionTooltip && !descriptionModal" :id="labelId">{{ shellLabel }}</span>
       <span v-else class="inline-flex items-center gap-1.5">
         <span :id="labelId">{{ shellLabel }}</span>
-        <UTooltip v-if="descriptionTooltip" :text="descriptionTooltip.text">
-          <UIcon
-            name="i-lucide-circle-help"
-            class="size-3.5 text-dimmed"
-            tabindex="0"
-            role="img"
-            :aria-label="descriptionTooltip.text"
-            data-form-description-tooltip=""
-          />
-        </UTooltip>
-        <UModal
-          v-if="descriptionModal"
-          v-model:open="descriptionModalOpen"
-          :title="descriptionModal.title ?? shellLabel"
-          :ui="{ footer: 'justify-end' }"
-        >
-          <button
-            type="button"
-            class="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-            data-form-description-modal=""
-          >
-            <UIcon name="i-lucide-info" class="size-3.5" aria-hidden="true" />
-            {{ t('form.fields.description.more') }}
-          </button>
-          <template #body>
-            <p class="text-sm text-default">{{ descriptionModal.text }}</p>
-          </template>
-          <template #footer>
-            <UButton
-              color="neutral"
-              variant="outline"
-              :label="t('form.fields.description.close')"
-              @click="descriptionModalOpen = false"
-            />
-          </template>
-        </UModal>
+        <FormFieldDescriptionAffordance
+          :tooltip="descriptionTooltip"
+          :modal="descriptionModal"
+          :title="shellLabel"
+        />
       </span>
     </template>
     <template v-if="shellLabelExtra !== undefined && shellLabelExtra !== null" #hint>
@@ -263,13 +237,25 @@ function renderLabelExtra() {
       <template #content>
         <div :class="mergeFormUiClass('flex items-start gap-2', fieldUi?.body)">
           <div :class="mergeFormUiClass('min-w-0 flex-1', fieldUi?.content)">
-            <slot
-              :label="label"
-              :description="description"
-              :hint="hint"
-              :required="required"
-              :label-id="slotLabelId"
-            />
+            <FormFieldDescriptionScope v-slot="{ descriptionId }" :description="shellDescription">
+              <slot
+                :label="label"
+                :description="description"
+                :hint="hint"
+                :required="required"
+                :label-id="slotLabelId"
+                :description-tooltip="descriptionTooltip"
+                :description-modal="descriptionModal"
+              />
+              <p
+                v-if="shellDescription"
+                :id="descriptionId"
+                :class="mergeFormUiClass('mt-1.5 text-sm text-muted', fieldUi?.description)"
+                data-form-field-description=""
+              >
+                {{ shellDescription }}
+              </p>
+            </FormFieldDescriptionScope>
           </div>
           <UIcon
             v-if="pending"
@@ -294,13 +280,25 @@ function renderLabelExtra() {
     </UCollapsible>
     <div v-else :class="mergeFormUiClass('flex items-start gap-2', fieldUi?.body)">
       <div :class="mergeFormUiClass('min-w-0 flex-1', fieldUi?.content)">
-        <slot
-          :label="label"
-          :description="description"
-          :hint="hint"
-          :required="required"
-          :label-id="slotLabelId"
-        />
+        <FormFieldDescriptionScope v-slot="{ descriptionId }" :description="shellDescription">
+          <slot
+            :label="label"
+            :description="description"
+            :hint="hint"
+            :required="required"
+            :label-id="slotLabelId"
+            :description-tooltip="descriptionTooltip"
+            :description-modal="descriptionModal"
+          />
+          <p
+            v-if="shellDescription"
+            :id="descriptionId"
+            :class="mergeFormUiClass('mt-1.5 text-sm text-muted', fieldUi?.description)"
+            data-form-field-description=""
+          >
+            {{ shellDescription }}
+          </p>
+        </FormFieldDescriptionScope>
       </div>
       <UIcon
         v-if="pending"

@@ -4,6 +4,7 @@ import type { DisplayTone } from '../../../display/types'
 import { displayToneClass } from '../../../display/utils/tone'
 import { useResponsiveValue } from '../../../shared/composables/use-responsive-value'
 import type { FormControlUi, ResolvedFormOption } from '../../types'
+import { choiceIndicator } from '../../utils/choice-indicator'
 import { isObject, isString } from '../../utils/predicate'
 import { mergeFormUiClass } from '../../utils/ui'
 import { CARD_SELECTED_RING, CARD_TONED_ITEM } from '../card-selection'
@@ -62,6 +63,8 @@ export function useChoiceCard(params: {
   /** True when a `renderOption` function owns the content of the cards. */
   custom?: () => boolean
   kind: ChoiceCardKind
+  /** The options, read for their icons: an icon moves the mark to the end. */
+  options?: () => readonly Pick<ResolvedFormOption, 'icon'>[]
   props: () => FormChoiceCardProps
   ui: () => FormControlUi | undefined
 }) {
@@ -81,7 +84,7 @@ export function useChoiceCard(params: {
     return tile.value ? 'stacked' : 'inline'
   })
   const indicator = computed(() => {
-    const value = params.props().indicator
+    const value = choiceIndicator(params.props().indicator, params.options?.() ?? [])
     return value === 'corner' || value === 'switch' ? 'hidden' : value
   })
   const orientation = computed(() => params.props().orientation)

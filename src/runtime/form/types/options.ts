@@ -34,6 +34,8 @@ export interface FormOptionAvatar {
   alt?: string
   /** Fallback text shown when there is no image, such as initials. */
   text?: string
+  /** Classes of the avatar, such as a tint picked per person so a name keeps its colour. */
+  class?: string
 }
 
 /** Colored dot drawn before an option label, for statuses and categories. */

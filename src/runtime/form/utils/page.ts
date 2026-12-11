@@ -133,6 +133,7 @@ export function resolveFormPageSectionState(params: {
     optional && leaves.some((leaf) => isProvided(leaf, runtime, dirtyPaths, params.input))
 
   return {
+    aside: entry.section.aside === true,
     description: resolveFormText(entry.section.description),
     dirty: dirtyPaths.length > 0,
     icon: entry.section.icon,

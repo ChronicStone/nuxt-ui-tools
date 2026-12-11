@@ -52,6 +52,8 @@ const resolvedIcon = computed(() =>
 )
 const plain = computed(() => ['banner', 'callout', 'inline'].includes(appearance))
 const titled = computed(() => !isDisplayContentEmpty(title))
+/** Items that carry their own tone or fixing action read as one row per problem. */
+const rows = computed(() => !!items?.some((item) => item.action || item.tone))
 const classes = computed(() =>
   resolveDisplayClasses<DisplayAlertSlot>(
     {
@@ -63,9 +65,13 @@ const classes = computed(() =>
         appearance === 'banner'
           ? 'grid size-9 shrink-0 place-items-center rounded-[var(--nut-display-radius)] bg-[var(--nut-tone-soft)] text-[var(--nut-tone-ink)]'
           : `mt-px size-4.5 shrink-0 ${plain.value ? 'text-[var(--nut-tone-ink)]' : ''}`,
-      item: 'flex items-start gap-2',
-      itemIcon: 'mt-0.5 size-3.5 shrink-0',
-      items: 'mt-1.5 flex flex-col gap-1',
+      item: rows.value ? 'flex min-h-10 items-center gap-2.5' : 'flex items-start gap-2',
+      itemAction: 'ms-auto shrink-0',
+      itemCount: 'shrink-0 tabular-nums opacity-80',
+      itemDot: 'size-2 shrink-0 rounded-full bg-[var(--nut-tone)]',
+      itemIcon: rows.value ? 'size-4 shrink-0 text-[var(--nut-tone)]' : 'mt-0.5 size-3.5 shrink-0',
+      itemText: 'min-w-0',
+      items: rows.value ? 'flex flex-col divide-y divide-default' : 'mt-1.5 flex flex-col gap-1',
       list: 'mt-1 list-disc ps-4.5 marker:opacity-60',
       message:
         appearance === 'banner' ? 'mt-0.5 text-muted' : titled.value ? 'mt-0.5 opacity-90' : '',
@@ -102,9 +108,24 @@ const classes = computed(() =>
         <DisplayRender :content="message" />
       </div>
       <div v-if="items?.length" :class="classes.items">
-        <div v-for="(item, index) in items" :key="index" :class="classes.item">
-          <UIcon :name="item.icon ?? resolvedIcon ?? icons.info" :class="classes.itemIcon" />
-          <span class="min-w-0"><DisplayRender :content="item.text" /></span>
+        <div
+          v-for="(item, index) in items"
+          :key="index"
+          :class="[classes.item, item.tone && displayToneClass(item.tone)]"
+          :data-tone="item.tone"
+        >
+          <span v-if="item.tone && !item.icon" :class="classes.itemDot" aria-hidden="true" />
+          <UIcon v-else :name="item.icon ?? resolvedIcon ?? icons.info" :class="classes.itemIcon" />
+          <span :class="classes.itemText"><DisplayRender :content="item.text" /></span>
+          <span v-if="!isDisplayContentEmpty(item.count)" :class="classes.itemCount">
+            <DisplayRender :content="item.count" />
+          </span>
+          <DisplayActions
+            v-if="item.action"
+            :actions="[item.action]"
+            size="xs"
+            :class="classes.itemAction"
+          />
         </div>
       </div>
       <ul v-if="list?.length" :class="classes.list">

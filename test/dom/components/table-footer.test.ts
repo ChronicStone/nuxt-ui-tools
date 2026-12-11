@@ -36,7 +36,7 @@ describe('TableFooter desktop', () => {
       w.find('.nut-dl-footer__range').text(),
       w.find('.nut-dl-footer__range').attributes('role'),
       w.find('.nut-dl-footer__size-label').text(),
-    ]).toStrictEqual(['1–20 sur 60', 'status', 'Par page'])
+    ]).toStrictEqual(['1 – 20 sur 60', 'status', 'Par page'])
     const select = w.find('select[data-ui="USelect"]')
     expect([
       select.findAll('option').map((option) => option.text()),
@@ -64,10 +64,10 @@ describe('TableFooter desktop', () => {
     expect([
       harness.internals.pagination.currentPage.value,
       w.find('.nut-dl-footer__range').text(),
-    ]).toStrictEqual([2, '21–40 sur 60'])
+    ]).toStrictEqual([2, '21 – 40 sur 60'])
     await w.find('[data-ui-page-next]').trigger('click')
     await harness.flush()
-    expect(w.find('.nut-dl-footer__range').text()).toBe('41–60 sur 60')
+    expect(w.find('.nut-dl-footer__range').text()).toBe('41 – 60 sur 60')
 
     const select = w.find('select[data-ui="USelect"]')
     ;(select.element as HTMLSelectElement).value = '50'
@@ -77,7 +77,7 @@ describe('TableFooter desktop', () => {
       harness.internals.pagination.pageSize.value,
       w.find('.nut-dl-footer__range').text(),
       w.find('[data-ui="UPagination"]').attributes('data-pages'),
-    ]).toStrictEqual([50, '1–50 sur 60', '2'])
+    ]).toStrictEqual([50, '1 – 50 sur 60', '2'])
   })
 
   it('applies props layers and hides first/last buttons on demand', async () => {
@@ -169,7 +169,7 @@ describe('TableFooter compact', () => {
     expect([
       pager.find('.nut-dl-pager__of').text(),
       w.find('.nut-dl-footer__range').text(),
-    ]).toStrictEqual(['2 / 3', '21–40 sur 60'])
+    ]).toStrictEqual(['2 / 3', '21 – 40 sur 60'])
   })
 
   it('forwards named slots to the footer', async () => {

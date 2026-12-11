@@ -46,7 +46,7 @@ const size = computed(() => AVATAR_SIZES.find((entry) => entry === props.avatarS
     :alt="option.avatar.alt ?? option.label"
     :text="option.avatar.text"
     :size="size"
-    class="shrink-0"
+    :class="['shrink-0', option.avatar.class]"
     data-form-option-leading="avatar"
   />
   <span

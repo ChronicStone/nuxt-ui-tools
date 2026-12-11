@@ -136,6 +136,12 @@ export function useFormPageScroll(params: {
     }
   }
 
+  /**
+   * The section reached last: the one whose top is lowest among those past the activation line,
+   * the later one when two share a top. Sections are not compared in schema order, because side
+   * by side (a span grid, a side column) they are not stacked in it. At the end of the scroll
+   * it is the section that starts lowest, as the last one is not always reachable.
+   */
   function findActive() {
     const keys = params.sections.value
       .map((section) => section.key)
@@ -143,21 +149,24 @@ export function useFormPageScroll(params: {
     if (!keys.length) {
       return undefined
     }
-    if (isScrolledToEnd()) {
-      return keys.at(-1)
-    }
+    const atEnd = isScrolledToEnd()
     const line = scroller instanceof HTMLElement ? scroller.getBoundingClientRect().top : 0
     let current = keys[0]
+    let currentTop = Number.NEGATIVE_INFINITY
     for (const key of keys) {
       const element = elements.get(key)
       if (!element) {
         continue
       }
+      const top = element.getBoundingClientRect().top
       const margin = Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0
-      if (element.getBoundingClientRect().top - margin > line + ACTIVATION_SLACK) {
-        break
+      if (!atEnd && top - margin > line + ACTIVATION_SLACK) {
+        continue
       }
-      current = key
+      if (top >= currentTop) {
+        current = key
+        currentTop = top
+      }
     }
     return current
   }

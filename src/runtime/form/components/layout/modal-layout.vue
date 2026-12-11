@@ -16,8 +16,22 @@ const contentStyle = computed(() => ({
 }))
 const contentProps = computed(() => ({
   disableOutsidePointerEvents: undefined,
+  onOpenAutoFocus: focusDialog,
   style: contentStyle.value,
 }))
+
+/**
+ * A form modal opens on the dialog itself, never on its close button (the first focusable
+ * element, which would wear its focus ring). A schema's `controls.autoFocus` then moves focus
+ * to its field once the form mounts.
+ */
+function focusDialog(event: Event) {
+  event.preventDefault()
+  const dialog = event.target instanceof HTMLElement ? event.target : null
+  if (!dialog) return
+  if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1')
+  dialog.focus({ preventScroll: true })
+}
 
 function cssSize(value: number | string | undefined) {
   return isNumber(value) ? `${value}px` : value

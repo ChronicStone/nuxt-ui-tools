@@ -23,7 +23,7 @@ function content() {
 </script>
 
 <template>
-  <span class="inline-flex max-w-full min-w-0 items-center gap-1" data-form-option-token-content>
+  <span class="inline-flex max-w-full min-w-0 items-center gap-1.5" data-form-option-token-content>
     <FormOptionRender v-if="render && option.item !== undefined" :content="content" />
     <template v-else>
       <FormOptionLeading

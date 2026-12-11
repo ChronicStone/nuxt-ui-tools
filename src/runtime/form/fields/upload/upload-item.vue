@@ -54,10 +54,10 @@ const status = computed(() => {
 
 <template>
   <li
-    class="flex w-full min-w-0 items-center rounded-lg border bg-default"
+    class="flex w-full min-w-0 items-center rounded-[10px] border bg-[var(--field-bg,var(--ui-bg-elevated))]"
     :class="[
-      compact ? 'gap-2 px-2 py-1.5' : 'gap-3 px-3 py-2',
-      item.status === 'failed' ? 'border-error/40' : 'border-default',
+      compact ? 'gap-2 px-2 py-1.5' : 'min-h-[68px] gap-3 py-2 ps-3 pe-2.5',
+      item.status === 'failed' ? 'border-error/40' : 'border-transparent',
     ]"
     :data-form-upload-item="item.status"
   >
@@ -66,13 +66,13 @@ const status = computed(() => {
       :src="item.thumbnail"
       :alt="item.name"
       @error="thumbnailFailed = true"
-      class="shrink-0 rounded-md border border-default bg-white object-contain p-0.5"
-      :class="compact ? 'size-7' : 'size-10'"
+      class="shrink-0 border border-default bg-white object-contain shadow-xs"
+      :class="compact ? 'size-7 rounded-md p-0.5' : 'size-10 rounded-xl p-1'"
     />
     <span
       v-else
-      class="grid shrink-0 place-items-center rounded-md border border-default bg-elevated text-muted"
-      :class="compact ? 'size-7' : 'size-10'"
+      class="grid shrink-0 place-items-center bg-[var(--form-upload-file-bg,var(--ui-bg-accented))] text-[var(--form-upload-file-ink,var(--ui-text-muted))]"
+      :class="compact ? 'size-7 rounded-md' : 'size-10 rounded-xl'"
     >
       <UIcon :name="icon" :class="compact ? 'size-4' : 'size-5'" aria-hidden="true" />
     </span>
@@ -87,7 +87,7 @@ const status = computed(() => {
           v-if="item.openable"
           type="button"
           class="block max-w-full truncate text-left text-sm font-medium text-highlighted underline-offset-2 outline-none hover:underline focus-visible:underline"
-          :title="t('form.fields.upload.open')"
+          :title="item.name"
           data-form-upload-open=""
           @click="emit('open')"
         >
@@ -96,18 +96,25 @@ const status = computed(() => {
         <span
           v-else
           class="block truncate text-sm font-medium text-highlighted"
+          :title="item.name"
           data-form-upload-name=""
         >
           {{ item.name }}
         </span>
         <span
           v-if="!compact || status"
-          class="block truncate text-xs"
+          class="mt-px flex min-w-0 items-center gap-1.5 text-[12.5px] leading-[18px]"
           :class="item.status === 'failed' ? 'text-error' : 'text-muted'"
           :role="item.status === 'failed' ? 'alert' : undefined"
           data-form-upload-meta=""
         >
-          {{ status ?? meta }}
+          <UIcon
+            v-if="item.status === 'stored' && item.description"
+            name="i-lucide-circle-check"
+            class="size-3.5 shrink-0 text-success"
+            aria-hidden="true"
+          />
+          <span class="truncate">{{ status ?? meta }}</span>
         </span>
       </template>
       <UProgress
@@ -133,7 +140,7 @@ const status = computed(() => {
         @click="emit('start')"
       />
       <UButton
-        v-if="item.status === 'failed'"
+        v-if="item.status === 'failed' && !item.refused"
         size="xs"
         color="neutral"
         variant="ghost"
@@ -146,13 +153,13 @@ const status = computed(() => {
       />
       <UButton
         v-if="item.status === 'stored' && replaceable"
-        size="xs"
+        size="sm"
         color="neutral"
         variant="ghost"
-        icon="i-lucide-refresh-cw"
+        :icon="compact ? 'i-lucide-refresh-cw' : undefined"
+        :label="compact ? undefined : t('form.fields.upload.replaceShort')"
         :disabled="disabled"
         :aria-label="t('form.fields.upload.replace')"
-        :title="t('form.fields.upload.replace')"
         data-form-upload-replace=""
         @click="emit('replace')"
       />
@@ -173,6 +180,7 @@ const status = computed(() => {
         color="neutral"
         variant="ghost"
         icon="i-lucide-trash-2"
+        class="text-dimmed hover:text-default"
         :disabled="disabled"
         :aria-label="t('form.fields.upload.remove')"
         :title="t('form.fields.upload.remove')"

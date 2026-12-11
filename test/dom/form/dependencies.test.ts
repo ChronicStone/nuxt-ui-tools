@@ -146,7 +146,9 @@ describe('form dependency state', () => {
     const harness = await mountForm({ input: { country: 'FR' }, schema })
 
     function copy(slot: string) {
-      return harness.wrapper.find(`[data-name="registeredNumber"] [data-ui-${slot}]`).text()
+      // The shell draws the description itself, under the control.
+      const marker = slot === 'description' ? 'data-form-field-description' : `data-ui-${slot}`
+      return harness.wrapper.find(`[data-name="registeredNumber"] [${marker}]`).text()
     }
 
     expect(harness.wrapper.find('[data-name="country"] [data-ui-help]').text()).toBe(

@@ -141,7 +141,7 @@ describe('filter slideover content', () => {
       ],
       harness.internals.filters.getFilterState({ key: 'country' }),
       w.find('.nut-dl-fpanel__reset').attributes('disabled'),
-    ]).toStrictEqual([['true', '1 sélectionnés', 'true'], undefined, undefined])
+    ]).toStrictEqual([['true', '1 sélectionné', 'true'], undefined, undefined])
 
     await w.find('.nut-dl-chip[data-value="DE"]').trigger('click')
     await harness.flush()

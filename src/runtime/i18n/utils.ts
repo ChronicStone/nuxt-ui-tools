@@ -21,11 +21,13 @@ export function translateUiToolsMessage<TMessages>(
   option: UiToolsTranslatorOption | undefined,
   locale: UiToolsLocale<TMessages>,
 ) {
-  const message = getObjectProperty(locale.messages, path)
+  const found = getObjectProperty(locale.messages, path)
 
-  if (!isString(message)) {
+  if (!isString(found)) {
     return path
   }
+
+  const message = pickPluralForm(found, option?.count, locale.code)
 
   return message.replaceAll(/\{(\w+)\}/gu, (_, key: string) => `${option?.[key] ?? `{${key}}`}`)
 }
@@ -48,4 +50,26 @@ export function buildUiToolsLocaleContext<TMessages>(
     locale: localeRef,
     t: buildUiToolsTranslator(locale),
   }
+}
+
+/**
+ * `'{count} ligne | {count} lignes'`: the first form when the locale calls `count` singular
+ * (French 0 and 1, English 1), the last one otherwise. A message without ` | ` is used as is.
+ */
+function pickPluralForm(message: string, count: string | number | undefined, code: string) {
+  if (!message.includes(' | ')) return message
+  const forms = message.split(' | ')
+  const value = Number(count)
+  if (count === undefined || !Number.isFinite(value)) return forms.at(-1)!
+  return pluralRules(code).select(value) === 'one' ? forms[0]! : forms.at(-1)!
+}
+
+/** `pt_BR` and other non-BCP 47 codes make `Intl.PluralRules` throw: retry with a dash, then English. */
+function pluralRules(code: string) {
+  for (const candidate of [code, code.replace('_', '-')]) {
+    try {
+      return new Intl.PluralRules(candidate)
+    } catch {}
+  }
+  return new Intl.PluralRules('en')
 }

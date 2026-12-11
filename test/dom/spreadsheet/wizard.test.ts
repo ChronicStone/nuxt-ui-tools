@@ -147,9 +147,15 @@ describe('spreadsheet import wizard', () => {
     await flush()
     expect(view.find('[data-spreadsheet-inspector]').exists()).toBe(true)
 
-    await next()
-    expect(step()).toBe('submit')
+    // The review step starts the import itself: « Importer » replaces « Continuer ».
+    expect(view.find('[data-spreadsheet-next]').exists()).toBe(false)
+    // Beside it, the rows and the file it imports.
+    expect(view.find('[data-spreadsheet-step-nav]').text()).toContain(
+      '4 lignes · vtest_export.xlsx',
+    )
     await view.find('[data-spreadsheet-submit]').trigger('click')
+    await flush()
+    expect(step()).toBe('submit')
     await until(() => importer.submit.status === 'done')
     expect(onSubmit).toHaveBeenCalledOnce()
     expect(onSubmit.mock.calls[0]?.[0].create).toHaveLength(3)

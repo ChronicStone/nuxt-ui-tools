@@ -23,6 +23,7 @@ export type DisplayListSlot =
   | 'list'
   | 'item'
   | 'marker'
+  | 'markerBox'
   | 'text'
   | 'description'
   | 'meta'
