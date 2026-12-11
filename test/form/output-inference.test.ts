@@ -424,6 +424,63 @@ function assertFormApiTypes(formApi: FormApiController) {
   expectTypeOf<Awaited<typeof submitResult>>().toMatchTypeOf<
     FormApiCreateResult<SchemaOutput, { id: string }>
   >()
+
+  // A handler that can also fail keeps its data type, whichever failure shape it returns.
+  async function create(): Promise<{ id: string }> {
+    return { id: 'created-account' }
+  }
+  const failures = [
+    { success: false },
+    { success: false, error: 'Refused' },
+    { success: false, error: { title: 'Refused', clearOn: ['profile.name'] } },
+    { success: false, band: { tone: 'warning', title: 'Partly done' } },
+  ] as const
+  for (const failure of failures) {
+    const failingSubmit = async () => {
+      const result = await formApi.createForm(schema, {
+        id: 'failing',
+        mode: 'modal',
+        onSubmit: async () => {
+          try {
+            return { success: true, data: await create() }
+          } catch {
+            return failure
+          }
+        },
+      })
+      if (result.isCompleted) expectTypeOf(result.submitData).toEqualTypeOf<{ id: string }>()
+    }
+    void failingSubmit
+  }
+  const bareFailure = async () => {
+    const result = await formApi.createForm(schema, {
+      onSubmit: async () => {
+        try {
+          return { success: true, data: await create() }
+        } catch {
+          return { success: false }
+        }
+      },
+    })
+    if (result.isCompleted) expectTypeOf(result.submitData).toEqualTypeOf<{ id: string }>()
+  }
+  void bareFailure
+
+  // A handler that types its own formData more narrowly still compiles, as before.
+  const annotated = async () => {
+    const result = await formApi.createForm(schema, {
+      onSubmit: async ({
+        formData,
+      }: {
+        formData: { profile: { name: string; extra: boolean } }
+      }) => ({
+        success: true,
+        data: { id: formData.profile.name },
+      }),
+    })
+    void result
+  }
+  void annotated
 }
 
 void assertFormApiTypes

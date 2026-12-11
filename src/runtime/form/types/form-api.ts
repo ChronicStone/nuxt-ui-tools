@@ -1,10 +1,17 @@
 import type { ComputedRef } from 'vue'
 
 import type { FormValue } from './'
-import type { FormSubmitHandler } from './api'
+import type { FormSubmitHandler, FormSubmitHandlerParams, FormSubmitResult } from './api'
 import type { FormController } from './controller'
 import type { ExtractFormInput, ExtractFormOutput } from './output'
-import type { FormObject } from './utils'
+import type { FormMaybePromise, FormObject } from './utils'
+
+/** The `data` of a submit result's success; `undefined` when the handler returns none. */
+export type SubmitDataOf<TResult> = [Extract<TResult, { success: true }>] extends [never]
+  ? undefined
+  : Extract<TResult, { success: true }> extends { data?: infer TData }
+    ? TData
+    : undefined
 
 export type FormApiDisplayMode = 'modal' | 'drawer' | 'fullscreen'
 
@@ -88,12 +95,18 @@ export interface FormApiController extends FormApiControllerRegistry {
   /** Opens a schema in the provider overlay runtime. */
   createForm: {
     <const TSchema>(schema: TSchema): Promise<FormApiCreateResult<ExtractFormOutput<TSchema>>>
-    <const TSchema, TSubmitData>(
+    // Infers the handler's whole result, not `TSubmitData` through `FormSubmitResult`: TypeScript
+    // first resolves overloads with its subtype relation, where `{ success: false }` is not a
+    // subtype of a failure that declares optional `error`/`band`, so a handler that can fail lost
+    // this overload to `createForm(schema, input)` and `submitData` lost its type.
+    <const TSchema, TResult extends FormSubmitResult<unknown>>(
       schema: TSchema,
       options: FormApiCreateBaseOptions & {
-        onSubmit: FormSubmitHandler<ExtractFormOutput<TSchema>, TSubmitData>
+        onSubmit: (
+          params: FormSubmitHandlerParams<ExtractFormOutput<TSchema>>,
+        ) => FormMaybePromise<TResult>
       },
-    ): Promise<FormApiCreateResult<ExtractFormOutput<TSchema>, TSubmitData>>
+    ): Promise<FormApiCreateResult<ExtractFormOutput<TSchema>, SubmitDataOf<TResult>>>
     <const TSchema>(
       schema: TSchema,
       input: FormObject,
