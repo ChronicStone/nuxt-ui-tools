@@ -84,7 +84,9 @@ export function useFormActionButtons(params: {
       color: action.color ?? (primary ? 'primary' : undefined),
       disabled: disabled(action),
       icon: action.icon === false ? undefined : action.icon,
-      label: resolveFormText(action.label),
+      label: resolveFormText(
+        loading(action) && action.loadingLabel ? action.loadingLabel : action.label,
+      ),
       loading: loading(action),
       size: action.size ?? formUi.controlSize.value,
       to: link(action),

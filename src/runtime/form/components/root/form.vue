@@ -20,6 +20,7 @@ import type {
   FormUiConfig,
   FormValidationMode,
 } from '../../types'
+import { fieldPathOfInput } from '../../utils/field-input'
 import { createFormFieldInstance } from '../../utils/field-instance'
 import { getFormHeader } from '../../utils/overlay'
 import { isRecord } from '../../utils/path'
@@ -30,6 +31,7 @@ import { mergeFormUiClass } from '../../utils/ui'
 import FormActions from '../actions/form-actions.vue'
 import FormFieldRenderer from '../renderer/form-field-renderer.vue'
 import FormDirectionalTransition from '../utils/form-directional-transition.vue'
+import FormBand from './form-band.vue'
 
 const props = defineProps<{
   form?: FormRendererController
@@ -73,7 +75,15 @@ const {
 })
 
 const viewportRef = ref<HTMLElement | null>(null)
-const viewportShadow = useScrollShadow(viewportRef, { size: 20 })
+const viewportShadow = useScrollShadow(viewportRef)
+const SCROLL_EDGE_CLASS =
+  'pointer-events-none absolute inset-x-0 z-[1] h-3 from-black/10 to-transparent transition-opacity duration-150 motion-reduce:transition-none dark:from-black/40'
+const showTopEdge = computed(
+  () => viewportShadow.isOverflowing.value && !viewportShadow.arrivedState.top,
+)
+const showBottomEdge = computed(
+  () => viewportShadow.isOverflowing.value && !viewportShadow.arrivedState.bottom,
+)
 const displayedStepIndex = ref<number>(runtime.currentStepIndex.value)
 const stepTransitionDirection = ref<'forward' | 'backward'>('forward')
 const stepTransitioning = ref<boolean>(false)
@@ -225,7 +235,12 @@ function getSchemaShowStepper(schema: FormValue) {
 </script>
 
 <template>
-  <form novalidate :class="rootClass" @submit.prevent="submit">
+  <form
+    novalidate
+    :class="rootClass"
+    @input="runtime.noteFieldInput(fieldPathOfInput($event))"
+    @submit.prevent="submit"
+  >
     <header v-if="showHeading || runtime.isStepped.value || isOverlayShell" :class="headerClass">
       <div
         v-if="showHeading || isOverlayShell"
@@ -321,79 +336,103 @@ function getSchemaShowStepper(schema: FormValue) {
       </ol>
     </header>
 
-    <div
-      ref="viewportRef"
-      :class="viewportClass"
-      :style="isOverlayShell ? viewportShadow.style.value : undefined"
-    >
-      <UAlert
-        v-if="contextError"
-        color="error"
-        variant="soft"
-        icon="i-lucide-circle-alert"
-        :title="t('form.states.contextError.title')"
-        :description="contextError"
-        class="mb-4"
-      >
-        <template #actions>
-          <UButton
-            type="button"
-            color="error"
-            variant="outline"
-            size="xs"
-            :loading="contextLoading"
-            @click="refreshContext"
-          >
-            {{ t('form.states.contextError.action') }}
-          </UButton>
-        </template>
-      </UAlert>
-      <div
-        v-if="contextPending"
-        data-form-skeleton
-        :class="formUi.ui.value.root?.ui?.skeleton"
-        :style="grid.style.value"
-      >
-        <div
-          v-for="field in skeletonFields"
-          :key="field.key"
-          :class="mergeFormUiClass('grid gap-2', formUi.ui.value.root?.ui?.skeletonField)"
+    <!-- The band is a strip pinned under the header: the body scrolls below it. -->
+    <FormBand v-if="runtime.formBand.value" :runtime="runtime" class="shrink-0 px-[22px]" />
+
+    <div :class="isOverlayShell ? 'relative flex min-h-0 flex-1 flex-col' : undefined">
+      <div ref="viewportRef" :class="viewportClass">
+        <UAlert
+          v-if="contextError"
+          color="error"
+          variant="soft"
+          icon="i-lucide-circle-alert"
+          :title="t('form.states.contextError.title')"
+          :description="contextError"
+          class="mb-4"
         >
-          <USkeleton
-            :class="mergeFormUiClass('h-4 w-32', formUi.ui.value.root?.ui?.skeletonLabel)"
-          />
-          <USkeleton
-            :class="mergeFormUiClass('h-9 w-full', formUi.ui.value.root?.ui?.skeletonControl)"
-          />
-        </div>
-      </div>
-      <div v-else class="relative min-w-0">
-        <FormDirectionalTransition
-          :direction="stepTransitionDirection"
-          @before-enter="stepTransitioning = true"
-          @after-enter="stepTransitioning = false"
+          <template #actions>
+            <UButton
+              type="button"
+              color="error"
+              variant="outline"
+              size="xs"
+              :loading="contextLoading"
+              @click="refreshContext"
+            >
+              {{ t('form.states.contextError.action') }}
+            </UButton>
+          </template>
+        </UAlert>
+        <div
+          v-if="contextPending"
+          data-form-skeleton
+          :class="formUi.ui.value.root?.ui?.skeleton"
+          :style="grid.style.value"
         >
           <div
-            :key="displayedStepIndex"
-            class="grid min-w-0"
-            style="grid-template-rows: minmax(0, 1fr)"
+            v-for="field in skeletonFields"
+            :key="field.key"
+            :class="mergeFormUiClass('grid gap-2', formUi.ui.value.root?.ui?.skeletonField)"
+          >
+            <USkeleton
+              :class="mergeFormUiClass('h-4 w-32', formUi.ui.value.root?.ui?.skeletonLabel)"
+            />
+            <USkeleton
+              :class="mergeFormUiClass('h-9 w-full', formUi.ui.value.root?.ui?.skeletonControl)"
+            />
+          </div>
+        </div>
+        <div v-else class="relative min-w-0">
+          <FormDirectionalTransition
+            :direction="stepTransitionDirection"
+            @before-enter="stepTransitioning = true"
+            @after-enter="stepTransitioning = false"
           >
             <div
-              :class="
-                mergeFormUiClass('h-full min-w-0 gap-4 text-left', formUi.ui.value.root?.ui?.grid)
-              "
-              :style="grid.style.value"
+              :key="displayedStepIndex"
+              class="grid min-w-0"
+              style="grid-template-rows: minmax(0, 1fr)"
             >
-              <FormFieldRenderer
-                v-for="field in displayedFields"
-                :key="`${displayedParentPath.join('.')}:${field.key}`"
-                :field="field"
-                :parent-path="displayedParentPath"
-              />
+              <div
+                :class="
+                  mergeFormUiClass('h-full min-w-0 gap-4 text-left', formUi.ui.value.root?.ui?.grid)
+                "
+                :style="grid.style.value"
+              >
+                <FormFieldRenderer
+                  v-for="field in displayedFields"
+                  :key="`${displayedParentPath.join('.')}:${field.key}`"
+                  :field="field"
+                  :parent-path="displayedParentPath"
+                />
+              </div>
             </div>
-          </div>
-        </FormDirectionalTransition>
+          </FormDirectionalTransition>
+        </div>
       </div>
+      <!-- Scroll-edge cues: a soft shadow under the header while scrolled, above the footer while more follows. -->
+      <template v-if="isOverlayShell">
+        <span
+          aria-hidden="true"
+          data-form-scroll-edge="top"
+          :class="
+            mergeFormUiClass(
+              `${SCROLL_EDGE_CLASS} top-0 bg-gradient-to-b ${showTopEdge ? 'opacity-100' : 'opacity-0'}`,
+              formUi.ui.value.root?.ui?.scrollEdge,
+            )
+          "
+        />
+        <span
+          aria-hidden="true"
+          data-form-scroll-edge="bottom"
+          :class="
+            mergeFormUiClass(
+              `${SCROLL_EDGE_CLASS} bottom-0 bg-gradient-to-t ${showBottomEdge ? 'opacity-100' : 'opacity-0'}`,
+              formUi.ui.value.root?.ui?.scrollEdge,
+            )
+          "
+        />
+      </template>
     </div>
 
     <footer :class="footerClass">

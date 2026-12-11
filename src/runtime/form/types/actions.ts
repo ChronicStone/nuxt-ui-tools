@@ -40,6 +40,8 @@ export interface FormActionContext {
 export interface FormActionUi {
   /** Button label. Defaults are provided for built-in action keys. */
   label?: FormText
+  /** Label shown while this action is running (the submit action while the form submits). */
+  loadingLabel?: FormText
   /** Leading icon name. Set to `false` to suppress built-in icons. */
   icon?: string | false
   /** Trailing icon name. */

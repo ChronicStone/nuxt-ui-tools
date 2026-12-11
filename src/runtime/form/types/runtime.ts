@@ -2,6 +2,10 @@ import type { ComputedRef, Ref } from 'vue'
 
 import type { FormValue } from './'
 import type {
+  FormBand,
+  FormBandInput,
+  FormBandClearOn,
+  FormErrorInput,
   FormErrorOptions,
   FormFieldApi,
   FormSubmitAction,
@@ -62,6 +66,13 @@ export interface FormRuntime {
   errors: ComputedRef<readonly FormValidationError[]>
   context: FormRuntimeContext
   actionPending: ComputedRef<FormSubmitAction | null>
+  /** Band (error, warning, info, success, loading) the form shows, drawn by the form root. */
+  formBand: ComputedRef<FormBand | null>
+  setFormBand: (band: FormBandInput | null) => void
+  setFormError: (error: FormErrorInput | null, options?: { clearOn?: FormBandClearOn }) => void
+  /** Tells the band an edit happened in a field (`path` = its dotted path, if known). */
+  noteFieldInput: (path?: string | null) => void
+  clearFormBand: () => void
   currentStepIndex: Ref<number>
   currentFields: ComputedRef<readonly FormField[]>
   currentStepRoot: ComputedRef<string | undefined>

@@ -13,6 +13,11 @@ const examples = [
     to: '/form/display',
   },
   {
+    description: 'Bands inside a form: error, warning, info, success and loading, on a long modal.',
+    label: 'Bands',
+    to: '/form/band',
+  },
+  {
     description: 'Field kinds, context resources, overlays, arrays, uploads, and live output.',
     label: 'Showcase',
     to: '/form/showcase',
