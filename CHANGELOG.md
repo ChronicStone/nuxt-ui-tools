@@ -1,3 +1,11 @@
+## v1.38.1
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.38.0...v1.38.1)
+
+### 🩹 Fixes
+
+- **form:** `createForm` with an `onSubmit` that can return `{ success: false }` types `submitData` from the handler again. Since 1.38.0 the failure result declares optional `error` and `band`, so TypeScript matched the call to the `createForm(schema, input)` overload first and `submitData` became `undefined` (or `never` once narrowed). The typed overload now infers the handler's whole result
+
 ## v1.38.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.37.0...v1.38.0)
