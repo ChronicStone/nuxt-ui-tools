@@ -134,10 +134,14 @@ const columnSizing = computed({
     const sizing = columnState.value.columnSizing ?? {}
     const ids = new Set(columnDefs.value.map((def) => def.id))
     const hasTree = ids.has(TREE_COLUMN_ID)
-    if (!gutterExtra.value && !hasTree) {
+    const actionsWidth = ids.has(ROW_ACTIONS_COLUMN_ID)
+      ? dataListUi.ui.value.table?.actionsWidth
+      : undefined
+    if (!gutterExtra.value && !hasTree && actionsWidth === undefined) {
       return sizing
     }
     const next = { ...sizing }
+    if (actionsWidth !== undefined) next[ROW_ACTIONS_COLUMN_ID] = actionsWidth
     if (ids.has(SELECT_COLUMN_ID) && !(SELECT_COLUMN_ID in sizing) && gutterExtra.value) {
       next[SELECT_COLUMN_ID] = SELECT_COLUMN_WIDTH + gutterExtra.value
     }

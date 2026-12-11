@@ -94,7 +94,9 @@ function clearAll() {
 </script>
 
 <template>
+  <!-- A list that declares no filter has nothing to open. -->
   <UDrawer
+    v-if="definitions.length"
     v-model:open="open"
     direction="bottom"
     :handle="true"

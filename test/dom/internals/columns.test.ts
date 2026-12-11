@@ -59,8 +59,8 @@ describe('table columns', () => {
       expect.objectContaining({
         enableResizing: false,
         id: SELECT_COLUMN_ID,
-        minSize: 44,
-        size: 44,
+        minSize: 32,
+        size: 32,
       }),
       'selection',
       expect.objectContaining({

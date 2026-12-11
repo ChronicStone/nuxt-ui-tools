@@ -9,6 +9,12 @@ const props = defineProps<{ target: HTMLElement | null }>()
 const hasVertical = ref(false)
 const hasHorizontal = ref(false)
 const verticalThumb = ref({ offset: 0, size: 0 })
+// The vertical bar runs beside the rows only: over the header it would cover its rounded end.
+const headSize = ref(0)
+
+function headHeight(el: HTMLElement) {
+  return el.querySelector('thead')?.offsetHeight ?? 0
+}
 const horizontalThumb = ref({ offset: 0, size: 0 })
 const dragging = shallowRef<'vertical' | 'horizontal' | null>(null)
 const hovered = ref(false)
@@ -39,10 +45,11 @@ function read() {
   hasVertical.value = overflowY > 1
   hasHorizontal.value = overflowX > 1
   if (hasVertical.value) {
+    headSize.value = headHeight(el)
     verticalThumb.value = thumb({
       offset: el.scrollTop,
       overflow: overflowY,
-      track: el.clientHeight,
+      track: el.clientHeight - headSize.value,
     })
   }
   if (hasHorizontal.value) {
@@ -85,7 +92,7 @@ function startDrag(axis: 'vertical' | 'horizontal', event: PointerEvent) {
   const vertical = axis === 'vertical'
   const start = vertical ? event.clientY : event.clientX
   const startScroll = vertical ? el.scrollTop : el.scrollLeft
-  const track = vertical ? el.clientHeight : el.clientWidth
+  const track = vertical ? el.clientHeight - headSize.value : el.clientWidth
   const overflow = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth
   const size = vertical ? verticalThumb.value.size : horizontalThumb.value.size
   const travel = Math.max(1, track - TRACK_INSET * 2 - size)
@@ -162,7 +169,8 @@ defineExpose({ measure: schedule })
 <template>
   <div
     v-if="hasVertical"
-    class="nut-dl-sb [pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] absolute top-1 right-[3px] bottom-2 z-[6] w-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none"
+    :style="{ top: `${headSize + TRACK_INSET}px` }"
+    class="nut-dl-sb nut-dl-sb--y [pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] absolute right-[3px] bottom-2 z-[6] w-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none"
     :class="{ 'pointer-events-auto! opacity-100': visible }"
   >
     <span
@@ -177,7 +185,7 @@ defineExpose({ measure: schedule })
   </div>
   <div
     v-if="hasHorizontal"
-    class="nut-dl-sb [pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] absolute right-2 bottom-[3px] left-1 z-[6] h-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none"
+    class="nut-dl-sb nut-dl-sb--x [pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] absolute right-2 bottom-[3px] left-1 z-[6] h-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none"
     :class="{ 'pointer-events-auto! opacity-100': visible }"
   >
     <span

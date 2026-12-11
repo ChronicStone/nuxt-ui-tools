@@ -43,6 +43,20 @@ describe('filter tags bar', () => {
     expect(w.find('.nut-dl-tag--clear').exists()).toBeFalsy()
   })
 
+  it('gives every chip label its full text as a title, and lets only the last chip shrink', async () => {
+    harness = await mountTags({
+      schema: createAccountsSchema({ statusDefault: ['active', 'pending'] }),
+    })
+    const chips = harness.wrapper.findAll('.nut-dl-tag__text')
+    expect(chips.map((chip) => chip.find('.truncate').attributes('title'))).toStrictEqual([
+      'Actif',
+      'En attente',
+    ])
+    expect(chips.map((chip) => chip.classes().filter((c) => c.startsWith('shrink')))).toStrictEqual(
+      [['shrink-[0.05]'], ['shrink']],
+    )
+  })
+
   it('renders active tags as plain text entries with colour dots', async () => {
     harness = await mountTags({
       schema: createAccountsSchema({ statusDefault: ['active', 'pending'] }),

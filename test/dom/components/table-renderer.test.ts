@@ -186,7 +186,7 @@ describe('TableRenderer structure', () => {
     expect(name.classes()).toStrictEqual(
       expect.arrayContaining(['nut-dl-pin', 'nut-dl-pin--start', 'nut-dl-pin--last-start']),
     )
-    expect(name.attributes('style')).toContain('left: 44px')
+    expect(name.attributes('style')).toContain('left: 32px')
     expect(name.find('.nut-dl-th__sort').attributes('data-name')).toBe('i-lucide-arrow-up')
     expect(name.find('.nut-dl-th__btn').classes()).toContain('nut-dl-th__btn--sorted')
     expect(w.find('th[data-col="status"] .nut-dl-th__sort').attributes('data-name')).toBe(
@@ -229,7 +229,7 @@ describe('TableRenderer structure', () => {
       w.find('td[data-col="__row-actions"] .nut-dl-rowbtn').attributes('data-icon'),
       w.find('.nut-dl-table').attributes('data-virtualized'),
     ]).toStrictEqual(['i-lucide-ellipsis', 'false'])
-    expect(w.find('colgroup col').attributes('style')).toContain('width: 44px')
+    expect(w.find('colgroup col').attributes('style')).toContain('width: 32px')
   })
 
   it('leaves row menu icons to the item color so destructive actions stay red', async () => {

@@ -194,8 +194,11 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
                 aria-hidden="true"
                 >·</span
               >
+              <!-- When the chips overflow the value cap, the last one gives way (ellipsis, full label in
+                   its title): the others keep their whole label instead of each losing a few pixels. -->
               <span
                 class="nut-dl-tag__text flex min-w-0 items-center gap-[5px] font-medium text-highlighted"
+                :class="index === previewItems.length - 1 ? 'shrink' : 'shrink-[0.05]'"
               >
                 <span
                   v-if="item.color"
@@ -208,7 +211,7 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
                   :name="item.icon"
                   class="size-3.5 shrink-0 text-muted"
                 />
-                <span class="max-w-40 truncate">{{ item.label }}</span>
+                <span class="max-w-40 truncate" :title="item.label">{{ item.label }}</span>
               </span>
             </template>
           </template>
