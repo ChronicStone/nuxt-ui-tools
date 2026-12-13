@@ -374,6 +374,10 @@ export function useFieldOptions(params: {
     if (!declaresOptions.value || optionConfig.value?.clearOnInvalid === false) {
       return
     }
+    // A tag field that accepts typed values keeps them even though no option lists them.
+    if (acceptsUnlistedValues(params.field(), params.callbackParams.value)) {
+      return
+    }
 
     const current = params.api.value.value.get()
     const nextValue = normalizeOptionSelection(current, options)
@@ -595,4 +599,13 @@ function hasSelectionChanged(current: FormValue, next: FormValue) {
 
 function isOptionValue(value: FormValue): value is FormOptionValue {
   return isString(value) || isNumber(value) || isBoolean(value)
+}
+
+function acceptsUnlistedValues(field: FormField, params: FormFieldCallbackParams) {
+  if (!createFormFieldInstance(field).type.is('tag')) {
+    return false
+  }
+  const authored = Object.getOwnPropertyDescriptor(field, 'props')?.value
+  const props = isFunction(authored) ? authored(params) : authored
+  return !isRecord(props) || props.allowCustom !== false
 }

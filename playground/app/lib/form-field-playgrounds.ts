@@ -199,6 +199,64 @@ async function loadRoleOptions() {
   return roleOptions
 }
 
+/** Fictional companies the SIRET example searches, as an establishment directory would return them. */
+const companyDirectory = [
+  { label: 'Atelier Lumen', siret: '81234567800015', city: 'Lyon' },
+  { label: 'Atelier Lumen', siret: '81234567800023', city: 'Grenoble' },
+  { label: 'Boréal Conseil', siret: '52398761400031', city: 'Nantes' },
+  { label: 'Cap Horizon Formation', siret: '44871236900018', city: 'Bordeaux' },
+  { label: 'Delta Logistique', siret: '39012845600027', city: 'Lille' },
+  { label: 'Éole Ingénierie', siret: '75120398400012', city: 'Toulouse' },
+  { label: 'Forge & Fils', siret: '30487125900044', city: 'Rennes' },
+  { label: 'Grand Large Éditions', siret: '88412093700016', city: 'Marseille' },
+  { label: 'Hélios Énergie Services', siret: '90215478300021', city: 'Montpellier' },
+  { label: 'Iris Santé Prévention', siret: '47809123600035', city: 'Strasbourg' },
+] as const
+
+function normalizeSiret(raw: string) {
+  const digits = raw.replace(/[\s.-]+/gu, '')
+  return digits || null
+}
+
+function foldPlaygroundText(text: string) {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+}
+
+/** Searches the directory by name, city or SIRET, slowly like a real API. */
+async function searchCompanies({ search }: { search: string }) {
+  await sleep(450)
+  const term = foldPlaygroundText(search.replace(/\s+/gu, ' ').trim())
+  const digits = search.replace(/\D+/gu, '')
+  const options = companyDirectory
+    .filter(
+      (company) =>
+        !term ||
+        foldPlaygroundText(company.label).includes(term) ||
+        foldPlaygroundText(company.city).includes(term) ||
+        (digits.length > 2 && company.siret.includes(digits)),
+    )
+    .map((company) => ({
+      description: `${company.siret.replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/u, '$1 $2 $3 $4')}`,
+      label: `${company.label} (${company.city})`,
+      value: company.siret,
+    }))
+  return { hasMore: false, options }
+}
+
+const topicOptions = [
+  'Accessibility',
+  'Billing',
+  'Certification',
+  'Data protection',
+  'Exam sessions',
+  'Onboarding',
+  'Partnerships',
+  'Training',
+] as const
+
 export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
   {
     description: 'Text inputs, native input types, hints, validation, and disabled state.',
@@ -1574,15 +1632,71 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
     label: 'One-time code',
   },
   {
-    description: 'Token input wrapping, deletion, keyboard behavior, and long-value overflow.',
+    description:
+      'Lists of typed values: Enter, comma, semicolon, Tab, blur and pasted lists make tags, each normalized, deduplicated and checked on its own, with optional suggestions.',
     fields: [
       {
-        default: ['priority', 'customer-facing', 'needs-review'],
-        key: 'tags',
-        label: 'Tags',
+        default: ['anne.martin@example.fr', 'jean.dupont@'],
+        item: { format: 'email' },
+        key: 'emails',
+        label: 'Recipients',
+        placeholder: 'name@company.fr',
+        hint: 'Paste a list: one tag per comma, semicolon or line.',
         type: 'tag',
       },
-      { key: 'empty', label: 'Empty tags', placeholder: 'Add a tag', type: 'tag' },
+      {
+        item: {
+          normalize: normalizeSiret,
+          validate: (value) => /^\d{14}$/u.test(value) || 'A SIRET has 14 digits',
+        },
+        key: 'associatedSirets',
+        label: 'Associated establishments',
+        options: { load: searchCompanies, mode: 'remote', pagination: { size: 25, type: 'page' } },
+        placeholder: 'Company name, city or SIRET',
+        hint: 'Search the directory, or type a 14-digit SIRET.',
+        type: 'tag',
+      },
+      {
+        default: ['Billing', 'Certification'],
+        key: 'topics',
+        label: 'Topics',
+        options: [...topicOptions],
+        placeholder: 'Pick a topic',
+        props: { allowCustom: false, max: 4 },
+        type: 'tag',
+      },
+      {
+        default: ['priority', 'customer-facing', 'needs-review'],
+        key: 'keywords',
+        label: 'Keywords',
+        type: 'tag',
+      },
+      {
+        default: ['ops@example.fr', 'finance@example.fr'],
+        disabled: () => true,
+        item: { format: 'email' },
+        key: 'locked',
+        label: 'Disabled',
+        type: 'tag',
+      },
+    ],
+    groups: [
+      {
+        before: 'emails',
+        description: 'Built-in e-mail format: trimmed, lowercased, checked. Invalid tags turn red.',
+        label: 'Typed values',
+      },
+      {
+        before: 'associatedSirets',
+        description:
+          'Remote search with debounce, labels kept for picked values, custom SIRETs allowed.',
+        label: 'Suggestions',
+      },
+      {
+        before: 'keywords',
+        description: 'Free tags and the disabled state.',
+        label: 'Plain',
+      },
     ],
     id: 'tag',
     label: 'Tags',

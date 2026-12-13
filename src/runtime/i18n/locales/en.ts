@@ -321,6 +321,13 @@ export default defineUiToolsLocale<Messages>({
           country: 'Country calling code',
           number: 'Phone number',
         },
+        tag: {
+          add: 'Add “{label}”',
+          count: '{count} of {max}',
+          empty: 'No match',
+          remove: 'Remove {label}',
+          searching: 'Searching…',
+        },
         rating: {
           value: '{value} of {max}',
         },
@@ -378,6 +385,9 @@ export default defineUiToolsLocale<Messages>({
         numberMin: 'Minimum value: {bound}',
         phoneIncomplete: 'Incomplete phone number',
         phoneInvalid: 'Invalid phone number',
+        tagEmail: 'Invalid email address',
+        tagInvalid: '“{value}”: {message}',
+        tagInvalidMany: '{count} invalid values. “{value}”: {message}',
         required: 'This field is required',
         yearMax: 'Year after {max}',
         yearMin: 'Year before {min}',
