@@ -1,3 +1,11 @@
+## v1.40.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.39.0...v1.40.0)
+
+### 🚀 Enhancements
+
+- **form:** A `tag` field takes `props.overflow: 'wrap' | 'collapse'` (default `'wrap'`, the current behaviour). `'collapse'` keeps the control one line high at every width: the tags that fit show, a `+N` tag counts the rest, and the input keeps room to type. The count is measured and follows resizes and edits. `+N` turns red when it hides an invalid value, and the field message still names that value. Clicking `+N` or focusing the field opens every tag over the content below, at the field's width and without moving the page. In that open list, typing, pasting, suggestions, the crosses and Backspace work as usual. Escape, leaving the field or a press outside folds it back. A disabled field opens from `+N` to show the tags it hides
+
 ## v1.39.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.38.0...v1.39.0)
