@@ -34,6 +34,7 @@ import {
   hasTagSeparator,
   resolveTagItemRules,
   splitTagText,
+  splitTypedTags,
 } from './items'
 
 const props = defineProps<{
@@ -384,23 +385,28 @@ function expand() {
   if (!collapse.value || expanded.value) return
   if (tagsRoot.value) collapsedHeight.value = tagsRoot.value.offsetHeight
   expanded.value = true
-  void focusPanel()
 }
 
-/** The open list takes the focus and the text typed on the line, and shows its last row. */
-async function focusPanel() {
-  await nextTick()
-  const line = lineInput()
-  const input = panel.value?.querySelector('input')
-  if (!(input instanceof HTMLInputElement)) return
-  if (line) line.value = ''
-  input.value = searchTerm.value
-  if (!disabled.value) input.focus()
-  input.setSelectionRange(input.value.length, input.value.length)
-  // The list scrolls in its floating layer, so the input closing it stays in view.
-  const layer = panel.value?.parentElement
-  if (layer) layer.scrollTop = layer.scrollHeight
-}
+/**
+ * The open list takes the focus and the text typed on the line, and shows its last row, as soon as
+ * its input exists: a floating layer can mount a few frames after it opens.
+ */
+watch(
+  panel,
+  (element) => {
+    const input = panelInput()
+    if (!element || !input || !expanded.value) return
+    const line = lineInput()
+    input.value = searchTerm.value
+    if (line) line.value = ''
+    if (!disabled.value) input.focus()
+    input.setSelectionRange(input.value.length, input.value.length)
+    // The list scrolls in its floating layer, so the input closing it stays in view.
+    const layer = element.parentElement
+    if (layer) layer.scrollTop = layer.scrollHeight
+  },
+  { flush: 'post' },
+)
 
 // Tags added in the open list push its input down: the list follows it, so typing stays in view.
 watch(
@@ -523,16 +529,32 @@ function lineInput() {
   return element instanceof HTMLInputElement ? element : null
 }
 
-/** The input being typed in: the open list's while it is open, the line's otherwise. */
-function inputElement() {
+/** The open list's input, while the list is open. */
+function panelInput() {
   const element = expanded.value ? panel.value?.querySelector('input') : null
-  return element instanceof HTMLInputElement ? element : lineInput()
+  return element instanceof HTMLInputElement ? element : null
 }
 
+/** The input being typed in: the open list's while it is open, the line's otherwise. */
+function inputElement() {
+  return panelInput() ?? lineInput()
+}
+
+/** One of the field's two inputs, so typing works in whichever one holds the focus. */
+function ownInput(target: EventTarget | null) {
+  return target instanceof HTMLInputElement && (target === lineInput() || target === panelInput())
+    ? target
+    : null
+}
+
+/** Puts the search text in the input holding the focus, and empties the other one. */
 function setSearch(text: string) {
   searchTerm.value = text
-  const element = inputElement()
-  if (element && element.value !== text) element.value = text
+  const active = ownInput(document.activeElement) ?? inputElement()
+  for (const element of [lineInput(), panelInput()]) {
+    const next = element === active ? text : ''
+    if (element && element.value !== next) element.value = next
+  }
 }
 
 /** Adds texts as tags. Texts that name an option add its value; refused texts stay typed. */
@@ -562,7 +584,8 @@ function addTexts(texts: readonly string[]) {
 function commitTyped() {
   const text = searchTerm.value
   if (!text.trim()) return true
-  const { skipped } = addTexts([text])
+  // Text that still holds separators (set without an input event) is a list, never one tag.
+  const { skipped } = addTexts(splitTagText(text))
   if (skipped.length && !allowCustom.value) return false
   setSearch('')
   return true
@@ -591,7 +614,7 @@ function moveHighlight(step: number) {
 }
 
 function isOwnInput(event: Event) {
-  return event.target instanceof HTMLInputElement && event.target === inputElement()
+  return ownInput(event.target) !== null
 }
 
 /**
@@ -600,7 +623,10 @@ function isOwnInput(event: Event) {
  * removes the last tag at once.
  */
 function handleKeydown(event: KeyboardEvent) {
-  if (!isOwnInput(event) || event.isComposing) return
+  const input = ownInput(event.target)
+  if (!input || event.isComposing) return
+  // The input's own text wins: an autofill or a script can set it without an input event.
+  if (input.value !== searchTerm.value) searchTerm.value = input.value
   const text = searchTerm.value
   const consume = () => {
     event.preventDefault()
@@ -611,7 +637,8 @@ function handleKeydown(event: KeyboardEvent) {
     case 'Enter': {
       consume()
       const row = activeRow.value
-      if (row) pickRow(row)
+      if (hasTagSeparator(text)) commitTyped()
+      else if (row) pickRow(row)
       else if (!awaitingSuggestions()) commitTyped()
       return
     }
@@ -657,8 +684,7 @@ function handleKeydown(event: KeyboardEvent) {
       return
     }
     case 'Backspace': {
-      const element = inputElement()
-      if (text || element?.value || !values.value.length) return
+      if (text || !values.value.length) return
       consume()
       removeLast()
       return
@@ -666,10 +692,20 @@ function handleKeydown(event: KeyboardEvent) {
   }
 }
 
+/**
+ * Typed text that holds a separator adds a tag per part it closes, also when no key event named
+ * the separator (a phone keyboard, an autofill, a dictation).
+ */
 function handleInput(event: Event) {
-  if (!isOwnInput(event)) return
-  const element = inputElement()
-  searchTerm.value = element?.value ?? ''
+  const input = ownInput(event.target)
+  if (!input) return
+  if (hasTagSeparator(input.value)) {
+    const { complete, rest } = splitTypedTags(input.value)
+    const { skipped } = addTexts(complete)
+    setSearch(skipped.length && !allowCustom.value ? [...skipped, rest].join(', ') : rest)
+  } else {
+    searchTerm.value = input.value
+  }
   if (searchTerm.value) expand()
   if (searchTerm.value.trim()) openMenu()
   else open.value = false
