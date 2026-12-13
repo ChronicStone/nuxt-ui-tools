@@ -1,3 +1,11 @@
+## v1.40.2
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.40.1...v1.40.2)
+
+### 🩹 Fixes
+
+- **form:** A `tag` field with `options` splits a list into tags again. Typing a comma, a semicolon or a new line, pasting a list, or pressing Enter on a list adds one tag per entry, as it does without `options`. In 1.40.1, with `props.overflow: 'collapse'`, keys that reached the field while its open list was showing left the list as text, and Enter then added the whole string as one invalid tag. The field now splits on the input event too, so a phone keyboard that names no key splits the same way
+
 ## v1.40.1
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.40.0...v1.40.1)

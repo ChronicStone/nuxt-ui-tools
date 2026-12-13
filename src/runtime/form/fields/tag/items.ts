@@ -48,6 +48,23 @@ export function splitTagText(text: string): string[] {
     .filter(Boolean)
 }
 
+export interface TypedTags {
+  /** Parts a separator closed, trimmed, empty ones dropped. */
+  complete: string[]
+  /** Text after the last separator, still being typed. */
+  rest: string
+}
+
+/**
+ * Splits text typed into the input: each part a separator closes is a tag to add, and what follows
+ * the last separator is still being typed.
+ */
+export function splitTypedTags(text: string): TypedTags {
+  const parts = text.split(TAG_SEPARATOR)
+  const rest = parts.pop() ?? ''
+  return { complete: parts.map((part) => part.trim()).filter(Boolean), rest: rest.trimStart() }
+}
+
 /** True when the text holds a separator, so pasting it makes several tags. */
 export function hasTagSeparator(text: string) {
   return TAG_SEPARATOR.test(text)

@@ -35,6 +35,13 @@ async function paste(form: FormHarness, path: string, text: string) {
   return event
 }
 
+/** Types into one input as a keyboard that names no key would: only the input event. */
+async function typeInto(form: FormHarness, element: HTMLInputElement, text: string) {
+  element.value = text
+  element.dispatchEvent(new Event('input', { bubbles: true }))
+  await form.flush()
+}
+
 function more(form: FormHarness) {
   return form.field('emails').find('[data-form-tag-more]')
 }
@@ -426,4 +433,101 @@ describe('collapsed tag field', () => {
     expect(form.field('emails').find('[data-form-tag-overflow]').exists()).toBe(false)
     expect(more(form).exists()).toBe(false)
   })
+})
+
+describe.each(['wrap', 'collapse'] as const)('tag field with options, %s', (overflow) => {
+  const first = '95230248700014'
+  const second = '32234464900015'
+  const third = '44871236900018'
+  const mounted: FormHarness[] = []
+
+  afterEach(() => {
+    for (const form of mounted.splice(0)) form.unmount()
+  })
+
+  async function mountSirets() {
+    const form = await mountForm({
+      schema: defineFormSchema({
+        fields: [
+          {
+            item: {
+              normalize: (raw: string) => raw.replace(/[\s.-]+/gu, '') || null,
+              validate: (value: string) => /^\d{14}$/u.test(value) || 'A SIRET has 14 digits',
+            },
+            key: 'sirets',
+            options: {
+              load: async () => ({ hasMore: false, options: [] }),
+              mode: 'remote',
+              pagination: { size: 25, type: 'page' },
+              search: { debounce: 0 },
+            },
+            props: { allowCustom: true, overflow },
+            type: 'tag',
+          },
+        ],
+      }),
+    })
+    mounted.push(form)
+    return form
+  }
+
+  it('adds a tag per comma or semicolon key', async () => {
+    const form = await mountSirets()
+
+    await type(form, 'sirets', first)
+    await press(form, 'sirets', ',')
+    await type(form, 'sirets', second)
+    await press(form, 'sirets', ';')
+
+    expect(form.output()).toEqual({ sirets: [first, second] })
+    expect(input(form, 'sirets').value).toBe('')
+  })
+
+  it('adds a tag per separator the typed text holds, keeping the text after the last one', async () => {
+    const form = await mountSirets()
+
+    await type(form, 'sirets', `${first}, ${second}; 448`)
+
+    expect(form.output()).toEqual({ sirets: [first, second] })
+    expect(input(form, 'sirets').value).toBe('448')
+  })
+
+  it('turns a pasted list into tags', async () => {
+    const form = await mountSirets()
+
+    const event = await paste(form, 'sirets', `${first}\n${second}; ${third}`)
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(form.output()).toEqual({ sirets: [first, second, third] })
+  })
+
+  it('adds every value of a list on Enter, never the list as one tag', async () => {
+    const form = await mountSirets()
+
+    // Text set without an input event, as an autofill does.
+    input(form, 'sirets').value = `${first}, ${second}`
+    const enter = await press(form, 'sirets', 'Enter')
+
+    expect(enter.defaultPrevented).toBe(true)
+    expect(form.output()).toEqual({ sirets: [first, second] })
+    expect(input(form, 'sirets').value).toBe('')
+  })
+
+  it.runIf(overflow === 'collapse')(
+    'splits text typed on the line while the open list is showing',
+    async () => {
+      const form = await mountSirets()
+      const line = form.field('sirets').find('input').element
+      if (!(line instanceof HTMLInputElement)) throw new Error('no line input')
+
+      line.focus()
+      await form.flush()
+      expect(form.field('sirets').find('[data-form-tag-panel]').exists()).toBe(true)
+      line.focus()
+      await typeInto(form, line, `${first}, ${second};`)
+
+      expect(form.output()).toEqual({ sirets: [first, second] })
+      expect(line.value).toBe('')
+    },
+  )
 })
