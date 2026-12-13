@@ -12,6 +12,7 @@ import { FORM_PAGE_COLUMN } from '../../utils/page-surface'
 import { isRecord } from '../../utils/path'
 import { resolveFormBoundaryText } from '../../utils/text'
 import { mergeFormUiClass } from '../../utils/ui'
+import FormBand from '../root/form-band.vue'
 import FormPageActions from './form-page-actions.vue'
 
 /**
@@ -21,8 +22,10 @@ import FormPageActions from './form-page-actions.vue'
  * keeps its place while the form is unmodified, hidden, and does not grow its line, so the first
  * edit neither shifts the page nor resizes the pinned header. The header spans the page, but on a
  * page without a navigation its row takes the centered column of the body, so both share their
- * edges.
+ * edges. The form band (an error, a wait) sits right under it, so a page that replaces the default
+ * body with its own layout still shows its own wait and error rather than a toast.
  */
+defineOptions({ inheritAttrs: false })
 defineSlots<{
   /** Before the heading, e.g. an avatar of the record. */
   leading?: () => unknown
@@ -76,6 +79,7 @@ function headerText(config: FormValue, key: string) {
 <template>
   <header
     ref="element"
+    v-bind="$attrs"
     :class="
       mergeFormUiClass(
         'z-10 border-b border-default bg-default py-4 @3xl/form-page:sticky @3xl/form-page:top-0 @3xl/form-page:pt-[18px] @3xl/form-page:pb-4',
@@ -139,4 +143,10 @@ function headerText(config: FormValue, key: string) {
       </slot>
     </div>
   </header>
+  <FormBand
+    v-if="page.root.runtime.formBand.value"
+    :runtime="page.root.runtime"
+    class="sticky z-10 px-4 @3xl/form-page:px-7"
+    :style="{ top: `${page.stickyOffset.value}px` }"
+  />
 </template>

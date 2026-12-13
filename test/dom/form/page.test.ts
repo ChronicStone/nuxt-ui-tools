@@ -3,6 +3,7 @@ import { h } from 'vue'
 
 import { defineFormPageSchema, defineFormPageSection } from '#ui-tools/form'
 import FormPageActions from '#ui-tools/form/components/page/form-page-actions.vue'
+import FormPageHeader from '#ui-tools/form/components/page/form-page-header.vue'
 import FormPageNavigation from '#ui-tools/form/components/page/form-page-navigation.vue'
 import FormPageSections from '#ui-tools/form/components/page/form-page-sections.vue'
 import type { FormObject, FormSubmitHandler, FormUiConfig, FormValue } from '#ui-tools/form/types'
@@ -577,6 +578,26 @@ describe('form page', () => {
     await harness.flush()
 
     expect(onSubmit).toHaveBeenCalledOnce()
+  })
+
+  it('shows the form band under the header of a custom layout', async () => {
+    const harness = await mountPage({
+      input: { accountType: 'customer', name: 'DemandQA' },
+      layout: () => [
+        h(FormPageHeader),
+        h('div', { class: 'custom-layout' }, [h(FormPageSections)]),
+      ],
+      onSubmit: () => ({ error: 'Le serveur a refusé le compte.', success: false }),
+      schema: accountSchema(),
+    })
+
+    await harness.wrapper.find('form').trigger('submit')
+    await harness.flush()
+
+    const band = harness.wrapper.find('[data-form-band]')
+    expect(band.exists()).toBe(true)
+    expect(band.text()).toContain('Le serveur a refusé le compte.')
+    expect(band.element.previousElementSibling?.hasAttribute('data-form-page-header')).toBe(true)
   })
 })
 
