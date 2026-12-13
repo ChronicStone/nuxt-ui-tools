@@ -541,6 +541,12 @@ export interface UiToolsFormMessages {
     phoneIncomplete: string
     /** A phone number that is not valid for its country or allowed types. */
     phoneInvalid: string
+    /** A tag the `email` item format refuses, shown on the tag. */
+    tagEmail: string
+    /** The field message for one invalid tag: `{value}` and its `{message}`. */
+    tagInvalid: string
+    /** The field message for several invalid tags: `{count}`, then the first `{value}` and `{message}`. */
+    tagInvalidMany: string
   }
   fields: {
     text: {
@@ -641,6 +647,18 @@ export interface UiToolsFormMessages {
       country: string
       number: string
       clear: string
+    }
+    tag: {
+      /** The menu row that adds the typed text as a tag: `{label}` is the value. */
+      add: string
+      /** The menu row while suggestions load. */
+      searching: string
+      /** The menu row when no suggestion matches the typed text. */
+      empty: string
+      /** Accessible name of the tag count against `max`: `{count}` and `{max}`. */
+      count: string
+      /** Accessible name of the cross that removes one tag, with `{label}`. */
+      remove: string
     }
     /** Chrome around a stateful field: its collapsible body and its dirty-reset button. */
     shell: {

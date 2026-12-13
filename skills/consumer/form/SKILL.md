@@ -720,7 +720,9 @@ and keeps the current section in view.
 
 `NutFormPage` owns the form and renders a default layout from public parts: `NutFormPageHeader`
 (which holds `NutFormPageActions`), `NutFormPageNavigation`, and `NutFormPageSections`. Put parts
-in its default slot to compose another layout; they read the page they render in:
+in its default slot to compose another layout; they read the page they render in. The form band
+(an error, a wait) renders right under `NutFormPageHeader`, so a composed layout that keeps the
+header still shows its own wait and error:
 
 ```vue
 <NutFormPage :form>
@@ -1105,6 +1107,53 @@ interface Scale extends FormOption<'cefr' | 'young'> {
     ]),
 }
 ```
+
+## Tag Fields: Lists Of Typed Values
+
+`tag` holds a list of strings entered as tags: e-mails, SIRET numbers, keywords. Enter, comma,
+semicolon, Tab and leaving the field turn the typed text into a tag; pasting a list makes one tag
+per comma, semicolon or line (a pasted single value stays typed). Backspace in an empty input
+removes the last tag, the cross removes one.
+
+`item` says what one value is. Each text is cleaned by the format, then by `normalize` (return
+`null` to drop it); two texts that normalize to the same value make one tag. `validate` returns
+`true` or the message of that value. An invalid value stays as a red tag with its message on hover,
+the field message names the first one (« jean.dupont@ » : Adresse e-mail invalide), and it blocks
+submit. `format: 'email'` trims, lowercases and checks e-mail addresses with a localized message.
+
+```ts
+{ type: 'tag', key: 'emails', label: 'Recipients', item: { format: 'email' } }
+```
+
+`options` takes the same config as `select` and `auto-complete` (a list, a function, query
+options, or `mode: 'remote'` with a debounced search) and turns the field into a search: a menu
+lists matching options under the input while the user types, never one the field already holds.
+Arrow keys move, Enter or a click picks. The first option is highlighted, except when the typed
+text is already a valid value: then an « Add “…” » row comes first and Enter adds the text as typed.
+A picked tag shows the option label (and its icon, avatar or chip, or `renderValue`), with the
+value on hover; a value no option knows shows as itself, and a remote `resolveSelected` labels it.
+
+```ts
+{
+  type: 'tag',
+  key: 'associatedSirets',
+  label: 'Associated establishments',
+  item: {
+    normalize: (raw) => raw.replace(/[\s.]+/g, '') || null,
+    validate: (value) => /^\d{14}$/.test(value) || 'A SIRET has 14 digits',
+  },
+  options: {
+    mode: 'remote',
+    load: ({ search, page }) => searchEstablishments({ search, page }), // { options, hasMore }
+    pagination: { type: 'page', size: 25 },
+    search: { debounce: 250, minLength: 2 },
+  },
+}
+```
+
+`props.allowCustom: false` keeps only values picked from `options`: typed text adds a tag only when
+it names an option. `props.max` caps the number of tags and shows a `2/4` count in the control.
+The value is always `readonly string[]`.
 
 ## Switch Icon
 

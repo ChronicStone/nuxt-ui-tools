@@ -323,6 +323,13 @@ export default defineUiToolsLocale<Messages>({
           country: 'Indicatif du pays',
           number: 'Numéro de téléphone',
         },
+        tag: {
+          add: 'Ajouter « {label} »',
+          count: '{count} sur {max}',
+          empty: 'Aucun résultat',
+          remove: 'Retirer {label}',
+          searching: 'Recherche…',
+        },
         rating: {
           value: '{value} sur {max}',
         },
@@ -380,6 +387,9 @@ export default defineUiToolsLocale<Messages>({
         numberMin: 'Valeur minimale : {bound}',
         phoneIncomplete: 'Numéro de téléphone incomplet',
         phoneInvalid: 'Numéro de téléphone invalide',
+        tagEmail: 'Adresse e-mail invalide',
+        tagInvalid: '« {value} » : {message}',
+        tagInvalidMany: '{count} valeurs invalides. « {value} » : {message}',
         required: 'Ce champ est requis',
         yearMax: 'Année postérieure à {max}',
         yearMin: 'Année antérieure à {min}',

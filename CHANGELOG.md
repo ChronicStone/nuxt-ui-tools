@@ -1,3 +1,17 @@
+## v1.39.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.38.0...v1.39.0)
+
+### 🚀 Enhancements
+
+- **form:** The `tag` field is a list of typed values. `item` says what one value is: `format: 'email'` trims, lowercases and checks e-mail addresses with a localized message, `normalize(raw)` turns typed text into the stored value (`null` drops it), and `validate(value)` returns `true` or the value's message. Enter, comma, semicolon, Tab and leaving the field turn the typed text into a tag, pasting a list makes one tag per comma, semicolon or line, and Backspace in an empty input removes the last tag. Values that normalize alike make one tag. An invalid value stays as a red tag with its message on hover, the field message names the first one (`« jean.dupont@ » : Adresse e-mail invalide`), and it blocks submit
+- **form:** A `tag` field takes `options`, the option config of `select` and `auto-complete` (a list, a function, query options, or `mode: 'remote'` with a debounced search), and then suggests values in a menu under the input while the user types: never a value the field holds, with loading and empty rows, arrow keys, Enter and click. The first option is highlighted, unless the typed text is already a valid value, which an « Add » row then offers first. A picked tag shows the option label and visual (or `renderValue`), with the value on hover. `props.allowCustom: false` keeps only listed values, and `props.max` caps the list and shows a `2/4` count
+
+### 🩹 Fixes
+
+- **form:** `createForm` with an `onSubmit` that can return `{ success: false }` types `submitData` from the handler again. Since 1.38.0 the failure result declares optional `error` and `band`, so TypeScript matched the call to the `createForm(schema, input)` overload first and `submitData` became `undefined` (or `never` once narrowed). The typed overload now infers the handler's whole result. Two results type differently: `{ success: true }` without `data` gives `submitData: undefined` (was `unknown`), and `{ success: someBoolean, data }`, where `success` is a `boolean` variable rather than `true` or `false`, gives `submitData: undefined` (was the data's type); return `{ success: true, data }` and `{ success: false }` from separate branches to keep the data type
+- **form:** The form band of a form page renders under `NutFormPageHeader` rather than from the default page body, so a page that composes its own layout from the page parts still shows its wait and error instead of losing them
+
 ## v1.38.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.37.0...v1.38.0)

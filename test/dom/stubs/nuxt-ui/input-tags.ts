@@ -14,13 +14,13 @@ export default defineComponent({
     size: optional,
     ui: optional,
   },
-  setup(props, { attrs, emit }) {
+  setup(props, { attrs, emit, slots }) {
     return () => {
       const tags = asStrings(props.modelValue)
       return h('div', { ...attrs, 'data-ui': 'UInputTags' }, [
-        ...tags.map((tag) =>
+        ...tags.map((tag, index) =>
           h('span', { 'data-ui-tag': tag }, [
-            tag,
+            slots['item-text']?.({ index, item: tag }) ?? tag,
             h('button', {
               'data-ui-tag-remove': '',
               onClick: () =>
@@ -32,6 +32,7 @@ export default defineComponent({
             }),
           ]),
         ),
+        slots.trailing?.(),
         h('input', {
           disabled: Boolean(props.disabled),
           onBlur: (event: Event) => emit('blur', event),
