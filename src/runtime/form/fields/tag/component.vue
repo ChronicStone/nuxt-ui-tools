@@ -3,7 +3,7 @@ import UIcon from '@nuxt/ui/components/Icon.vue'
 import UInputTags from '@nuxt/ui/components/InputTags.vue'
 import UPopover from '@nuxt/ui/components/Popover.vue'
 import UTooltip from '@nuxt/ui/components/Tooltip.vue'
-import { useEventListener, useResizeObserver } from '@vueuse/core'
+import { createReusableTemplate, useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import type { VNodeChild } from 'vue'
 
@@ -16,6 +16,7 @@ import FormOptionSuffix from '../../components/utils/form-option-suffix.vue'
 import FormOptionToken from '../../components/utils/form-option-token.vue'
 import { useFieldControl } from '../../composables/use-field-control'
 import type {
+  FormControlSize,
   FormOptionRenderContext,
   FormOptionValueRenderContext,
   FormTagField,
@@ -48,10 +49,27 @@ const COLLAPSED_INPUT_WIDTH = 64
 const COLLAPSED_MIN_TAG_WIDTH = 56
 /** The `+N` tag and its width probe, on top of the tags' own look for the control size. */
 const MORE_TAG = 'shrink-0 tabular-nums'
+/**
+ * The leading icon and trailing count sit on the first row of tags rather than centred on all of
+ * them: their top padding is the control's own, per size.
+ */
+const FIRST_ROW_PADDING = {
+  lg: 'pt-2',
+  md: 'pt-1.5',
+  sm: 'pt-1.5',
+  xl: 'pt-2',
+  xs: 'pt-1',
+} as const
+/** Room around the open list for the field's focus outline, which draws outside the control. */
+const PANEL_OUTLINE = 3
+
+/** The tags control, drawn once on the field's line and once in the open list of a collapsed field. */
+const [DefineTags, ReuseTags] = createReusableTemplate<{ panel: boolean }>()
 
 const { t } = useUiToolsLocale()
 const {
   controlProps,
+  controlSize,
   disabled,
   fieldProps,
   form,
@@ -68,6 +86,8 @@ const {
 
 const listboxId = useId()
 const root = ref<HTMLElement | null>(null)
+/** The open list of a collapsed field, floating over the page with every tag. */
+const panel = ref<HTMLElement | null>(null)
 /** The tags control itself, measured to fit a collapsed line. */
 const tagsRoot = ref<HTMLElement | null>(null)
 /** Invisible `+N` tag with the widest count, so the line keeps room for the real one. */
@@ -109,6 +129,11 @@ const renderOption = computed(() => props.field.renderOption as OptionRender | u
 const renderValue = computed(() => props.field.renderValue as ValueRender | undefined)
 
 const invalidTags = computed(() => findInvalidTags(values.value, rules.value.validate))
+/** The field's message, repeated under the open list, which covers the one under the field. */
+const fieldError = computed<string | undefined>(() => {
+  const error = form.getFieldError(props.path)
+  return isString(error) && error ? error : undefined
+})
 const invalidByIndex = computed(
   () => new Map(invalidTags.value.map((invalid) => [invalid.index, invalid.message])),
 )
@@ -209,22 +234,27 @@ const searching = computed<boolean>(
 const menuOpen = computed<boolean>(
   () => hasOptions.value && open.value && !disabled.value && !full.value,
 )
+/** The menu hangs under the control being typed in: the open list of a collapsed field. */
+function menuOpenIn(inPanel: boolean) {
+  return menuOpen.value && (!collapse.value || (inPanel && expanded.value))
+}
 const activeRow = computed<TagMenuRow | undefined>(() =>
   menuOpen.value ? rows.value[highlighted.value] : undefined,
 )
 
 const collapse = computed<boolean>(() => fieldProps.value.overflow === 'collapse')
-/** A collapsed field shows every tag over the content below while it is being edited. */
+/** A collapsed field shows every tag in a list over the page while it is being edited. */
 const expanded = ref<boolean>(false)
+/** Escape gives the focus back to the field's line without opening the list again. */
+let keepFolded = false
 /** Tags shown on the collapsed line; the rest are counted by `+N`. */
 const visibleCount = ref<number>(Number.POSITIVE_INFINITY)
 /** Width a lone first tag is truncated to on the collapsed line. */
 const firstMax = ref<number | null>(null)
-/** Height of the collapsed control, kept by the field while the open panel floats over the page. */
+/** Height of the collapsed line, which the open list covers exactly. */
 const collapsedHeight = ref<number>(0)
-const folded = computed<boolean>(() => collapse.value && !expanded.value)
 const hiddenCount = computed<number>(() =>
-  folded.value ? Math.max(0, values.value.length - visibleCount.value) : 0,
+  collapse.value ? Math.max(0, values.value.length - visibleCount.value) : 0,
 )
 const hidesInvalid = computed<boolean>(
   () =>
@@ -262,53 +292,56 @@ watch(activeRow, async (row) => {
 /**
  * A collapsed line keeps its tags on one row: each keeps its width, a lone first tag truncates,
  * and the tags counted by `+N` move after the input, invisible, where they are still measured.
- * Open, the control floats over the content below with every tag, scrolling past a few lines.
+ * The open list is the control as a `wrap` field draws it.
  */
-const tagsClass = computed(() =>
-  mergeFormUiClass(
+function tagsClass(inPanel: boolean) {
+  const own = inPanel ? 'shadow-lg' : collapse.value ? 'flex-nowrap overflow-hidden' : undefined
+  return mergeFormUiClass(
     'w-full',
-    collapse.value
-      ? expanded.value
-        ? 'absolute inset-x-0 top-0 z-30 max-h-72 overflow-y-auto shadow-lg'
-        : 'flex-nowrap overflow-hidden'
-      : undefined,
+    own,
     isString(controlProps.value.class) ? controlProps.value.class : undefined,
-  ),
-)
+  )
+}
 const tagsStyle = computed(() =>
   firstMax.value === null ? undefined : { '--nut-tag-first-max': `${firstMax.value}px` },
 )
 
-const tagsUi = computed(() => ({
-  ...controlProps.value.ui,
-  item: mergeFormUiClass(
-    'max-w-full min-w-0 has-[[data-tag-invalid]]:bg-error/10 has-[[data-tag-invalid]]:text-error has-[[data-tag-invalid]]:ring-error/40',
-    folded.value
-      ? 'max-w-48 shrink-0 first:max-w-(--nut-tag-first-max,12rem) has-[[data-tag-hidden]]:invisible has-[[data-tag-hidden]]:order-3'
-      : undefined,
-    controlProps.value.ui?.item,
-  ),
-  itemDelete: mergeFormUiClass(
-    'group-has-[[data-tag-invalid]]:text-error/70',
-    controlProps.value.ui?.itemDelete,
-  ),
-  itemText: mergeFormUiClass('min-w-0', controlProps.value.ui?.itemText),
-  input: mergeFormUiClass(
-    collapse.value ? 'order-2 min-w-16' : 'min-w-[6ch]',
-    controlProps.value.ui?.input,
-  ),
-}))
+function tagsUi(inPanel: boolean) {
+  const line = collapse.value && !inPanel
+  const firstRow = FIRST_ROW_PADDING[controlSize.value]
+  return {
+    ...controlProps.value.ui,
+    item: mergeFormUiClass(
+      'max-w-full min-w-0 has-[[data-tag-invalid]]:bg-error/10 has-[[data-tag-invalid]]:text-error has-[[data-tag-invalid]]:ring-error/40',
+      line
+        ? 'max-w-48 shrink-0 first:max-w-(--nut-tag-first-max,12rem) has-[[data-tag-hidden]]:invisible has-[[data-tag-hidden]]:order-3'
+        : undefined,
+      controlProps.value.ui?.item,
+    ),
+    itemDelete: mergeFormUiClass(
+      'group-has-[[data-tag-invalid]]:text-error/70',
+      controlProps.value.ui?.itemDelete,
+    ),
+    itemText: mergeFormUiClass('min-w-0', controlProps.value.ui?.itemText),
+    input: mergeFormUiClass(
+      line ? 'order-2 min-w-16' : 'min-w-[6ch]',
+      controlProps.value.ui?.input,
+    ),
+    leading: mergeFormUiClass('items-start', firstRow, controlProps.value.ui?.leading),
+    trailing: mergeFormUiClass('items-start', firstRow, controlProps.value.ui?.trailing),
+  }
+}
 
 const loading = computed<boolean>(
   () => validationPending.value || (menuOpen.value && searching.value && rows.value.length > 0),
 )
 
 onMounted(() => {
-  tagsRoot.value = inputElement()?.parentElement ?? null
+  tagsRoot.value = lineInput()?.parentElement ?? null
   void measure()
 })
 useResizeObserver(tagsRoot, () => void measure())
-watch([values, knownOptions, folded, () => invalidTags.value.length], () => void measure(), {
+watch([values, knownOptions, collapse, () => invalidTags.value.length], () => void measure(), {
   flush: 'post',
 })
 
@@ -316,7 +349,7 @@ watch([values, knownOptions, folded, () => invalidTags.value.length], () => void
 async function measure() {
   await nextTick()
   const element = tagsRoot.value
-  if (!folded.value || !element) {
+  if (!collapse.value || !element) {
     return
   }
   const style = getComputedStyle(element)
@@ -351,52 +384,113 @@ function expand() {
   if (!collapse.value || expanded.value) return
   if (tagsRoot.value) collapsedHeight.value = tagsRoot.value.offsetHeight
   expanded.value = true
-  void nextTick(() => {
-    // The input closes the open list, so it stays in view however many tags it holds.
-    const element = tagsRoot.value
-    if (element) element.scrollTop = element.scrollHeight
-  })
+  void focusPanel()
 }
 
-function collapseBack() {
+/** The open list takes the focus and the text typed on the line, and shows its last row. */
+async function focusPanel() {
+  await nextTick()
+  const line = lineInput()
+  const input = panel.value?.querySelector('input')
+  if (!(input instanceof HTMLInputElement)) return
+  if (line) line.value = ''
+  input.value = searchTerm.value
+  if (!disabled.value) input.focus()
+  input.setSelectionRange(input.value.length, input.value.length)
+  // The list scrolls in its floating layer, so the input closing it stays in view.
+  const layer = panel.value?.parentElement
+  if (layer) layer.scrollTop = layer.scrollHeight
+}
+
+// Tags added in the open list push its input down: the list follows it, so typing stays in view.
+watch(
+  () => values.value.length,
+  async (count, previous) => {
+    if (!expanded.value || count <= previous) return
+    await nextTick()
+    const layer = panel.value?.parentElement
+    if (layer) layer.scrollTop = layer.scrollHeight
+  },
+)
+
+function collapseBack({ refocus = false }: { refocus?: boolean } = {}) {
+  if (!expanded.value) return
+  const keepFocus = refocus && panel.value?.contains(document.activeElement)
   expanded.value = false
+  open.value = false
+  if (keepFocus) {
+    keepFolded = true
+    lineInput()?.focus()
+    keepFolded = false
+  }
 }
 
 function openFromMore() {
-  inputElement()?.focus()
   expand()
 }
 
 function isInsideField(target: EventTarget | null) {
   return (
-    target instanceof Node && Boolean(root.value?.contains(target) || menu.value?.contains(target))
+    target instanceof Node &&
+    Boolean(
+      root.value?.contains(target) || panel.value?.contains(target) || menu.value?.contains(target),
+    )
   )
 }
 
 function handleFocusIn() {
-  expand()
+  if (!keepFolded) expand()
 }
 
 function handleFocusOut(event: FocusEvent) {
   if (!isInsideField(event.relatedTarget)) collapseBack()
 }
 
-// A removed tag takes its focused cross with it, so leaving the open list is also a press outside.
-useEventListener(
-  () => (expanded.value ? document : null),
-  'pointerdown',
-  (event: PointerEvent) => {
-    if (!isInsideField(event.target)) collapseBack()
-  },
-  { capture: true },
-)
-
-/** The cross of a tag keeps the focus in the input, so removing a tag never leaves the field. */
+/** A press on the open list or the collapsed line keeps the focus in the input being typed in. */
 function keepInputFocus(event: MouseEvent) {
   const target = event.target
-  if (target instanceof Element && target.closest('[data-slot="itemDelete"]')) {
+  if (!(target instanceof Element)) return
+  if (target.closest('[data-slot="itemDelete"]')) {
     event.preventDefault()
+    return
   }
+  if (!collapse.value || target instanceof HTMLInputElement) return
+  event.preventDefault()
+  if (expanded.value) inputElement()?.focus()
+  else expand()
+}
+
+/** The open list closes on a press outside the field, never on one in its own menu. */
+function keepPanelOpen(event: Event) {
+  if (isInsideField(event.target)) event.preventDefault()
+}
+
+function handlePanelOpenUpdate(next: boolean) {
+  if (!next) collapseBack()
+}
+
+/**
+ * Tab from the open list goes where it would from the field's line: the list floats at the end of
+ * the page, so the next control is found from the line instead.
+ */
+function tabFromPanel(backward: boolean) {
+  const line = lineInput()
+  collapseBack()
+  if (!line) return
+  const scope = line.closest('[role="dialog"]') ?? document.body
+  const tabbable = [
+    ...scope.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  ].filter(
+    // The line's own input sits out of the tab order while the list is open; it is the start point.
+    (element) => element === line || (element.tabIndex >= 0 && element.getClientRects().length > 0),
+  )
+  const index = tabbable.indexOf(line)
+  const next = tabbable[index + (backward ? -1 : 1)]
+  keepFolded = true
+  ;(next ?? line).focus()
+  keepFolded = false
 }
 
 /** The option a tag stands for, so the tag shows its label and visual; none for a typed value. */
@@ -423,9 +517,16 @@ function optionForText(text: string) {
   )
 }
 
-function inputElement() {
+/** The input on the field's line. */
+function lineInput() {
   const element = root.value?.querySelector('input')
   return element instanceof HTMLInputElement ? element : null
+}
+
+/** The input being typed in: the open list's while it is open, the line's otherwise. */
+function inputElement() {
+  const element = expanded.value ? panel.value?.querySelector('input') : null
+  return element instanceof HTMLInputElement ? element : lineInput()
 }
 
 function setSearch(text: string) {
@@ -521,7 +622,12 @@ function handleKeydown(event: KeyboardEvent) {
       return
     }
     case 'Tab': {
-      if (!text.trim()) return
+      if (!text.trim()) {
+        if (!expanded.value) return
+        consume()
+        tabFromPanel(event.shiftKey)
+        return
+      }
       consume()
       const row = activeRow.value
       if (row && !allowCustom.value) pickRow(row)
@@ -547,7 +653,7 @@ function handleKeydown(event: KeyboardEvent) {
       }
       if (!expanded.value) return
       consume()
-      collapseBack()
+      collapseBack({ refocus: true })
       return
     }
     case 'Backspace': {
@@ -592,8 +698,7 @@ function awaitingSuggestions() {
 }
 
 function handleInputBlur(event: FocusEvent) {
-  const next = event.relatedTarget
-  if (next instanceof Node && (menu.value?.contains(next) || tagsRoot.value?.contains(next))) return
+  if (isInsideField(event.relatedTarget)) return
   if (allowCustom.value) commitTyped()
   else setSearch('')
   open.value = false
@@ -602,6 +707,8 @@ function handleInputBlur(event: FocusEvent) {
 
 function openMenu() {
   if (!hasOptions.value || disabled.value) return
+  // A collapsed field lists its suggestions under the open list.
+  expand()
   options.activate()
   open.value = true
 }
@@ -613,7 +720,9 @@ function handleOpenUpdate(next: boolean) {
 /** A click on the field itself is not outside the menu: the menu stays while the user edits. */
 function keepOpenInside(event: Event) {
   const target = event.target
-  if (target instanceof Node && root.value?.contains(target)) event.preventDefault()
+  if (target instanceof Node && (root.value?.contains(target) || panel.value?.contains(target))) {
+    event.preventDefault()
+  }
 }
 
 function preventAutoFocus(event: Event) {
@@ -630,11 +739,194 @@ function tagLabel(value: string) {
 </script>
 
 <template>
+  <DefineTags v-slot="{ panel: inPanel }">
+    <UPopover
+      :open="menuOpenIn(inPanel)"
+      :content="{
+        side: 'bottom',
+        align: 'start',
+        sideOffset: 4,
+        collisionPadding: 12,
+        onOpenAutoFocus: preventAutoFocus,
+        onCloseAutoFocus: preventAutoFocus,
+        onInteractOutside: keepOpenInside,
+      }"
+      :ui="{
+        content: mergeFormUiClass(
+          'w-(--reka-popper-anchor-width) min-w-56 overflow-hidden p-0',
+          interactionOwnerClass,
+        ),
+      }"
+      @update:open="handleOpenUpdate"
+    >
+      <template #anchor>
+        <UInputTags
+          :model-value="[...values]"
+          v-bind="controlProps"
+          :class="tagsClass(inPanel)"
+          :style="inPanel ? undefined : tagsStyle"
+          delimiter=""
+          :placeholder="full || values.length ? undefined : placeholder"
+          :disabled="disabled"
+          :loading="loading"
+          :ui="tagsUi(inPanel)"
+          :role="hasOptions ? 'combobox' : undefined"
+          :aria-expanded="hasOptions ? menuOpenIn(inPanel) : undefined"
+          :aria-controls="hasOptions ? listboxId : undefined"
+          :aria-autocomplete="hasOptions ? 'list' : undefined"
+          :aria-activedescendant="menuOpenIn(inPanel) ? activeRow?.id : undefined"
+          :readonly="full || undefined"
+          :tabindex="inPanel || !expanded ? undefined : -1"
+          data-form-tag-input
+          @update:model-value="updateTags"
+          @blur="handleInputBlur"
+        >
+          <template #item-text="{ item, index }">
+            <UTooltip
+              v-if="invalidByIndex.has(index)"
+              :text="invalidByIndex.get(index)"
+              :content="{ side: 'top' }"
+            >
+              <span
+                class="block min-w-0 truncate"
+                data-tag-invalid
+                :aria-label="`${tagLabel(String(item))}, ${invalidByIndex.get(index)}`"
+              >
+                {{ tagLabel(String(item)) }}
+              </span>
+            </UTooltip>
+            <span
+              v-else-if="tagOption(String(item))"
+              class="block min-w-0"
+              :title="String(item)"
+              data-form-tag-option
+            >
+              <FormOptionToken :option="tagOption(String(item))!" :render="renderValue" />
+            </span>
+            <span v-else class="block min-w-0 truncate">{{ item }}</span>
+            <span v-if="!inPanel && hiddenCount && index >= visibleCount" hidden data-tag-hidden />
+          </template>
+          <template #default="{ ui }">
+            <template v-if="collapse && !inPanel">
+              <button
+                v-if="hiddenCount"
+                type="button"
+                tabindex="-1"
+                :class="
+                  ui.item({
+                    class: [
+                      MORE_TAG,
+                      'order-1 cursor-pointer',
+                      hidesInvalid
+                        ? 'bg-error/10 text-error ring-error/40'
+                        : 'hover:bg-accented/50',
+                    ],
+                  })
+                "
+                :aria-label="t('form.fields.tag.more', { count: hiddenCount })"
+                :aria-expanded="expanded"
+                :data-invalid="hidesInvalid || undefined"
+                data-form-tag-more
+                @mousedown.prevent
+                @click.stop="openFromMore"
+              >
+                +{{ hiddenCount }}
+              </button>
+              <span
+                ref="moreProbe"
+                aria-hidden="true"
+                data-form-tag-more-probe
+                :class="ui.item({ class: [MORE_TAG, 'pointer-events-none invisible absolute'] })"
+              >
+                +{{ values.length }}
+              </span>
+            </template>
+          </template>
+          <template v-if="max !== undefined" #trailing>
+            <span
+              class="text-xs text-muted tabular-nums"
+              :class="full ? 'text-highlighted' : undefined"
+              :aria-label="t('form.fields.tag.count', { count: values.length, max })"
+              data-form-tag-count
+            >
+              {{ values.length }}/{{ max }}
+            </span>
+          </template>
+        </UInputTags>
+      </template>
+
+      <template #content>
+        <div ref="menu" @mousedown.prevent>
+          <div
+            :id="listboxId"
+            ref="listbox"
+            role="listbox"
+            data-slot="viewport"
+            class="max-h-60 scroll-py-1 overflow-y-auto p-1"
+          >
+            <div
+              v-for="(row, index) in rows"
+              :id="row.id"
+              :key="row.id"
+              role="option"
+              :aria-selected="index === highlighted"
+              :data-highlighted="index === highlighted ? '' : undefined"
+              :data-form-tag-row="row.kind"
+              class="group relative flex w-full cursor-pointer items-center gap-1.5 p-1.5 text-sm text-default outline-none select-none before:absolute before:inset-px before:z-[-1] before:rounded-md before:transition-colors data-highlighted:text-highlighted data-highlighted:before:bg-elevated/50"
+              @mousemove="highlighted = index"
+              @click="pickRow(row)"
+            >
+              <template v-if="row.kind === 'add'">
+                <UIcon name="i-lucide-plus" class="size-4 shrink-0 text-dimmed" />
+                <span class="min-w-0 flex-1 truncate">
+                  {{ t('form.fields.tag.add', { label: row.value }) }}
+                </span>
+                <UIcon
+                  v-if="rules.validate(row.value) !== null"
+                  name="i-lucide-circle-alert"
+                  class="size-4 shrink-0 text-error"
+                />
+              </template>
+              <template v-else-if="row.option">
+                <FormOptionLeading :option="renderOption ? undefined : row.option" />
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="truncate">
+                    <FormOptionItemLabel :option="row.option" :render="renderOption" />
+                  </span>
+                  <span
+                    v-if="row.option.description && !renderOption"
+                    class="truncate text-[12.5px] text-muted"
+                  >
+                    {{ row.option.description }}
+                  </span>
+                </span>
+                <FormOptionSuffix v-if="!renderOption" :option="row.option" />
+              </template>
+            </div>
+
+            <div
+              v-if="!rows.length"
+              class="flex items-center gap-2 p-1.5 text-sm text-muted"
+              :data-form-tag-state="searching ? 'searching' : 'empty'"
+            >
+              <UIcon
+                v-if="searching"
+                name="i-lucide-loader-circle"
+                class="size-4 shrink-0 animate-spin"
+              />
+              {{ searching ? t('form.fields.tag.searching') : t('form.fields.tag.empty') }}
+            </div>
+          </div>
+          <FormOptionMenuFooter :options="options" :disabled="disabled" />
+        </div>
+      </template>
+    </UPopover>
+  </DefineTags>
+
   <FormFieldShell :field="field" :path="path">
     <div
       ref="root"
-      class="relative w-full"
-      :style="collapse && expanded ? { height: `${collapsedHeight}px` } : undefined"
+      class="w-full"
       :data-form-tag-overflow="collapse ? (expanded ? 'open' : 'collapsed') : undefined"
       @keydown.capture="handleKeydown"
       @paste.capture="handlePaste"
@@ -643,185 +935,57 @@ function tagLabel(value: string) {
       @focusin="handleFocusIn"
       @focusout="handleFocusOut"
     >
+      <!-- Collapsed, the open list floats over the line in the page's top layer, so a modal or a
+           scrolling container never clips it and the page never moves. On a wider screen it is at
+           least 480px wide, so a narrow field still lists two or three tags per row. -->
       <UPopover
-        :open="menuOpen"
+        v-if="collapse"
+        :open="expanded"
         :content="{
           side: 'bottom',
           align: 'start',
-          sideOffset: 4,
-          collisionPadding: 12,
+          sideOffset: -(collapsedHeight + PANEL_OUTLINE),
+          alignOffset: -PANEL_OUTLINE,
+          collisionPadding: 8,
           onOpenAutoFocus: preventAutoFocus,
           onCloseAutoFocus: preventAutoFocus,
-          onInteractOutside: keepOpenInside,
+          onInteractOutside: keepPanelOpen,
         }"
         :ui="{
           content: mergeFormUiClass(
-            'w-(--reka-popper-anchor-width) min-w-56 overflow-hidden p-0',
+            'w-[calc(var(--reka-popper-anchor-width)+6px)] sm:w-[max(calc(var(--reka-popper-anchor-width)+6px),min(486px,var(--reka-popper-available-width)))] max-h-(--reka-popper-available-height) overflow-y-auto overscroll-contain bg-transparent p-[3px] shadow-none ring-0 data-[state=closed]:animate-none data-[state=open]:animate-none',
             interactionOwnerClass,
           ),
         }"
-        @update:open="handleOpenUpdate"
+        @update:open="handlePanelOpenUpdate"
       >
         <template #anchor>
-          <UInputTags
-            :model-value="[...values]"
-            v-bind="controlProps"
-            :class="tagsClass"
-            :style="tagsStyle"
-            delimiter=""
-            :placeholder="full || values.length ? undefined : placeholder"
-            :disabled="disabled"
-            :loading="loading"
-            :ui="tagsUi"
-            :role="hasOptions ? 'combobox' : undefined"
-            :aria-expanded="hasOptions ? menuOpen : undefined"
-            :aria-controls="hasOptions ? listboxId : undefined"
-            :aria-autocomplete="hasOptions ? 'list' : undefined"
-            :aria-activedescendant="activeRow?.id"
-            :readonly="full || undefined"
-            data-form-tag-input
-            @update:model-value="updateTags"
-            @blur="handleInputBlur"
-          >
-            <template #item-text="{ item, index }">
-              <UTooltip
-                v-if="invalidByIndex.has(index)"
-                :text="invalidByIndex.get(index)"
-                :content="{ side: 'top' }"
-              >
-                <span
-                  class="block min-w-0 truncate"
-                  data-tag-invalid
-                  :aria-label="`${tagLabel(String(item))}, ${invalidByIndex.get(index)}`"
-                >
-                  {{ tagLabel(String(item)) }}
-                </span>
-              </UTooltip>
-              <span
-                v-else-if="tagOption(String(item))"
-                class="block min-w-0"
-                :title="String(item)"
-                data-form-tag-option
-              >
-                <FormOptionToken :option="tagOption(String(item))!" :render="renderValue" />
-              </span>
-              <span v-else class="block min-w-0 truncate">{{ item }}</span>
-              <span v-if="hiddenCount && index >= visibleCount" hidden data-tag-hidden />
-            </template>
-            <template #default="{ ui }">
-              <template v-if="collapse && !expanded">
-                <button
-                  v-if="hiddenCount"
-                  type="button"
-                  tabindex="-1"
-                  :class="
-                    ui.item({
-                      class: [
-                        MORE_TAG,
-                        'order-1 cursor-pointer',
-                        hidesInvalid
-                          ? 'bg-error/10 text-error ring-error/40'
-                          : 'hover:bg-accented/50',
-                      ],
-                    })
-                  "
-                  :aria-label="t('form.fields.tag.more', { count: hiddenCount })"
-                  :data-invalid="hidesInvalid || undefined"
-                  data-form-tag-more
-                  @mousedown.prevent
-                  @click.stop="openFromMore"
-                >
-                  +{{ hiddenCount }}
-                </button>
-                <span
-                  ref="moreProbe"
-                  aria-hidden="true"
-                  data-form-tag-more-probe
-                  :class="ui.item({ class: [MORE_TAG, 'pointer-events-none invisible absolute'] })"
-                >
-                  +{{ values.length }}
-                </span>
-              </template>
-            </template>
-            <template v-if="max !== undefined" #trailing>
-              <span
-                class="text-xs text-muted tabular-nums"
-                :class="full ? 'text-highlighted' : undefined"
-                :aria-label="t('form.fields.tag.count', { count: values.length, max })"
-                data-form-tag-count
-              >
-                {{ values.length }}/{{ max }}
-              </span>
-            </template>
-          </UInputTags>
+          <div class="w-full">
+            <ReuseTags :panel="false" />
+          </div>
         </template>
-
         <template #content>
-          <div ref="menu" @mousedown.prevent>
-            <div
-              :id="listboxId"
-              ref="listbox"
-              role="listbox"
-              data-slot="viewport"
-              class="max-h-60 scroll-py-1 overflow-y-auto p-1"
+          <div
+            ref="panel"
+            data-form-tag-panel
+            @keydown.capture="handleKeydown"
+            @paste.capture="handlePaste"
+            @mousedown.capture="keepInputFocus"
+            @input="handleInput"
+            @focusout="handleFocusOut"
+          >
+            <ReuseTags :panel="true" />
+            <p
+              v-if="fieldError"
+              class="bg-default pt-2 text-sm text-error"
+              data-form-tag-panel-error
             >
-              <div
-                v-for="(row, index) in rows"
-                :id="row.id"
-                :key="row.id"
-                role="option"
-                :aria-selected="index === highlighted"
-                :data-highlighted="index === highlighted ? '' : undefined"
-                :data-form-tag-row="row.kind"
-                class="group relative flex w-full cursor-pointer items-center gap-1.5 p-1.5 text-sm text-default outline-none select-none before:absolute before:inset-px before:z-[-1] before:rounded-md before:transition-colors data-highlighted:text-highlighted data-highlighted:before:bg-elevated/50"
-                @mousemove="highlighted = index"
-                @click="pickRow(row)"
-              >
-                <template v-if="row.kind === 'add'">
-                  <UIcon name="i-lucide-plus" class="size-4 shrink-0 text-dimmed" />
-                  <span class="min-w-0 flex-1 truncate">
-                    {{ t('form.fields.tag.add', { label: row.value }) }}
-                  </span>
-                  <UIcon
-                    v-if="rules.validate(row.value) !== null"
-                    name="i-lucide-circle-alert"
-                    class="size-4 shrink-0 text-error"
-                  />
-                </template>
-                <template v-else-if="row.option">
-                  <FormOptionLeading :option="renderOption ? undefined : row.option" />
-                  <span class="flex min-w-0 flex-1 flex-col">
-                    <span class="truncate">
-                      <FormOptionItemLabel :option="row.option" :render="renderOption" />
-                    </span>
-                    <span
-                      v-if="row.option.description && !renderOption"
-                      class="truncate text-[12.5px] text-muted"
-                    >
-                      {{ row.option.description }}
-                    </span>
-                  </span>
-                  <FormOptionSuffix v-if="!renderOption" :option="row.option" />
-                </template>
-              </div>
-
-              <div
-                v-if="!rows.length"
-                class="flex items-center gap-2 p-1.5 text-sm text-muted"
-                :data-form-tag-state="searching ? 'searching' : 'empty'"
-              >
-                <UIcon
-                  v-if="searching"
-                  name="i-lucide-loader-circle"
-                  class="size-4 shrink-0 animate-spin"
-                />
-                {{ searching ? t('form.fields.tag.searching') : t('form.fields.tag.empty') }}
-              </div>
-            </div>
-            <FormOptionMenuFooter :options="options" :disabled="disabled" />
+              {{ fieldError }}
+            </p>
           </div>
         </template>
       </UPopover>
+      <ReuseTags v-else :panel="false" />
     </div>
   </FormFieldShell>
 </template>
