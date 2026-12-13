@@ -189,6 +189,41 @@ describe('tag field', () => {
     expect(tags).toEqual(['Atelier Lumen', '52398761400099'])
   })
 
+  it('waits for suggestions on Enter rather than adding a search as an invalid tag', async () => {
+    const form = await mountForm({
+      schema: defineFormSchema({
+        fields: [
+          {
+            item: {
+              validate: (value: string) => /^\d{14}$/u.test(value) || 'A SIRET has 14 digits',
+            },
+            key: 'sirets',
+            options: {
+              // oxlint-disable-next-line promise/avoid-new -- a search that never answers
+              load: () =>
+                new Promise<{ hasMore: boolean; options: { label: string; value: string }[] }>(
+                  () => {},
+                ),
+              mode: 'remote',
+              pagination: { size: 25, type: 'page' },
+              search: { debounce: 0 },
+            },
+            type: 'tag',
+          },
+        ],
+      }),
+    })
+
+    await type(form, 'sirets', 'lumen')
+    await press(form, 'sirets', 'Enter')
+
+    expect(form.output()).toEqual({ sirets: [] })
+    expect(input(form, 'sirets').value).toBe('lumen')
+    expect(form.wrapper.find('[data-form-tag-state]').attributes('data-form-tag-state')).toBe(
+      'searching',
+    )
+  })
+
   it('disables the input with the field', async () => {
     const form = await mountForm({
       input: { emails: ['a@x.fr'] },

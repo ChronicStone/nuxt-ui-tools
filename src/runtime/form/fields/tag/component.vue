@@ -61,6 +61,8 @@ const {
 const listboxId = useId()
 const root = ref<HTMLElement | null>(null)
 const listbox = ref<HTMLElement | null>(null)
+/** The menu: its options and its footer, which keep the input focused while clicked. */
+const menu = ref<HTMLElement | null>(null)
 const searchTerm = ref<string>('')
 const open = ref<boolean>(false)
 const highlighted = ref<number>(0)
@@ -181,9 +183,9 @@ const rows = computed<readonly TagMenuRow[]>(() => {
   const value = typedValue.value
   if (value === null || exactSuggestion.value) return optionRows
   const addRow: TagMenuRow = { id: `${listboxId}-add`, kind: 'add', value }
-  return rules.value.validate(value) === null || optionRows.length === 0
-    ? [addRow, ...optionRows]
-    : [...optionRows, addRow]
+  if (rules.value.validate(value) === null) return [addRow, ...optionRows]
+  // Text that is no valid value yet is most likely a search: it is offered last, once results are in.
+  return searching.value ? optionRows : [...optionRows, addRow]
 })
 
 const searching = computed<boolean>(
@@ -199,11 +201,22 @@ const activeRow = computed<TagMenuRow | undefined>(() =>
   menuOpen.value ? rows.value[highlighted.value] : undefined,
 )
 
-watch(rows, () => {
-  const exact = exactSuggestion.value
-  const index = exact ? rows.value.findIndex((row) => row.option === exact) : 0
-  highlighted.value = Math.max(0, index)
-})
+// The highlight goes back to the best row when the search or its first result changes, not when a
+// next page is appended, so scrolling through a long list keeps its place.
+watch(
+  () => [searchTerm.value, rows.value[0]?.id, exactSuggestion.value?.value] as const,
+  () => {
+    const exact = exactSuggestion.value
+    const index = exact ? rows.value.findIndex((row) => row.option === exact) : 0
+    highlighted.value = Math.max(0, index)
+  },
+)
+watch(
+  () => rows.value.length,
+  (length) => {
+    if (highlighted.value >= length) highlighted.value = Math.max(0, length - 1)
+  },
+)
 
 watch(searchTerm, (term) => {
   if (options.remote.value) options.setSearch(term)
@@ -309,6 +322,7 @@ function pickRow(row: TagMenuRow) {
   })
   if (result.added.length) form.setValue(props.path, result.values)
   setSearch('')
+  open.value = false
   inputElement()?.focus()
 }
 
@@ -344,7 +358,7 @@ function handleKeydown(event: KeyboardEvent) {
       consume()
       const row = activeRow.value
       if (row) pickRow(row)
-      else commitTyped()
+      else if (!awaitingSuggestions()) commitTyped()
       return
     }
     case ',':
@@ -408,9 +422,19 @@ function handlePaste(event: ClipboardEvent) {
   open.value = false
 }
 
+/**
+ * Suggestions are still loading for text that is not a valid value yet: Enter waits for them rather
+ * than adding a name typed as a search as an invalid tag.
+ */
+function awaitingSuggestions() {
+  if (!menuOpen.value || !searching.value) return false
+  const value = typedValue.value
+  return value === null || rules.value.validate(value) !== null
+}
+
 function handleInputBlur(event: FocusEvent) {
   const next = event.relatedTarget
-  if (next instanceof Node && listbox.value?.contains(next)) return
+  if (next instanceof Node && menu.value?.contains(next)) return
   if (allowCustom.value) commitTyped()
   else setSearch('')
   open.value = false
@@ -532,68 +556,69 @@ function tagLabel(value: string) {
         </template>
 
         <template #content>
-          <div
-            :id="listboxId"
-            ref="listbox"
-            role="listbox"
-            data-slot="viewport"
-            class="max-h-60 scroll-py-1 overflow-y-auto p-1"
-            @mousedown.prevent
-          >
+          <div ref="menu" @mousedown.prevent>
             <div
-              v-for="(row, index) in rows"
-              :id="row.id"
-              :key="row.id"
-              role="option"
-              :aria-selected="index === highlighted"
-              :data-highlighted="index === highlighted ? '' : undefined"
-              :data-form-tag-row="row.kind"
-              class="group relative flex w-full cursor-pointer items-center gap-1.5 p-1.5 text-sm text-default outline-none select-none before:absolute before:inset-px before:z-[-1] before:rounded-md before:transition-colors data-highlighted:text-highlighted data-highlighted:before:bg-elevated/50"
-              @mousemove="highlighted = index"
-              @click="pickRow(row)"
+              :id="listboxId"
+              ref="listbox"
+              role="listbox"
+              data-slot="viewport"
+              class="max-h-60 scroll-py-1 overflow-y-auto p-1"
             >
-              <template v-if="row.kind === 'add'">
-                <UIcon name="i-lucide-plus" class="size-4 shrink-0 text-dimmed" />
-                <span class="min-w-0 flex-1 truncate">
-                  {{ t('form.fields.tag.add', { label: row.value }) }}
-                </span>
-                <UIcon
-                  v-if="rules.validate(row.value) !== null"
-                  name="i-lucide-circle-alert"
-                  class="size-4 shrink-0 text-error"
-                />
-              </template>
-              <template v-else-if="row.option">
-                <FormOptionLeading :option="renderOption ? undefined : row.option" />
-                <span class="flex min-w-0 flex-1 flex-col">
-                  <span class="truncate">
-                    <FormOptionItemLabel :option="row.option" :render="renderOption" />
+              <div
+                v-for="(row, index) in rows"
+                :id="row.id"
+                :key="row.id"
+                role="option"
+                :aria-selected="index === highlighted"
+                :data-highlighted="index === highlighted ? '' : undefined"
+                :data-form-tag-row="row.kind"
+                class="group relative flex w-full cursor-pointer items-center gap-1.5 p-1.5 text-sm text-default outline-none select-none before:absolute before:inset-px before:z-[-1] before:rounded-md before:transition-colors data-highlighted:text-highlighted data-highlighted:before:bg-elevated/50"
+                @mousemove="highlighted = index"
+                @click="pickRow(row)"
+              >
+                <template v-if="row.kind === 'add'">
+                  <UIcon name="i-lucide-plus" class="size-4 shrink-0 text-dimmed" />
+                  <span class="min-w-0 flex-1 truncate">
+                    {{ t('form.fields.tag.add', { label: row.value }) }}
                   </span>
-                  <span
-                    v-if="row.option.description && !renderOption"
-                    class="truncate text-[12.5px] text-muted"
-                  >
-                    {{ row.option.description }}
+                  <UIcon
+                    v-if="rules.validate(row.value) !== null"
+                    name="i-lucide-circle-alert"
+                    class="size-4 shrink-0 text-error"
+                  />
+                </template>
+                <template v-else-if="row.option">
+                  <FormOptionLeading :option="renderOption ? undefined : row.option" />
+                  <span class="flex min-w-0 flex-1 flex-col">
+                    <span class="truncate">
+                      <FormOptionItemLabel :option="row.option" :render="renderOption" />
+                    </span>
+                    <span
+                      v-if="row.option.description && !renderOption"
+                      class="truncate text-[12.5px] text-muted"
+                    >
+                      {{ row.option.description }}
+                    </span>
                   </span>
-                </span>
-                <FormOptionSuffix v-if="!renderOption" :option="row.option" />
-              </template>
-            </div>
+                  <FormOptionSuffix v-if="!renderOption" :option="row.option" />
+                </template>
+              </div>
 
-            <div
-              v-if="!rows.length"
-              class="flex items-center gap-2 p-1.5 text-sm text-muted"
-              :data-form-tag-state="searching ? 'searching' : 'empty'"
-            >
-              <UIcon
-                v-if="searching"
-                name="i-lucide-loader-circle"
-                class="size-4 shrink-0 animate-spin"
-              />
-              {{ searching ? t('form.fields.tag.searching') : t('form.fields.tag.empty') }}
+              <div
+                v-if="!rows.length"
+                class="flex items-center gap-2 p-1.5 text-sm text-muted"
+                :data-form-tag-state="searching ? 'searching' : 'empty'"
+              >
+                <UIcon
+                  v-if="searching"
+                  name="i-lucide-loader-circle"
+                  class="size-4 shrink-0 animate-spin"
+                />
+                {{ searching ? t('form.fields.tag.searching') : t('form.fields.tag.empty') }}
+              </div>
             </div>
+            <FormOptionMenuFooter :options="options" :disabled="disabled" />
           </div>
-          <FormOptionMenuFooter :options="options" :disabled="disabled" />
         </template>
       </UPopover>
     </div>

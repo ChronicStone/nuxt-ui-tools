@@ -66,7 +66,9 @@ export function useFieldOptions(params: {
     api: params.api,
     callbackParams: params.callbackParams,
     config: remoteConfig,
-    multiple: () => Object.getOwnPropertyDescriptor(params.field(), 'multiple')?.value === true,
+    multiple: () =>
+      createFormFieldInstance(params.field()).type.is('tag') ||
+      Object.getOwnPropertyDescriptor(params.field(), 'multiple')?.value === true,
     optionKeys,
   })
   const trackedOptionSource = computed(() => {
