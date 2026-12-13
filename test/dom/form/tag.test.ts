@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { defineFormSchema } from '#ui-tools/form'
 
@@ -31,6 +31,14 @@ async function paste(form: FormHarness, path: string, text: string) {
   input(form, path).dispatchEvent(event)
   await form.flush()
   return event
+}
+
+function more(form: FormHarness) {
+  return form.field('emails').find('[data-form-tag-more]')
+}
+
+function hidden(form: FormHarness) {
+  return form.field('emails').findAll('[data-tag-hidden]').length
 }
 
 function rows(form: FormHarness) {
@@ -233,5 +241,161 @@ describe('tag field', () => {
     })
 
     expect(input(form, 'emails').disabled).toBe(true)
+  })
+})
+
+describe('collapsed tag field', () => {
+  const resizeCallbacks: (() => void)[] = []
+  const mounted: FormHarness[] = []
+  let rowWidth = 360
+
+  // happy-dom has no layout: the row, its tags and the +N probe get fixed widths.
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.matches('[data-ui="UInputTags"]') ? rowWidth : 0
+    })
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const width = this.matches('[data-slot="item"]')
+        ? 100
+        : this.matches('[data-form-tag-more-probe]')
+          ? 30
+          : 0
+      return DOMRect.fromRect({ height: 24, width })
+    })
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resizeCallbacks.push(callback)
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+  })
+
+  afterEach(() => {
+    // An open field keeps the focus and a document listener, so no form outlives its test.
+    for (const form of mounted.splice(0)) form.unmount()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    rowWidth = 360
+    resizeCallbacks.length = 0
+  })
+
+  const schema = defineFormSchema({
+    fields: [
+      {
+        item: { format: 'email' },
+        key: 'emails',
+        props: { overflow: 'collapse' },
+        type: 'tag',
+      },
+    ],
+  })
+  const emails = ['a@x.fr', 'b@x.fr', 'c@x.fr', 'd@x.fr', 'bad@']
+
+  async function mountCollapsed(options: Parameters<typeof mountForm>[0]) {
+    const form = await mountForm(options)
+    mounted.push(form)
+    return form
+  }
+
+  it('keeps the tags that fit and counts the rest in +N', async () => {
+    const form = await mountCollapsed({ input: { emails: emails.slice(0, 4) }, schema })
+
+    // 360 holds two 100px tags beside +N and the 64px input.
+    expect(more(form).text()).toBe('+2')
+    expect(hidden(form)).toBe(2)
+    expect(more(form).attributes('data-invalid')).toBeUndefined()
+  })
+
+  it('turns +N to the error tone when it hides an invalid value, and the message still names it', async () => {
+    const form = await mountCollapsed({ input: { emails }, schema })
+
+    expect(more(form).text()).toBe('+3')
+    expect(more(form).attributes('data-invalid')).toBe('true')
+    await form.submit()
+    expect(form.field('emails').find('[data-ui-error]').text()).toBe(
+      '« bad@ » : Adresse e-mail invalide',
+    )
+    // Submit focuses the field, which opens it; Escape folds it back.
+    await press(form, 'emails', 'Escape')
+
+    await form.field('emails').findAll('[data-ui-tag-remove]')[4]!.trigger('click')
+    await form.flush()
+    expect(more(form).text()).toBe('+2')
+    expect(more(form).attributes('data-invalid')).toBeUndefined()
+  })
+
+  it('recounts when the field resizes', async () => {
+    const form = await mountCollapsed({ input: { emails }, schema })
+    expect(more(form).text()).toBe('+3')
+
+    rowWidth = 260
+    for (const callback of resizeCallbacks) callback()
+    await form.flush()
+    expect(more(form).text()).toBe('+4')
+
+    rowWidth = 700
+    for (const callback of resizeCallbacks) callback()
+    await form.flush()
+    expect(more(form).exists()).toBe(false)
+    expect(hidden(form)).toBe(0)
+  })
+
+  it('opens every tag from +N and folds back on Escape', async () => {
+    const form = await mountCollapsed({ input: { emails }, schema })
+    const root = () =>
+      form.field('emails').find('[data-form-tag-overflow]').attributes('data-form-tag-overflow')
+
+    expect(root()).toBe('collapsed')
+    await more(form).trigger('click')
+    await form.flush()
+    expect(root()).toBe('open')
+    expect(more(form).exists()).toBe(false)
+
+    await press(form, 'emails', 'Backspace')
+    expect(form.output()).toEqual({ emails: emails.slice(0, 4) })
+    expect(root()).toBe('open')
+
+    await press(form, 'emails', 'Escape')
+    expect(root()).toBe('collapsed')
+  })
+
+  it('lets a disabled field show the tags it hides', async () => {
+    const form = await mountCollapsed({
+      input: { emails },
+      schema: defineFormSchema({
+        fields: [
+          {
+            disabled: () => true,
+            item: { format: 'email' },
+            key: 'emails',
+            props: { overflow: 'collapse' },
+            type: 'tag',
+          },
+        ],
+      }),
+    })
+
+    await more(form).trigger('click')
+    await form.flush()
+    expect(
+      form.field('emails').find('[data-form-tag-overflow]').attributes('data-form-tag-overflow'),
+    ).toBe('open')
+    expect(input(form, 'emails').disabled).toBe(true)
+  })
+
+  it('keeps the wrap layout by default', async () => {
+    const form = await mountCollapsed({ input: { emails }, schema: emailSchema })
+
+    expect(form.field('emails').find('[data-form-tag-overflow]').exists()).toBe(false)
+    expect(more(form).exists()).toBe(false)
   })
 })

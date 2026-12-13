@@ -46,6 +46,13 @@ export interface FormTagProps {
   allowCustom?: boolean
   /** Most tags the field holds. Further text is not added. */
   max?: number
+  /**
+   * What the control does when its tags do not fit on one line. `wrap` (default) grows the control
+   * onto more lines. `collapse` keeps it one line high at every width: the tags that do not fit are
+   * replaced by a `+N` tag, and focusing the field or clicking `+N` opens it over the content below
+   * with every tag, still editable. `+N` turns red when it hides an invalid value.
+   */
+  overflow?: 'wrap' | 'collapse'
 }
 
 /**
