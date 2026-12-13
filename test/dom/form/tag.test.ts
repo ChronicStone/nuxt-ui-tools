@@ -5,8 +5,10 @@ import { defineFormSchema } from '#ui-tools/form'
 import { mountForm } from './harness'
 import type { FormHarness } from './harness'
 
+/** The input being typed in: the open list's when a collapsed field is open. */
 function input(form: FormHarness, path: string) {
-  const element = form.field(path).find('input').element
+  const panel = form.field(path).find('[data-form-tag-panel] input')
+  const element = (panel.exists() ? panel : form.field(path).find('input')).element
   if (!(element instanceof HTMLInputElement)) throw new Error(`no input in ${path}`)
   return element
 }
@@ -349,23 +351,49 @@ describe('collapsed tag field', () => {
     expect(hidden(form)).toBe(0)
   })
 
-  it('opens every tag from +N and folds back on Escape', async () => {
+  it('opens every tag in the open list from +N, edits there, and folds back on Escape', async () => {
     const form = await mountCollapsed({ input: { emails }, schema })
     const root = () =>
       form.field('emails').find('[data-form-tag-overflow]').attributes('data-form-tag-overflow')
+    const panel = () => form.field('emails').find('[data-form-tag-panel]')
 
     expect(root()).toBe('collapsed')
+    expect(panel().exists()).toBe(false)
     await more(form).trigger('click')
     await form.flush()
     expect(root()).toBe('open')
-    expect(more(form).exists()).toBe(false)
+    // The open list is the control a wrap field draws: every tag, none hidden, the input focused.
+    expect(panel().findAll('[data-slot="item"]')).toHaveLength(5)
+    expect(panel().findAll('[data-tag-hidden]')).toHaveLength(0)
+    expect(panel().find('[data-form-tag-more]').exists()).toBe(false)
+    expect(document.activeElement).toBe(input(form, 'emails'))
 
+    await type(form, 'emails', 'e@x.fr')
+    await press(form, 'emails', 'Enter')
+    expect(form.output()).toEqual({ emails: [...emails, 'e@x.fr'] })
+    await press(form, 'emails', 'Backspace')
     await press(form, 'emails', 'Backspace')
     expect(form.output()).toEqual({ emails: emails.slice(0, 4) })
     expect(root()).toBe('open')
 
     await press(form, 'emails', 'Escape')
     expect(root()).toBe('collapsed')
+    expect(panel().exists()).toBe(false)
+  })
+
+  it('repeats the field message under the open list, which covers the one under the field', async () => {
+    const form = await mountCollapsed({ input: { emails }, schema })
+
+    await form.submit()
+    await more(form).trigger('click')
+    await form.flush()
+
+    expect(form.field('emails').find('[data-form-tag-panel-error]').text()).toBe(
+      '« bad@ » : Adresse e-mail invalide',
+    )
+    expect(form.field('emails').find('[data-form-tag-panel] [data-tag-invalid]').text()).toBe(
+      'bad@',
+    )
   })
 
   it('lets a disabled field show the tags it hides', async () => {

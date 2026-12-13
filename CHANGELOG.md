@@ -1,3 +1,12 @@
+## v1.40.1
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.40.0...v1.40.1)
+
+### 🩹 Fixes
+
+- **form:** The open list of a `tag` field with `props.overflow: 'collapse'` is now the control a `wrap` field draws. Tags sit inline on as many rows as they need, with the field's background, focus ring and error ring. Only invalid tags are red, the leading icon sits on the first row, and the field message shows under the list. It was a red-tinted box capped at 288px. The list floats over the field in the page's top layer, so a modal or a scrolling container no longer clips it, and the page does not move. It is as tall as its tags and scrolls only when it would leave the viewport, keeping the input in view as tags are added. It is the field's width, and at least 480px from `sm` up, so a narrow field still lists two or three addresses per row. Tab and Shift+Tab from the open list go to the controls next to the field
+- **form:** The leading icon and trailing count of a `tag` field sit on its first row of tags rather than centred on all of them
+
 ## v1.40.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.39.0...v1.40.0)

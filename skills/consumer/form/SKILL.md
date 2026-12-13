@@ -1159,9 +1159,14 @@ The value is always `readonly string[]`.
 control one line at a time. `'collapse'` keeps it one line high at every width: the tags that fit
 show, a `+N` tag counts the rest, and the input keeps room to type. The count follows resizes and
 edits. `+N` turns red when it hides an invalid value, and the field message still names that value.
-Clicking `+N` or focusing the field opens every tag over the content below, at the field's width,
-without moving the page. In that open list, typing, pasting, suggestions, the crosses and Backspace
-work as usual. Escape, leaving the field, or a press outside folds it back. Use it where a form row must keep
+Clicking `+N` or focusing the field opens every tag in a list that floats over the field and
+the content below, so the page never moves and a modal or a scrolling container never clips it.
+The list is the control a `wrap` field draws: tags inline on as many rows as they need, the
+field's background, focus ring and error ring, only invalid tags in red, the icon on the first
+row, and the field message under it. It is the field's width, at least 480px on screens from
+`sm` up, and as tall as its tags, scrolling only when it would leave the viewport. In that list,
+typing, pasting, suggestions (which open under it), the crosses and Backspace work as usual.
+Escape, Tab, leaving the field, or a press outside folds it back. Use it where a form row must keep
 its height, such as recipient lists or a side panel.
 
 ```ts
