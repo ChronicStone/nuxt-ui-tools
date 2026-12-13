@@ -3,7 +3,8 @@ import UIcon from '@nuxt/ui/components/Icon.vue'
 import UInputTags from '@nuxt/ui/components/InputTags.vue'
 import UPopover from '@nuxt/ui/components/Popover.vue'
 import UTooltip from '@nuxt/ui/components/Tooltip.vue'
-import { computed, nextTick, ref, shallowRef, useId, watch } from 'vue'
+import { useEventListener, useResizeObserver } from '@vueuse/core'
+import { computed, nextTick, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import type { VNodeChild } from 'vue'
 
 import { useUiToolsLocale } from '../../../i18n/use-locale'
@@ -27,6 +28,7 @@ import { mergeFormUiClass } from '../../utils/ui'
 import {
   addTags,
   findInvalidTags,
+  fitTagRow,
   foldTagSearch,
   hasTagSeparator,
   resolveTagItemRules,
@@ -40,6 +42,12 @@ const props = defineProps<{
 
 /** Suggestions listed at once; a remote search pages its own results. */
 const LOCAL_SUGGESTION_LIMIT = 50
+/** Width the input keeps on the line of a collapsed field, so it stays usable. */
+const COLLAPSED_INPUT_WIDTH = 64
+/** Narrowest a lone tag is truncated to on a collapsed line before `+N` takes its place. */
+const COLLAPSED_MIN_TAG_WIDTH = 56
+/** The `+N` tag and its width probe, on top of the tags' own look for the control size. */
+const MORE_TAG = 'shrink-0 tabular-nums'
 
 const { t } = useUiToolsLocale()
 const {
@@ -55,11 +63,15 @@ const {
 } = useFieldControl(
   () => props.field,
   () => props.path,
-  { omit: ['allowCustom', 'max'] },
+  { omit: ['allowCustom', 'max', 'overflow'] },
 )
 
 const listboxId = useId()
 const root = ref<HTMLElement | null>(null)
+/** The tags control itself, measured to fit a collapsed line. */
+const tagsRoot = ref<HTMLElement | null>(null)
+/** Invisible `+N` tag with the widest count, so the line keeps room for the real one. */
+const moreProbe = ref<HTMLElement | null>(null)
 const listbox = ref<HTMLElement | null>(null)
 /** The menu: its options and its footer, which keep the input focused while clicked. */
 const menu = ref<HTMLElement | null>(null)
@@ -201,6 +213,25 @@ const activeRow = computed<TagMenuRow | undefined>(() =>
   menuOpen.value ? rows.value[highlighted.value] : undefined,
 )
 
+const collapse = computed<boolean>(() => fieldProps.value.overflow === 'collapse')
+/** A collapsed field shows every tag over the content below while it is being edited. */
+const expanded = ref<boolean>(false)
+/** Tags shown on the collapsed line; the rest are counted by `+N`. */
+const visibleCount = ref<number>(Number.POSITIVE_INFINITY)
+/** Width a lone first tag is truncated to on the collapsed line. */
+const firstMax = ref<number | null>(null)
+/** Height of the collapsed control, kept by the field while the open panel floats over the page. */
+const collapsedHeight = ref<number>(0)
+const folded = computed<boolean>(() => collapse.value && !expanded.value)
+const hiddenCount = computed<number>(() =>
+  folded.value ? Math.max(0, values.value.length - visibleCount.value) : 0,
+)
+const hidesInvalid = computed<boolean>(
+  () =>
+    hiddenCount.value > 0 &&
+    invalidTags.value.some((invalid) => invalid.index >= visibleCount.value),
+)
+
 // The highlight goes back to the best row when the search or its first result changes, not when a
 // next page is appended, so scrolling through a long list keeps its place.
 watch(
@@ -228,10 +259,33 @@ watch(activeRow, async (row) => {
   listbox.value?.querySelector(`#${CSS.escape(row.id)}`)?.scrollIntoView({ block: 'nearest' })
 })
 
+/**
+ * A collapsed line keeps its tags on one row: each keeps its width, a lone first tag truncates,
+ * and the tags counted by `+N` move after the input, invisible, where they are still measured.
+ * Open, the control floats over the content below with every tag, scrolling past a few lines.
+ */
+const tagsClass = computed(() =>
+  mergeFormUiClass(
+    'w-full',
+    collapse.value
+      ? expanded.value
+        ? 'absolute inset-x-0 top-0 z-30 max-h-72 overflow-y-auto shadow-lg'
+        : 'flex-nowrap overflow-hidden'
+      : undefined,
+    isString(controlProps.value.class) ? controlProps.value.class : undefined,
+  ),
+)
+const tagsStyle = computed(() =>
+  firstMax.value === null ? undefined : { '--nut-tag-first-max': `${firstMax.value}px` },
+)
+
 const tagsUi = computed(() => ({
   ...controlProps.value.ui,
   item: mergeFormUiClass(
     'max-w-full min-w-0 has-[[data-tag-invalid]]:bg-error/10 has-[[data-tag-invalid]]:text-error has-[[data-tag-invalid]]:ring-error/40',
+    folded.value
+      ? 'max-w-48 shrink-0 first:max-w-(--nut-tag-first-max,12rem) has-[[data-tag-hidden]]:invisible has-[[data-tag-hidden]]:order-3'
+      : undefined,
     controlProps.value.ui?.item,
   ),
   itemDelete: mergeFormUiClass(
@@ -239,12 +293,111 @@ const tagsUi = computed(() => ({
     controlProps.value.ui?.itemDelete,
   ),
   itemText: mergeFormUiClass('min-w-0', controlProps.value.ui?.itemText),
-  input: mergeFormUiClass('min-w-[6ch]', controlProps.value.ui?.input),
+  input: mergeFormUiClass(
+    collapse.value ? 'order-2 min-w-16' : 'min-w-[6ch]',
+    controlProps.value.ui?.input,
+  ),
 }))
 
 const loading = computed<boolean>(
   () => validationPending.value || (menuOpen.value && searching.value && rows.value.length > 0),
 )
+
+onMounted(() => {
+  tagsRoot.value = inputElement()?.parentElement ?? null
+  void measure()
+})
+useResizeObserver(tagsRoot, () => void measure())
+watch([values, knownOptions, folded, () => invalidTags.value.length], () => void measure(), {
+  flush: 'post',
+})
+
+/** Fits the collapsed line: how many tags show before `+N`, from their measured widths. */
+async function measure() {
+  await nextTick()
+  const element = tagsRoot.value
+  if (!folded.value || !element) {
+    return
+  }
+  const style = getComputedStyle(element)
+  const available =
+    element.clientWidth -
+    (parseFloat(style.paddingLeft) || 0) -
+    (parseFloat(style.paddingRight) || 0)
+  if (available <= 0) return
+  // The first tag is measured at its usual width, not at the width a previous fit truncated it to.
+  element.style.setProperty('--nut-tag-first-max', '12rem')
+  const tags = [...element.querySelectorAll(':scope > [data-slot="item"]')].map(
+    (item) => item.getBoundingClientRect().width,
+  )
+  if (firstMax.value !== null) {
+    element.style.setProperty('--nut-tag-first-max', `${firstMax.value}px`)
+  }
+  const fit = fitTagRow({
+    available,
+    gap: parseFloat(style.columnGap) || 0,
+    input: COLLAPSED_INPUT_WIDTH,
+    minTag: COLLAPSED_MIN_TAG_WIDTH,
+    more: moreProbe.value?.getBoundingClientRect().width ?? 0,
+    tags,
+  })
+  visibleCount.value = fit.count
+  firstMax.value = fit.firstMax ?? null
+  collapsedHeight.value = element.offsetHeight
+}
+
+/** Opens every tag; a disabled field opens only from `+N`, to read the tags it hides. */
+function expand() {
+  if (!collapse.value || expanded.value) return
+  if (tagsRoot.value) collapsedHeight.value = tagsRoot.value.offsetHeight
+  expanded.value = true
+  void nextTick(() => {
+    // The input closes the open list, so it stays in view however many tags it holds.
+    const element = tagsRoot.value
+    if (element) element.scrollTop = element.scrollHeight
+  })
+}
+
+function collapseBack() {
+  expanded.value = false
+}
+
+function openFromMore() {
+  inputElement()?.focus()
+  expand()
+}
+
+function isInsideField(target: EventTarget | null) {
+  return (
+    target instanceof Node && Boolean(root.value?.contains(target) || menu.value?.contains(target))
+  )
+}
+
+function handleFocusIn() {
+  expand()
+}
+
+function handleFocusOut(event: FocusEvent) {
+  if (!isInsideField(event.relatedTarget)) collapseBack()
+}
+
+// A removed tag takes its focused cross with it, so leaving the open list is also a press outside.
+useEventListener(
+  () => (expanded.value ? document : null),
+  'pointerdown',
+  (event: PointerEvent) => {
+    if (!isInsideField(event.target)) collapseBack()
+  },
+  { capture: true },
+)
+
+/** The cross of a tag keeps the focus in the input, so removing a tag never leaves the field. */
+function keepInputFocus(event: MouseEvent) {
+  const target = event.target
+  if (target instanceof Element && target.closest('[data-slot="itemDelete"]')) {
+    event.preventDefault()
+  }
+}
 
 /** The option a tag stands for, so the tag shows its label and visual; none for a typed value. */
 function tagOption(value: string) {
@@ -387,9 +540,14 @@ function handleKeydown(event: KeyboardEvent) {
       return
     }
     case 'Escape': {
-      if (!menuOpen.value) return
+      if (menuOpen.value) {
+        consume()
+        open.value = false
+        return
+      }
+      if (!expanded.value) return
       consume()
-      open.value = false
+      collapseBack()
       return
     }
     case 'Backspace': {
@@ -406,6 +564,7 @@ function handleInput(event: Event) {
   if (!isOwnInput(event)) return
   const element = inputElement()
   searchTerm.value = element?.value ?? ''
+  if (searchTerm.value) expand()
   if (searchTerm.value.trim()) openMenu()
   else open.value = false
 }
@@ -434,7 +593,7 @@ function awaitingSuggestions() {
 
 function handleInputBlur(event: FocusEvent) {
   const next = event.relatedTarget
-  if (next instanceof Node && menu.value?.contains(next)) return
+  if (next instanceof Node && (menu.value?.contains(next) || tagsRoot.value?.contains(next))) return
   if (allowCustom.value) commitTyped()
   else setSearch('')
   open.value = false
@@ -474,10 +633,15 @@ function tagLabel(value: string) {
   <FormFieldShell :field="field" :path="path">
     <div
       ref="root"
-      class="w-full"
+      class="relative w-full"
+      :style="collapse && expanded ? { height: `${collapsedHeight}px` } : undefined"
+      :data-form-tag-overflow="collapse ? (expanded ? 'open' : 'collapsed') : undefined"
       @keydown.capture="handleKeydown"
       @paste.capture="handlePaste"
+      @mousedown.capture="keepInputFocus"
       @input="handleInput"
+      @focusin="handleFocusIn"
+      @focusout="handleFocusOut"
     >
       <UPopover
         :open="menuOpen"
@@ -502,7 +666,8 @@ function tagLabel(value: string) {
           <UInputTags
             :model-value="[...values]"
             v-bind="controlProps"
-            class="w-full"
+            :class="tagsClass"
+            :style="tagsStyle"
             delimiter=""
             :placeholder="full || values.length ? undefined : placeholder"
             :disabled="disabled"
@@ -541,6 +706,42 @@ function tagLabel(value: string) {
                 <FormOptionToken :option="tagOption(String(item))!" :render="renderValue" />
               </span>
               <span v-else class="block min-w-0 truncate">{{ item }}</span>
+              <span v-if="hiddenCount && index >= visibleCount" hidden data-tag-hidden />
+            </template>
+            <template #default="{ ui }">
+              <template v-if="collapse && !expanded">
+                <button
+                  v-if="hiddenCount"
+                  type="button"
+                  tabindex="-1"
+                  :class="
+                    ui.item({
+                      class: [
+                        MORE_TAG,
+                        'order-1 cursor-pointer',
+                        hidesInvalid
+                          ? 'bg-error/10 text-error ring-error/40'
+                          : 'hover:bg-accented/50',
+                      ],
+                    })
+                  "
+                  :aria-label="t('form.fields.tag.more', { count: hiddenCount })"
+                  :data-invalid="hidesInvalid || undefined"
+                  data-form-tag-more
+                  @mousedown.prevent
+                  @click.stop="openFromMore"
+                >
+                  +{{ hiddenCount }}
+                </button>
+                <span
+                  ref="moreProbe"
+                  aria-hidden="true"
+                  data-form-tag-more-probe
+                  :class="ui.item({ class: [MORE_TAG, 'pointer-events-none invisible absolute'] })"
+                >
+                  +{{ values.length }}
+                </span>
+              </template>
             </template>
             <template v-if="max !== undefined" #trailing>
               <span

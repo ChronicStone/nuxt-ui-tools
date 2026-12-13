@@ -1155,6 +1155,25 @@ value on hover; a value no option knows shows as itself, and a remote `resolveSe
 it names an option. `props.max` caps the number of tags and shows a `2/4` count in the control.
 The value is always `readonly string[]`.
 
+`props.overflow` sets what a long list does to the control. `'wrap'` (the default) grows the
+control one line at a time. `'collapse'` keeps it one line high at every width: the tags that fit
+show, a `+N` tag counts the rest, and the input keeps room to type. The count follows resizes and
+edits. `+N` turns red when it hides an invalid value, and the field message still names that value.
+Clicking `+N` or focusing the field opens every tag over the content below, at the field's width,
+without moving the page. In that open list, typing, pasting, suggestions, the crosses and Backspace
+work as usual. Escape, leaving the field, or a press outside folds it back. Use it where a form row must keep
+its height, such as recipient lists or a side panel.
+
+```ts
+{
+  type: 'tag',
+  key: 'digestRecipients',
+  label: 'Digest recipients',
+  item: { format: 'email' },
+  props: { overflow: 'collapse' },
+}
+```
+
 ## Switch Icon
 
 `props.icon` draws an icon before a switch's label and description, centered on both, for a switch

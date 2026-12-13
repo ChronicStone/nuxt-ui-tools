@@ -1,6 +1,14 @@
 import { defineComponent, h } from 'vue'
 
+import { isString } from '#ui-tools/shared/utils/predicate'
+
 import { asStrings, dataValue, inputElement, optional } from './props'
+import type { StubValue } from './props'
+
+/** Joins the classes a slot passes to `ui.item`, as the real theme function would. */
+function itemClass(options: { class?: StubValue }) {
+  return [options.class].flat(2).filter(isString).join(' ')
+}
 
 export default defineComponent({
   emits: ['update:modelValue', 'blur'],
@@ -19,7 +27,7 @@ export default defineComponent({
       const tags = asStrings(props.modelValue)
       return h('div', { ...attrs, 'data-ui': 'UInputTags' }, [
         ...tags.map((tag, index) =>
-          h('span', { 'data-ui-tag': tag }, [
+          h('span', { 'data-slot': 'item', 'data-ui-tag': tag }, [
             slots['item-text']?.({ index, item: tag }) ?? tag,
             h('button', {
               'data-ui-tag-remove': '',
@@ -32,6 +40,7 @@ export default defineComponent({
             }),
           ]),
         ),
+        slots.default?.({ ui: { item: itemClass } }),
         slots.trailing?.(),
         h('input', {
           disabled: Boolean(props.disabled),

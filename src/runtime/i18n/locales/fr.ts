@@ -327,6 +327,7 @@ export default defineUiToolsLocale<Messages>({
           add: 'Ajouter « {label} »',
           count: '{count} sur {max}',
           empty: 'Aucun résultat',
+          more: 'Afficher les {count} autres',
           remove: 'Retirer {label}',
           searching: 'Recherche…',
         },

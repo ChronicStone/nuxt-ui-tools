@@ -246,6 +246,14 @@ async function searchCompanies({ search }: { search: string }) {
   return { hasMore: false, options }
 }
 
+/** Labels the SIRETs a field already holds, as a directory lookup by number would. */
+async function resolveCompanies({ values }: { values: readonly (string | number | boolean)[] }) {
+  await sleep(200)
+  return (await searchCompanies({ search: '' })).options.filter((option) =>
+    values.includes(option.value),
+  )
+}
+
 const topicOptions = [
   'Accessibility',
   'Billing',
@@ -1651,7 +1659,12 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
         },
         key: 'associatedSirets',
         label: 'Associated establishments',
-        options: { load: searchCompanies, mode: 'remote', pagination: { size: 25, type: 'page' } },
+        options: {
+          load: searchCompanies,
+          mode: 'remote',
+          pagination: { size: 25, type: 'page' },
+          resolveSelected: resolveCompanies,
+        },
         placeholder: 'Company name, city or SIRET',
         hint: 'Search the directory, or type a 14-digit SIRET.',
         type: 'tag',
@@ -1663,6 +1676,42 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
         options: [...topicOptions],
         placeholder: 'Pick a topic',
         props: { allowCustom: false, max: 4 },
+        type: 'tag',
+      },
+      {
+        default: [
+          'direction@atelier-lumen.fr',
+          'compta@atelier-lumen.fr',
+          'anne.martin@example.fr',
+          'jean.dupont@example.fr',
+          'claire.roux@example.fr',
+          'marc.lefevre@example.fr',
+          'sophie.bernard@example.fr',
+          'paul.girard@example',
+          'lea.moreau@example.fr',
+        ],
+        item: { format: 'email' },
+        key: 'digestRecipients',
+        label: 'Digest recipients',
+        props: { overflow: 'collapse' },
+        type: 'tag',
+      },
+      {
+        default: ['81234567800015', '52398761400031', '44871236900018', '39012845600027'],
+        item: {
+          normalize: normalizeSiret,
+          validate: (value) => /^\d{14}$/u.test(value) || 'A SIRET has 14 digits',
+        },
+        key: 'otherSirets',
+        label: 'Other SIRETs',
+        options: {
+          load: searchCompanies,
+          mode: 'remote',
+          pagination: { size: 25, type: 'page' },
+          resolveSelected: resolveCompanies,
+        },
+        placeholder: 'Company name, city or SIRET',
+        props: { overflow: 'collapse' },
         type: 'tag',
       },
       {
@@ -1691,6 +1740,12 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
         description:
           'Remote search with debounce, labels kept for picked values, custom SIRETs allowed.',
         label: 'Suggestions',
+      },
+      {
+        before: 'digestRecipients',
+        description:
+          'overflow: collapse keeps one line at every width: +N counts the rest (red when it hides an invalid value), focus opens every tag over the page.',
+        label: 'Collapsed',
       },
       {
         before: 'keywords',

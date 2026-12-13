@@ -655,6 +655,8 @@ export interface UiToolsFormMessages {
       searching: string
       /** The menu row when no suggestion matches the typed text. */
       empty: string
+      /** Accessible name of the `+N` tag of a collapsed field, with `{count}` hidden tags. */
+      more: string
       /** Accessible name of the tag count against `max`: `{count}` and `{max}`. */
       count: string
       /** Accessible name of the cross that removes one tag, with `{label}`. */
