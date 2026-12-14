@@ -73,17 +73,23 @@ export function createSpreadsheetTemplateWorkbook(params: {
         ...fields.map((field) => [
           field.name,
           field.required ? params.yes : '',
-          (field.select?.rowOptions
-            ? // Options that depend on the row: an empty row gives every one the column accepts.
-              field.select.rowOptions.resolve({}).map(toSpreadsheetOption)
-            : (params.options.get(field.path)?.options ?? [])
-          )
-            .slice(0, 50)
-            .map((option) => option.label)
-            .join(', '),
+          guideAllowed(
+            field.select?.rowOptions
+              ? // Options that depend on the row: an empty row gives every one the column accepts.
+                field.select.rowOptions.resolve({}).map(toSpreadsheetOption)
+              : (params.options.get(field.path)?.options ?? []),
+          ),
           field.description,
         ]),
       ],
     },
   ])
+}
+
+const GUIDE_OPTION_LIMIT = 50
+
+/** The allowed values a guide row lists: the first 50, then « … » when the column accepts more. */
+function guideAllowed(options: readonly { label: string }[]) {
+  const labels = options.slice(0, GUIDE_OPTION_LIMIT).map((option) => option.label)
+  return options.length > GUIDE_OPTION_LIMIT ? `${labels.join(', ')}, …` : labels.join(', ')
 }

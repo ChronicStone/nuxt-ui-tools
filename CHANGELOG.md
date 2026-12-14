@@ -9,7 +9,7 @@
 
 ### 🩹 Fixes
 
-- **spreadsheet:** The template guide lists every value of options that depend on the row, instead of leaving them empty
+- **spreadsheet:** The template guide lists every value of options that depend on the row, instead of leaving them empty, and ends the list with « … » when a column accepts more than the 50 it shows
 
 ## v1.41.1
 
