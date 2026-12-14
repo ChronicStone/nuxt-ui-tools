@@ -1,3 +1,18 @@
+## v1.41.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.40.2...v1.41.0)
+
+### 🚀 Enhancements
+
+- **form:** A `tag` field shows its values as tags of their own in a row, followed by an « Ajouter » (« Add ») button, instead of tokens inside one input. The button opens the item's field in its place: Enter, comma, semicolon and leaving it add its text and keep it open for the next value, Escape closes it, and a typed or pasted list still makes one tag per part. A disabled field shows its tags with no button and no crosses
+- **form:** `item.field` sets the field the next value of a `tag` field is typed in: any value field of the schema, with its props, mask, icon, `options` and `validators`. Each tag is also checked against those validators, and reads as that field shows its value, so a mask groups a SIRET. Without it, the field is a text field with the tag field's `placeholder`, `options` and icon
+- **form:** A `text` field takes `options`, static or remote, and suggests them while the user types (Nuxt UI `UInputMenu` in `autocomplete` mode). Any typed text stays allowed; picking a suggestion writes its value. In a `tag` field, a picked suggestion is a tag at once, with its label
+- **form:** With `props.overflow: 'collapse'`, a `tag` field keeps one tag-high row with `+N` and « Add » at its end; « Add » or `+N` opens every tag over the page with the item's field open after them
+
+### ⚠️ Breaking Changes
+
+- **form:** The `tag` field no longer draws its own suggestion menu: suggestions come from its item's text field, where Enter picks the highlighted one and comma or semicolon adds the text as typed. The `form.fields.tag.searching` and `form.fields.tag.empty` locale strings are gone, and `form.fields.tag.add` is now the button label (« Ajouter », « Add »)
+
 ## v1.40.2
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.40.1...v1.40.2)
