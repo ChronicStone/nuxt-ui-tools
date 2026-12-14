@@ -1,3 +1,16 @@
+## v1.42.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.41.1...v1.42.0)
+
+### 🚀 Enhancements
+
+- **spreadsheet:** Rows that `rows.existing` skips can be restored as new records with `restorable: true`: « Réintégrer » imports them with `mode: 'create'` and `existing` still set, after the new importer option `confirmRestore({ rows })` (resolve `false` to keep them out). `rows.existing.message()` explains on the row why it is skipped, and the warning stays once it is restored. `restore()` now returns a promise
+- **spreadsheet:** The review table toolbar has a `#selection="{ indexes, clear }"` slot for app actions on the selected rows, forwarded by `UiSpreadsheetImportStep` as `#review-selection`
+
+### 🩹 Fixes
+
+- **spreadsheet:** The template guide lists every value of options that depend on the row, instead of leaving them empty
+
 ## v1.41.1
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.41.0...v1.41.1)
