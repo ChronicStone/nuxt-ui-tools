@@ -465,4 +465,29 @@ describe('spreadsheet engine', () => {
     const first = template.Sheets[template.SheetNames[0] ?? '']
     expect(first ? utils.sheet_to_json(first, { header: 1 })[0] : []).toEqual(['Code', 'Level'])
   })
+
+  it('lists every value of options that depend on the row in the template guide', async () => {
+    const cities = { FR: ['Paris', 'Lyon'], DE: ['Berlin'] } as Record<string, string[]>
+    const schema = defineSpreadsheetSchema({
+      key: 'guide',
+      columns: (c) =>
+        c.select('country', { options: ['FR', 'DE'] }).select('city', {
+          options: ({ row }) =>
+            row.country ? (cities[row.country] ?? []) : Object.values(cities).flat(),
+        }),
+    })
+    const mounted = mountSpreadsheet(() => useSpreadsheetImport(schema))
+    stop = mounted.stop
+    await settle()
+
+    const template = read(new Uint8Array(await mounted.value.template().arrayBuffer()), {
+      type: 'array',
+    })
+    const guide = template.Sheets[template.SheetNames[1] ?? '']
+    const rows = guide ? utils.sheet_to_json<string[]>(guide, { header: 1 }) : []
+    expect(rows.slice(1).map((row) => [row[0], row[2]])).toEqual([
+      ['Country', 'FR, DE'],
+      ['City', 'Paris, Lyon, Berlin'],
+    ])
+  })
 })

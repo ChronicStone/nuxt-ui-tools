@@ -1,6 +1,7 @@
 import { utils, write } from 'xlsx'
 
 import type { SpreadsheetField, SpreadsheetFieldOptions, SpreadsheetRowIssue } from '../types'
+import { toSpreadsheetOption } from './options'
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
@@ -48,7 +49,8 @@ export function createSpreadsheetIssuesWorkbook(params: {
 
 /**
  * The file to fill in: one column per field that reads its own column, named by its first declared
- * header, and a sheet describing each column and its allowed values.
+ * header, and a sheet describing each column and its allowed values (for options depending on the
+ * row, every value an empty row gets).
  */
 export function createSpreadsheetTemplateWorkbook(params: {
   fields: readonly SpreadsheetField[]
@@ -71,7 +73,11 @@ export function createSpreadsheetTemplateWorkbook(params: {
         ...fields.map((field) => [
           field.name,
           field.required ? params.yes : '',
-          (params.options.get(field.path)?.options ?? [])
+          (field.select?.rowOptions
+            ? // Options that depend on the row: an empty row gives every one the column accepts.
+              field.select.rowOptions.resolve({}).map(toSpreadsheetOption)
+            : (params.options.get(field.path)?.options ?? [])
+          )
             .slice(0, 50)
             .map((option) => option.label)
             .join(', '),
