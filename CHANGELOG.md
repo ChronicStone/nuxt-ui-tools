@@ -1,3 +1,13 @@
+## v1.41.1
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.41.0...v1.41.1)
+
+### 🩹 Fixes
+
+- **form:** Validation trees are no longer built on form mount or rebuilt twice during initialization: initial state is populated before validation wires up, Regle roots are created lazily on first validation inside a managed scope, primitive-array mirrors and sync-only secondary trees are skipped when a schema does not need them, and sync-only forms validate in a single pass. Field renderers also share one module-level map, focus requests dispatch directly on field registration, phone country options are cached once per module, scalar controls skip deep traversal, and fields without `watch`, `onDependencyChange`, or `onRendered` register no effect watchers
+- **dashboard:** Switching views in `UiDashboardPage` keeps visited views alive via `<KeepAlive>` instead of unmounting and remounting every chart and replaying entrance animations on each tab switch
+- **table:** Cached rows render on the first frame without an empty-body blink, overlay scrollbars cache `thead` and avoid redundant layout/class mutations, and source-defined `staleTime` and `refetchOnWindowFocus` options are no longer overwritten by table defaults
+
 ## v1.41.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.40.2...v1.41.0)
