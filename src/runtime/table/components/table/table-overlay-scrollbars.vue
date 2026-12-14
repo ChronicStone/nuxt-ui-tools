@@ -12,8 +12,13 @@ const verticalThumb = ref({ offset: 0, size: 0 })
 // The vertical bar runs beside the rows only: over the header it would cover its rounded end.
 const headSize = ref(0)
 
+let cachedHead: HTMLTableSectionElement | null = null
+
 function headHeight(el: HTMLElement) {
-  return el.querySelector('thead')?.offsetHeight ?? 0
+  if (!cachedHead || !cachedHead.isConnected || !el.contains(cachedHead)) {
+    cachedHead = el.querySelector('thead')
+  }
+  return cachedHead?.offsetHeight ?? 0
 }
 const horizontalThumb = ref({ offset: 0, size: 0 })
 const dragging = shallowRef<'vertical' | 'horizontal' | null>(null)
@@ -34,38 +39,76 @@ function thumb(params: { offset: number; overflow: number; track: number }) {
   return { offset: Math.round(TRACK_INSET + travel * progress), size }
 }
 
+let lastScrolled = false
+let lastCanRight = false
+let lastScrolledY = false
+
 function read() {
   frame = 0
   const el = props.target
   if (!el) {
     return
   }
-  const overflowY = el.scrollHeight - el.clientHeight
-  const overflowX = el.scrollWidth - el.clientWidth
-  hasVertical.value = overflowY > 1
-  hasHorizontal.value = overflowX > 1
-  if (hasVertical.value) {
-    headSize.value = headHeight(el)
-    verticalThumb.value = thumb({
-      offset: el.scrollTop,
+  const scrollHeight = el.scrollHeight
+  const clientHeight = el.clientHeight
+  const scrollWidth = el.scrollWidth
+  const clientWidth = el.clientWidth
+  const scrollTop = el.scrollTop
+  const scrollLeft = el.scrollLeft
+  const overflowY = scrollHeight - clientHeight
+  const overflowX = scrollWidth - clientWidth
+  const nextHasVertical = overflowY > 1
+  const nextHasHorizontal = overflowX > 1
+  const nextHeadSize = nextHasVertical ? headHeight(el) : headSize.value
+
+  hasVertical.value = nextHasVertical
+  hasHorizontal.value = nextHasHorizontal
+  if (nextHasVertical) {
+    headSize.value = nextHeadSize
+    const nextVertical = thumb({
+      offset: scrollTop,
       overflow: overflowY,
-      track: el.clientHeight - headSize.value,
+      track: clientHeight - nextHeadSize,
     })
+    if (
+      verticalThumb.value.offset !== nextVertical.offset ||
+      verticalThumb.value.size !== nextVertical.size
+    ) {
+      verticalThumb.value = nextVertical
+    }
   }
-  if (hasHorizontal.value) {
-    horizontalThumb.value = thumb({
-      offset: el.scrollLeft,
+  if (nextHasHorizontal) {
+    const nextHorizontal = thumb({
+      offset: scrollLeft,
       overflow: overflowX,
-      track: el.clientWidth,
+      track: clientWidth,
     })
+    if (
+      horizontalThumb.value.offset !== nextHorizontal.offset ||
+      horizontalThumb.value.size !== nextHorizontal.size
+    ) {
+      horizontalThumb.value = nextHorizontal
+    }
   }
   const host = el.parentElement
   if (!host) {
     return
   }
-  host.classList.toggle('nut-dl-table--scrolled', el.scrollLeft > 2)
-  host.classList.toggle('nut-dl-table--can-right', overflowX - el.scrollLeft > 2)
-  host.classList.toggle('nut-dl-table--scrolled-y', el.scrollTop > 2)
+  const scrolled = scrollLeft > 2
+  const canRight = overflowX - scrollLeft > 2
+  const scrolledY = scrollTop > 2
+  if (scrolled !== lastScrolled) {
+    lastScrolled = scrolled
+    host.classList.toggle('nut-dl-table--scrolled', scrolled)
+  }
+  if (canRight !== lastCanRight) {
+    lastCanRight = canRight
+    host.classList.toggle('nut-dl-table--can-right', canRight)
+  }
+  if (scrolledY !== lastScrolledY) {
+    lastScrolledY = scrolledY
+    host.classList.toggle('nut-dl-table--scrolled-y', scrolledY)
+  }
 }
 
 function schedule() {
@@ -126,18 +169,25 @@ function onLeave() {
 
 function attach(el: HTMLElement | null) {
   observer?.disconnect()
+  cachedHead = null
+  lastScrolled = false
+  lastCanRight = false
+  lastScrolledY = false
   if (!el) {
     return
   }
   el.addEventListener('scroll', onScroll, { passive: true })
   el.addEventListener('pointerenter', onEnter)
   el.addEventListener('pointerleave', onLeave)
-  observer = new ResizeObserver(schedule)
-  observer.observe(el)
-  for (const child of el.children) {
-    observer.observe(child)
+  if (typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(schedule)
+    observer.observe(el)
+    for (const child of el.children) {
+      observer.observe(child)
+    }
+  } else {
+    schedule()
   }
-  schedule()
 }
 
 function detach(el: HTMLElement | null) {

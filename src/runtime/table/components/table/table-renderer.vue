@@ -191,6 +191,9 @@ const sourceRows = computed<GenericObject[]>(() => {
   if (tree.enabled.value) return tree.visibleRows.value
   return groups.enabled.value ? groups.displayRows.value : rows.value
 })
+if (sourceRows.value.length > 0) {
+  rowsMounted.value = true
+}
 const renderRows = computed(() => (rowsMounted.value ? sourceRows.value : []))
 const virtualized = computed(
   () =>
@@ -475,7 +478,9 @@ onMounted(() => {
     resizeObserver = new ResizeObserver(measureBody)
     resizeObserver.observe(scrollRef.value)
   }
-  rowMountFrame = requestAnimationFrame(() => (rowsMounted.value = true))
+  if (!rowsMounted.value) {
+    rowMountFrame = requestAnimationFrame(() => (rowsMounted.value = true))
+  }
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(rowMountFrame)

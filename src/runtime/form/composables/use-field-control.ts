@@ -35,6 +35,25 @@ export interface UseFieldControlOptions {
   omit?: readonly string[]
 }
 
+const SCALAR_FIELD_TYPES = new Set([
+  'checkbox',
+  'color-picker',
+  'hidden',
+  'number',
+  'one-time-code',
+  'password',
+  'phone-number',
+  'radio',
+  'radio-card',
+  'rating',
+  'slider',
+  'switch',
+  'text',
+  'textarea',
+  'time',
+  'year',
+])
+
 export function useResolvedFieldProps<TField extends FormField>(
   field: () => TField,
   path: () => readonly string[],
@@ -161,7 +180,7 @@ export function useFieldControl<TField extends FormField>(
       }
       await api.value.validation.validate()
     },
-    { deep: true },
+    { deep: !SCALAR_FIELD_TYPES.has(field().type) },
   )
 
   let blurBoundaryListening = false
@@ -266,10 +285,13 @@ export function useFieldControl<TField extends FormField>(
       return false
     }
     const owner = interactionOwner.value
-    for (const element of document.querySelectorAll<HTMLElement>('[data-form-field]')) {
-      if (element.dataset.formField === owner && element.contains(target)) {
+    const start = target instanceof Element ? target : target.parentElement
+    let current = start?.closest<HTMLElement>('[data-form-field]') ?? null
+    while (current) {
+      if (current.dataset.formField === owner) {
         return true
       }
+      current = current.parentElement?.closest<HTMLElement>('[data-form-field]') ?? null
     }
     return false
   }

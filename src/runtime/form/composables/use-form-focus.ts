@@ -16,6 +16,9 @@ export function useFormFocus(params: { getErrors: () => readonly FormValidationE
   function registerField(path: string | readonly string[], element: HTMLElement) {
     const key = normalizeFormFocusPath(path)
     fieldElements.set(key, element)
+    if (request.value?.path === key) {
+      void focusFormFieldElement(element)
+    }
 
     return () => {
       if (fieldElements.get(key) === element) {

@@ -240,10 +240,12 @@ function actionUi(action: ButtonProps) {
     </div>
 
     <div :class="classes.body">
-      <DashboardViewScope v-if="current" :key="current" :dashboard :view="current">
-        <slot v-if="$slots[current]" :name="current" />
-        <slot v-else :view="current" />
-      </DashboardViewScope>
+      <KeepAlive v-if="current">
+        <DashboardViewScope :key="current" v-slot="{ view }" :dashboard :view="current">
+          <slot v-if="$slots[view]" :name="view" />
+          <slot v-else :view />
+        </DashboardViewScope>
+      </KeepAlive>
       <slot v-else :view="current" />
     </div>
   </div>

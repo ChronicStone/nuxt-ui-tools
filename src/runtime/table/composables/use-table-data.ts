@@ -857,8 +857,8 @@ function withEnabled<TData = unknown>(
   },
 ): TableQueryDefinition<TData> & { enabled: boolean; placeholderData?: typeof keepPreviousData } {
   return {
-    ...query,
     ...defaults,
+    ...query,
     enabled: enabled && query.enabled !== false,
   }
 }
@@ -971,8 +971,8 @@ function withInfiniteEnabled<TData = unknown>(
   defaults?: { staleTime?: number; refetchOnWindowFocus?: boolean },
 ): TableInfiniteQueryDefinition<TData> & { enabled: boolean } {
   return {
-    ...query,
     ...defaults,
+    ...query,
     enabled: enabled && query.enabled !== false,
   }
 }

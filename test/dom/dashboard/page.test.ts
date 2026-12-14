@@ -266,4 +266,47 @@ describe('dashboard page', () => {
       ['Access', false],
     ])
   })
+
+  it('keeps visited view instances alive across tab switches instead of remounting them', async () => {
+    const { schema } = createSchema()
+    let salesMounts = 0
+    let marginMounts = 0
+    const SalesTab = defineComponent({
+      setup() {
+        salesMounts += 1
+        return () => h('p', { 'data-view': 'sales' }, 'sales')
+      },
+    })
+    const MarginTab = defineComponent({
+      setup() {
+        marginMounts += 1
+        return () => h('p', { 'data-view': 'margin' }, 'margin')
+      },
+    })
+    const { dashboard, flush, wrapper } = await mountDashboard({
+      query: { view: 'sales' },
+      render: (api) =>
+        h(
+          DashboardPage,
+          { dashboard: api },
+          { margin: () => h(MarginTab), sales: () => h(SalesTab) },
+        ),
+      schema,
+    })
+
+    expect(salesMounts).toBe(1)
+    expect(marginMounts).toBe(0)
+
+    dashboard.view.current = 'margin'
+    await flush()
+    expect(marginMounts).toBe(1)
+    expect(wrapper.find('[data-view="margin"]').exists()).toBe(true)
+    expect(wrapper.find('[data-view="sales"]').exists()).toBe(false)
+
+    dashboard.view.current = 'sales'
+    await flush()
+    expect(salesMounts).toBe(1)
+    expect(wrapper.find('[data-view="sales"]').exists()).toBe(true)
+    expect(wrapper.find('[data-view="margin"]').exists()).toBe(false)
+  })
 })

@@ -101,6 +101,8 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
     }
   }
 
+  let validation: ReturnType<typeof useFormValidation> | undefined
+
   function createApiFactory(read: {
     getValue: (target: readonly string[]) => FormValue
     getInitialValue: (target: readonly string[]) => FormValue
@@ -109,7 +111,7 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
   }) {
     return (path: readonly string[], field?: FormField) =>
       createFieldApi({
-        clearExternalError: () => validation.clearError(path),
+        clearExternalError: () => validation?.clearError(path),
         ctx: context,
         field,
         focusField: () => focus.focusField(path),
@@ -118,14 +120,16 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
         getValue: read.getValue,
         optionRegistry,
         path,
-        pendingField: () => validation.isPending(path),
+        pendingField: () => validation?.isPending(path) ?? false,
         resetValue: state.resetValue,
-        setExternalError: (message, options) => validation.setError(path, message, options),
+        setExternalError: (message, options) => validation?.setError(path, message, options),
         setValue: read.setValue,
         state: read.state(),
         uploadRegistry,
         validateField: () =>
-          field ? validation.validateFields([field], path.slice(0, -1)) : Promise.resolve(true),
+          field && validation
+            ? validation.validateFields([field], path.slice(0, -1))
+            : Promise.resolve(true),
       })
   }
 
@@ -151,7 +155,10 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
     schema: params.schema,
   })
 
-  const validation = useFormValidation({
+  let hasInitializedInput = !isUndefined(params.input?.value)
+  state.initialize(params.input?.value)
+
+  const formValidation = useFormValidation({
     apiFactory,
     context,
     getDateMaxMessage: (max, type) =>
@@ -172,13 +179,14 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
     schema: () => params.schema.value,
     state: state.state,
   })
+  validation = formValidation
 
   const focus = useFormFocus({
-    getErrors: () => validation.validationErrors.value,
+    getErrors: () => formValidation.validationErrors.value,
   })
 
   async function validate(options?: FormValidationOptions) {
-    const valid = await validation.validate()
+    const valid = await formValidation.validate()
     if (!valid && options?.focus) {
       await focus.focusFirstInvalid()
     }
@@ -186,7 +194,7 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
   }
 
   async function validateCurrentStep(options?: FormValidationOptions) {
-    const valid = await validation.validateFields(
+    const valid = await formValidation.validateFields(
       currentFields.value,
       currentStepRoot.value ? [currentStepRoot.value] : [],
     )
@@ -213,16 +221,13 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
   async function submitHandler(externalSubmitHandler?: FormSubmitHandler<FormObject>) {
     await uploadRegistry.settle()
     for (const path of uploadRegistry.pendingPaths())
-      validation.setError(path, t('form.fields.upload.pending'), { blocking: true })
+      formValidation.setError(path, t('form.fields.upload.pending'), { blocking: true })
     const result = await submission.submitHandler(externalSubmitHandler)
     if (result.success) {
       state.rebaseline()
     }
     return result
   }
-
-  let hasInitializedInput = !isUndefined(params.input?.value)
-  state.initialize(params.input?.value)
 
   let pendingInput: FormObject | undefined
   if (params.input) {
@@ -258,7 +263,7 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
 
   watch(params.schema, (schema) => {
     currentStepIndex.value = 0
-    validation.clearError()
+    formValidation.clearError()
     setContext(getSchemaContext(schema))
     state.initialize(params.input?.value)
   })
@@ -394,8 +399,8 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
     actionPending,
     canGoNext,
     canGoPrevious,
-    clearError: (path) => validation.clearError(path ? pathSegments(path) : undefined),
-    clearErrors: () => validation.clearError(),
+    clearError: (path) => formValidation.clearError(path ? pathSegments(path) : undefined),
+    clearErrors: () => formValidation.clearError(),
     clearFormBand: submission.clearFormBand,
     formBand: submission.formBand,
     noteFieldInput: submission.noteFieldInput,
@@ -408,7 +413,7 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
     currentStepIndex,
     currentStepRoot,
     dirtyPaths: state.dirtyPaths,
-    errors: validation.errors,
+    errors: formValidation.errors,
     focusField: focus.focusField,
     focusFirstInvalid: focus.focusFirstInvalid,
     focusRequest: focus.request,
@@ -421,7 +426,7 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
         parentPath: path.slice(0, -1),
         state: state.state,
       }),
-    getFieldError: validation.getFieldError,
+    getFieldError: formValidation.getFieldError,
     getInitialValue: state.getInitialValue,
     getValue: state.getValue,
     goToStep: async (index) => {
@@ -453,11 +458,11 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
       return true
     },
     isDirty: state.isDirty,
-    isFieldTouched: validation.isTouched,
+    isFieldTouched: formValidation.isTouched,
     isFirstStep,
     isLastStep,
     isStepped,
-    markFieldTouched: validation.markTouched,
+    markFieldTouched: formValidation.markTouched,
     nextStep: async () => {
       if (actionPending.value) {
         return false
@@ -521,7 +526,7 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
       }
       navigationActionPending.value = 'reset'
       try {
-        validation.clearError()
+        formValidation.clearError()
         state.reset()
         await settleEffectRounds()
         state.rebaseline()
@@ -530,8 +535,9 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
       }
     },
     schema: params.schema,
-    setError: (path, message, options) => validation.setError(pathSegments(path), message, options),
-    setInputError: (path, message) => validation.setInputError(pathSegments(path), message),
+    setError: (path, message, options) =>
+      formValidation.setError(pathSegments(path), message, options),
+    setInputError: (path, message) => formValidation.setInputError(pathSegments(path), message),
     setValue: state.setValue,
     settleEffects: settleEffectRounds,
     shouldRender: (field, path) =>
@@ -574,7 +580,7 @@ export function useFormRuntime(params: UseFormRuntimeParams): FormRuntime {
   }
 
   function commitStepChange(index: number) {
-    validation.clearValidationState()
+    formValidation.clearValidationState()
     currentStepIndex.value = index
   }
 

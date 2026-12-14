@@ -11,51 +11,67 @@ import { useFormRuntimeContext } from './use-form-runtime'
 const UNSET: FormValue = Symbol('unset')
 
 export function useFieldEffects(field: () => FormField, path: () => readonly string[]) {
+  const initial = field()
+  const hasWatch = isFunction(Object.getOwnPropertyDescriptor(initial, 'watch')?.value)
+  const hasDependencyChange = isFunction(
+    Object.getOwnPropertyDescriptor(initial, 'onDependencyChange')?.value,
+  )
+  const hasRendered = isFunction(Object.getOwnPropertyDescriptor(initial, 'onRendered')?.value)
+  if (!hasWatch && !hasDependencyChange && !hasRendered) {
+    return
+  }
+
   const form = useFormRuntimeContext()
   const api = computed(() => form.getFieldApi(path(), field()))
   const params = computed(() => form.getFieldCallbackParams(path(), field()))
 
-  let lastValue: FormValue = UNSET
-  let lastDeps: FormValue = UNSET
-  watchWithFilter(
-    () => form.getValue(path()),
-    (value) => {
-      if (lastValue !== UNSET && isEqualFormValue(value, lastValue)) {
-        return
-      }
-      lastValue = cloneFormValue(value)
-      const effect = Object.getOwnPropertyDescriptor(field(), 'watch')?.value
-      if (isFunction(effect)) {
-        form.trackEffect(effect({ api: api.value, value }))
-      }
-    },
-    {
-      ...resolveWatchOptions(field()),
-      eventFilter: resolveEffectFilter(field()),
-    },
-  )
+  if (hasWatch) {
+    let lastValue: FormValue = UNSET
+    watchWithFilter(
+      () => form.getValue(path()),
+      (value) => {
+        if (lastValue !== UNSET && isEqualFormValue(value, lastValue)) {
+          return
+        }
+        lastValue = cloneFormValue(value)
+        const effect = Object.getOwnPropertyDescriptor(field(), 'watch')?.value
+        if (isFunction(effect)) {
+          form.trackEffect(effect({ api: api.value, value }))
+        }
+      },
+      {
+        ...resolveWatchOptions(initial),
+        eventFilter: resolveEffectFilter(initial),
+      },
+    )
+  }
 
-  watchWithFilter(
-    () => readFormDependencyValues(params.value.deps),
-    (deps) => {
-      if (lastDeps !== UNSET && isEqualFormValue(deps, lastDeps)) {
-        return
-      }
-      lastDeps = cloneFormValue(deps)
-      const effect = Object.getOwnPropertyDescriptor(field(), 'onDependencyChange')?.value
+  if (hasDependencyChange) {
+    let lastDeps: FormValue = UNSET
+    watchWithFilter(
+      () => readFormDependencyValues(params.value.deps),
+      (deps) => {
+        if (lastDeps !== UNSET && isEqualFormValue(deps, lastDeps)) {
+          return
+        }
+        lastDeps = cloneFormValue(deps)
+        const effect = Object.getOwnPropertyDescriptor(field(), 'onDependencyChange')?.value
+        if (isFunction(effect)) {
+          form.trackEffect(effect(params.value))
+        }
+      },
+      { deep: true, eventFilter: resolveEffectFilter(initial) },
+    )
+  }
+
+  if (hasRendered) {
+    onMounted(() => {
+      const effect = Object.getOwnPropertyDescriptor(field(), 'onRendered')?.value
       if (isFunction(effect)) {
         form.trackEffect(effect(params.value))
       }
-    },
-    { deep: true, eventFilter: resolveEffectFilter(field()) },
-  )
-
-  onMounted(() => {
-    const effect = Object.getOwnPropertyDescriptor(field(), 'onRendered')?.value
-    if (isFunction(effect)) {
-      form.trackEffect(effect(params.value))
-    }
-  })
+    })
+  }
 }
 
 function resolveWatchOptions(field: FormField) {
