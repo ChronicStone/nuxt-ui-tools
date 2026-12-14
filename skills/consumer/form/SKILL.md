@@ -1110,10 +1110,15 @@ interface Scale extends FormOption<'cefr' | 'young'> {
 
 ## Tag Fields: Lists Of Typed Values
 
-`tag` holds a list of strings entered as tags: e-mails, SIRET numbers, keywords. Enter, comma,
-semicolon, Tab and leaving the field turn the typed text into a tag; pasting a list makes one tag
-per comma, semicolon or line (a pasted single value stays typed). Backspace in an empty input
-removes the last tag, the cross removes one.
+`tag` holds a list of strings shown as tags: e-mails, SIRET numbers, keywords. It is drawn like
+Naive UI's dynamic tags: one row that wraps, with no box of its own, of closable tags followed by a
+dashed « + » button. The tags, « + » and the field typed in share one height, one step under the
+form's controls (28px for `md`). « + » turns into the item's field, as wide as its text: Enter or
+leaving it adds its text and brings « + » back, focused; with nothing typed it just closes. Comma
+and semicolon add the text and keep the field open for the next value. A typed or pasted list makes
+one tag per comma, semicolon or line, also from a phone keyboard; a pasted single value stays
+typed. Escape closes the field without adding. Backspace in the empty field removes the last tag,
+the cross on a tag removes it. A disabled field shows its tags with no « + » and no crosses.
 
 `item` says what one value is. Each text is cleaned by the format, then by `normalize` (return
 `null` to drop it); two texts that normalize to the same value make one tag. `validate` returns
@@ -1125,13 +1130,21 @@ submit. `format: 'email'` trims, lowercases and checks e-mail addresses with a l
 { type: 'tag', key: 'emails', label: 'Recipients', item: { format: 'email' } }
 ```
 
-`options` takes the same config as `select` and `auto-complete` (a list, a function, query
-options, or `mode: 'remote'` with a debounced search) and turns the field into a search: a menu
-lists matching options under the input while the user types, never one the field already holds.
-Arrow keys move, Enter or a click picks. The first option is highlighted, except when the typed
-text is already a valid value: then an « Add “…” » row comes first and Enter adds the text as typed.
-A picked tag shows the option label (and its icon, avatar or chip, or `renderValue`), with the
-value on hover; a value no option knows shows as itself, and a remote `resolveSelected` labels it.
+`item.field` is the field the next value is typed in: any value field of the form schema, with its
+own props, placeholder, mask, icon, `options` and `validators`. It is drawn one tag high and as wide
+as its text (64px at least), holds its text next to the tag field's value (never in the output),
+and each tag is also checked against its `validators` (a rule without a message shows « Valeur
+invalide »). An invalid tag never turns the field being typed in red. A tag reads as the item field
+shows its value, so a mask groups a SIRET. Without `item.field`, the field is a text field with
+the tag field's `options`, `dependencies` and `props.icon`.
+
+A text field with `options` suggests values while the user types (Nuxt UI `UInputMenu` in
+`autocomplete` mode): the same config as `select` and `auto-complete`, static or `mode: 'remote'`
+with a debounced search. Any typed text stays allowed; picking a suggestion writes its value. In a
+tag field, a picked suggestion is a tag at once, with the option label (and its icon, avatar or
+chip, or `renderValue`), and « + » comes back. Enter picks the highlighted suggestion; comma or
+semicolon adds the text as typed. The menu opens from the field's start edge and is wider than it,
+so a suggestion shows whole with its description.
 
 ```ts
 {
@@ -1139,45 +1152,31 @@ value on hover; a value no option knows shows as itself, and a remote `resolveSe
   key: 'associatedSirets',
   label: 'Associated establishments',
   item: {
+    field: {
+      type: 'text',
+      props: { mask: '### ### ### #####', maskOutput: 'raw' },
+      options: {
+        mode: 'remote',
+        load: ({ search, page }) => searchEstablishments({ search, page }), // { options, hasMore }
+        pagination: { type: 'page', size: 25 },
+        search: { debounce: 250 },
+      },
+    },
     normalize: (raw) => raw.replace(/[\s.]+/g, '') || null,
     validate: (value) => /^\d{14}$/.test(value) || 'A SIRET has 14 digits',
   },
-  options: {
-    mode: 'remote',
-    load: ({ search, page }) => searchEstablishments({ search, page }), // { options, hasMore }
-    pagination: { type: 'page', size: 25 },
-    search: { debounce: 250, minLength: 2 },
-  },
 }
 ```
 
-`props.allowCustom: false` keeps only values picked from `options`: typed text adds a tag only when
-it names an option. `props.max` caps the number of tags and shows a `2/4` count in the control.
-The value is always `readonly string[]`.
+`options` on the tag field itself still works: it becomes the default text field's suggestions,
+and its `resolveSelected` labels the values the field holds. `props.allowCustom: false` keeps only
+values it lists: typed text adds a tag only when it names an option. `props.max` caps the number of
+tags and hides « + » once full. The value is always `readonly string[]`.
 
-`props.overflow` sets what a long list does to the control. `'wrap'` (the default) grows the
-control one line at a time. `'collapse'` keeps it one line high at every width: the tags that fit
-show, a `+N` tag counts the rest, and the input keeps room to type. The count follows resizes and
-edits. `+N` turns red when it hides an invalid value, and the field message still names that value.
-Clicking `+N` or focusing the field opens every tag in a list that floats over the field and
-the content below, so the page never moves and a modal or a scrolling container never clips it.
-The list is the control a `wrap` field draws: tags inline on as many rows as they need, the
-field's background, focus ring and error ring, only invalid tags in red, the icon on the first
-row, and the field message under it. It is the field's width, at least 480px on screens from
-`sm` up, and as tall as its tags, scrolling only when it would leave the viewport. In that list,
-typing, pasting, suggestions (which open under it), the crosses and Backspace work as usual.
-Escape, Tab, leaving the field, or a press outside folds it back. Use it where a form row must keep
-its height, such as recipient lists or a side panel.
+A long list wraps onto more lines, at every width; there is no folding.
 
-```ts
-{
-  type: 'tag',
-  key: 'digestRecipients',
-  label: 'Digest recipients',
-  item: { format: 'email' },
-  props: { overflow: 'collapse' },
-}
-```
+Style the row and its tags through the field's `ui`: `root` (the row), `item` (a tag, `data-invalid`
+when invalid), `itemText`, `itemDelete` and `add` (the « + » button).
 
 ## Switch Icon
 

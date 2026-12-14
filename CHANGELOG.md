@@ -1,3 +1,17 @@
+## v1.41.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.40.2...v1.41.0)
+
+### 🚀 Enhancements
+
+- **form:** A `tag` field is drawn like Naive UI's dynamic tags: one row that wraps, with no box, of closable tags followed by a dashed « + » button, instead of tokens inside one input. The tags, « + » and the field typed in share one height (28px for `md` controls). « + » turns into the item's field, as wide as its text: Enter or leaving it adds the text and brings « + » back, comma and semicolon add it and keep the field open, a typed or pasted list still makes one tag per part, and Escape closes it. `props.max` hides « + » once reached. A disabled field shows its tags with no « + » and no crosses
+- **form:** `item.field` sets the field the next value of a `tag` field is typed in: any value field of the schema, with its props, mask, icon, `options` and `validators`. Each tag is also checked against those validators, and reads as that field shows its value, so a mask groups a SIRET. Without it, the field is a text field with the tag field's `options`, `dependencies` and icon. An invalid tag turns red with one message under the row, never the field being typed in
+- **form:** A `text` field takes `options`, static or remote, and suggests them while the user types (Nuxt UI `UInputMenu` in `autocomplete` mode), with each option's description. Any typed text stays allowed; picking a suggestion writes its value. In a `tag` field, a picked suggestion is a tag at once, with its label, and the menu opens from the field's start edge, wide enough for whole suggestions
+
+### ⚠️ Breaking Changes
+
+- **form:** The `tag` field no longer draws its own suggestion menu: suggestions come from its item's text field, where Enter picks the highlighted one and comma or semicolon adds the text as typed. `props.overflow` and its `collapse` mode are gone: a long list wraps. The `form.fields.tag.searching`, `form.fields.tag.empty`, `form.fields.tag.more` and `form.fields.tag.count` locale strings are gone, the `2/4` count after the tags is gone, and `form.fields.tag.add` is now the accessible name of « + ». The field's `placeholder` is no longer drawn in the field typed in; it shows only on an empty disabled field
+
 ## v1.40.2
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.40.1...v1.40.2)

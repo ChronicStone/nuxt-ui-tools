@@ -533,6 +533,7 @@ export function createMenuStub(name: string) {
       items: optional,
       labelKey: optional,
       loading: optional,
+      mode: optional,
       modelValue: optional,
       multiple: optional,
       open: optional,
@@ -586,6 +587,8 @@ export function createMenuStub(name: string) {
       }
       function select(option: StubValue) {
         const value = optionValue(option)
+        const onSelect = asRecord(option)?.onSelect
+        if (typeof onSelect === 'function') onSelect()
         if (props.multiple) {
           const current = selectedValues()
           emit(
@@ -707,8 +710,39 @@ export function createMenuStub(name: string) {
           slots['content-bottom']?.(),
         ])
       }
+      // Autocomplete mode: free text in an input, the suggestions listed under it while open.
+      function renderAutocomplete(items: StubValue[]) {
+        const open = isOpen()
+        return h(
+          'div',
+          {
+            ...attrs,
+            class: [attrs.class, uiClass(props.ui, 'root'), uiClass(props.ui, 'base')],
+            'data-loading': props.loading ? 'true' : undefined,
+            'data-open': String(open),
+            'data-ui': name,
+            ...dataAttributes(props, controlKeys),
+            ...uiAttributes(props.ui),
+          },
+          [
+            h('input', {
+              'aria-expanded': String(open),
+              disabled: Boolean(props.disabled),
+              onBlur: (event: Event) => emit('blur', event),
+              onFocus: () => setOpen(true),
+              onInput: (event: Event) =>
+                emit('update:modelValue', inputElement(event)?.value ?? ''),
+              placeholder: scalarText(props.placeholder),
+              type: 'text',
+              value: scalarText(props.modelValue),
+            }),
+            open ? renderContent(items, [], '') : null,
+          ],
+        )
+      }
       return () => {
         const items = flatItems()
+        if (props.mode === 'autocomplete') return renderAutocomplete(items)
         const selected = selectedValues()
         const search = scalarText(props.searchTerm)
         const open = isOpen()

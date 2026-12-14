@@ -40,6 +40,58 @@ export function resolveTagItemRules(
   }
 }
 
+/**
+ * Checks one value against the item field's validators, the native Regle rules of a form field:
+ * an inline rule returns a boolean or `{ $valid }`, a rule from `@regle/rules` runs with `exec` and
+ * names its `message`. Async rules are left to the form's own validation. Returns the first message,
+ * or `null` when every rule passes.
+ */
+export function checkTagValidators(
+  validators: Readonly<Record<string, unknown>>,
+  value: string,
+  fallback: string,
+): string | null {
+  for (const rule of Object.values(validators)) {
+    const result = runTagRule(rule, value)
+    if (result === undefined || isValidResult(result)) continue
+    return ruleMessage(rule, value) ?? fallback
+  }
+  return null
+}
+
+function runTagRule(rule: unknown, value: string): unknown {
+  if (
+    rule !== null &&
+    typeof rule === 'object' &&
+    'exec' in rule &&
+    typeof rule.exec === 'function'
+  ) {
+    return settled(rule.exec(value))
+  }
+  if (typeof rule === 'function') return settled(rule(value))
+  return undefined
+}
+
+/** A pending result is no verdict yet: the form's validation awaits it. */
+function settled(result: unknown) {
+  return result instanceof Promise ? undefined : result
+}
+
+function isValidResult(result: unknown) {
+  if (typeof result === 'boolean') return result
+  if (result !== null && typeof result === 'object' && '$valid' in result)
+    return result.$valid === true
+  return true
+}
+
+function ruleMessage(rule: unknown, value: string) {
+  if (rule === null || typeof rule !== 'object' || !('message' in rule)) return undefined
+  const { message } = rule
+  const text = typeof message === 'function' ? message({ $params: [], $value: value }) : message
+  const first = Array.isArray(text) ? text[0] : text
+  return typeof first === 'string' && first ? first : undefined
+}
+
 /** Splits typed or pasted text into the texts of its tags, dropping blank parts. */
 export function splitTagText(text: string): string[] {
   return text
@@ -140,44 +192,4 @@ export function foldTagSearch(text: string) {
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
     .trim()
-}
-
-export interface TagRowMeasure {
-  /** Width the tags and the input share on the line. */
-  available: number
-  /** Width of each tag, in order. */
-  tags: readonly number[]
-  /** Space between two items of the line. */
-  gap: number
-  /** Width of the `+N` tag. */
-  more: number
-  /** Width the input keeps so it stays usable. */
-  input: number
-  /** Narrowest a lone first tag may be truncated to before it is hidden too. */
-  minTag: number
-}
-
-export interface TagRowFit {
-  /** How many tags show on the line; the others are counted in `+N`. */
-  count: number
-  /** Width the first tag is truncated to, when only it shows and it is too long. */
-  firstMax?: number
-}
-
-/** How many tags fit on one line next to the `+N` tag and the input. */
-export function fitTagRow(measure: TagRowMeasure): TagRowFit {
-  const { available, gap, input, more, tags } = measure
-  const all = tags.reduce((sum, width) => sum + width + gap, 0) + input
-  if (all <= available) return { count: tags.length }
-  const rest = gap + more + gap + input
-  let used = 0
-  let count = 0
-  for (const width of tags) {
-    if (used + width + rest > available) break
-    used += width + gap
-    count += 1
-  }
-  if (count > 0 || !tags.length) return { count }
-  const firstMax = Math.floor(available - rest)
-  return firstMax >= measure.minTag ? { count: 1, firstMax } : { count: 0 }
 }

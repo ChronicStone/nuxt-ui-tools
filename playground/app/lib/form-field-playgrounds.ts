@@ -286,6 +286,13 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
       // Without a placeholder the control stays empty: the engine adds no generic prompt.
       { key: 'reference', label: 'Reference (no placeholder)', type: 'text' },
       {
+        key: 'city',
+        label: 'City (suggestions, free text kept)',
+        options: ['Lyon', 'Marseille', 'Paris', 'Saint-Étienne', 'Toulouse'],
+        placeholder: 'Any city',
+        type: 'text',
+      },
+      {
         default: 'Read only',
         disabled: () => true,
         disabledReason: 'Managed by your administrator',
@@ -1654,18 +1661,22 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
       },
       {
         item: {
+          // The next value is typed in this field: a masked text field with a directory search.
+          field: {
+            options: {
+              load: searchCompanies,
+              mode: 'remote',
+              pagination: { size: 25, type: 'page' },
+            },
+            placeholder: 'Company name, city or SIRET',
+            props: { icon: 'i-lucide-search' },
+            type: 'text',
+          },
           normalize: normalizeSiret,
           validate: (value) => /^\d{14}$/u.test(value) || 'A SIRET has 14 digits',
         },
         key: 'associatedSirets',
         label: 'Associated establishments',
-        options: {
-          load: searchCompanies,
-          mode: 'remote',
-          pagination: { size: 25, type: 'page' },
-          resolveSelected: resolveCompanies,
-        },
-        placeholder: 'Company name, city or SIRET',
         hint: 'Search the directory, or type a 14-digit SIRET.',
         type: 'tag',
       },
@@ -1693,7 +1704,6 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
         item: { format: 'email' },
         key: 'digestRecipients',
         label: 'Digest recipients',
-        props: { overflow: 'collapse' },
         type: 'tag',
       },
       {
@@ -1711,7 +1721,6 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
           resolveSelected: resolveCompanies,
         },
         placeholder: 'Company name, city or SIRET',
-        props: { overflow: 'collapse' },
         type: 'tag',
       },
       {
@@ -1738,14 +1747,13 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
       {
         before: 'associatedSirets',
         description:
-          'Remote search with debounce, labels kept for picked values, custom SIRETs allowed.',
+          'item.field types the next value: a text field with a directory search, its picks added at once with their label, custom SIRETs allowed.',
         label: 'Suggestions',
       },
       {
         before: 'digestRecipients',
-        description:
-          'overflow: collapse keeps one line at every width: +N counts the rest (red when it hides an invalid value), focus opens every tag over the page.',
-        label: 'Collapsed',
+        description: 'Long lists: the row wraps onto more lines, one invalid value red.',
+        label: 'Long lists',
       },
       {
         before: 'keywords',

@@ -38,6 +38,11 @@ export interface UseRemoteFieldOptionsParams {
   callbackParams: ComputedRef<FormFieldCallbackParams>
   optionKeys: ComputedRef<FormOptionKeys>
   multiple: () => boolean
+  /**
+   * Whether the field's value names options to resolve and list first. A text field's value is the
+   * text being typed, never a chosen option, so it lists only what the search found.
+   */
+  selects?: () => boolean
 }
 
 export function useRemoteFieldOptions(params: UseRemoteFieldOptionsParams) {
@@ -75,6 +80,7 @@ export function useRemoteFieldOptions(params: UseRemoteFieldOptionsParams) {
   )
 
   const selectedValues = computed<readonly FormOptionValue[]>(() => {
+    if (params.selects?.() === false) return []
     const value = params.api.value.value.get()
     if (Array.isArray(value)) {
       return value.filter(isOptionValue)
