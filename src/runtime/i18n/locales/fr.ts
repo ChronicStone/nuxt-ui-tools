@@ -324,12 +324,10 @@ export default defineUiToolsLocale<Messages>({
           number: 'Numéro de téléphone',
         },
         tag: {
-          add: 'Ajouter « {label} »',
+          add: 'Ajouter',
           count: '{count} sur {max}',
-          empty: 'Aucun résultat',
           more: 'Afficher les {count} autres',
           remove: 'Retirer {label}',
-          searching: 'Recherche…',
         },
         rating: {
           value: '{value} sur {max}',
@@ -389,6 +387,7 @@ export default defineUiToolsLocale<Messages>({
         phoneIncomplete: 'Numéro de téléphone incomplet',
         phoneInvalid: 'Numéro de téléphone invalide',
         tagEmail: 'Adresse e-mail invalide',
+        tagRule: 'Valeur invalide',
         tagInvalid: '« {value} » : {message}',
         tagInvalidMany: '{count} valeurs invalides. « {value} » : {message}',
         required: 'Ce champ est requis',

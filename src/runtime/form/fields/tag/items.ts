@@ -40,6 +40,58 @@ export function resolveTagItemRules(
   }
 }
 
+/**
+ * Checks one value against the item field's validators, the native Regle rules of a form field:
+ * an inline rule returns a boolean or `{ $valid }`, a rule from `@regle/rules` runs with `exec` and
+ * names its `message`. Async rules are left to the form's own validation. Returns the first message,
+ * or `null` when every rule passes.
+ */
+export function checkTagValidators(
+  validators: Readonly<Record<string, unknown>>,
+  value: string,
+  fallback: string,
+): string | null {
+  for (const rule of Object.values(validators)) {
+    const result = runTagRule(rule, value)
+    if (result === undefined || isValidResult(result)) continue
+    return ruleMessage(rule, value) ?? fallback
+  }
+  return null
+}
+
+function runTagRule(rule: unknown, value: string): unknown {
+  if (
+    rule !== null &&
+    typeof rule === 'object' &&
+    'exec' in rule &&
+    typeof rule.exec === 'function'
+  ) {
+    return settled(rule.exec(value))
+  }
+  if (typeof rule === 'function') return settled(rule(value))
+  return undefined
+}
+
+/** A pending result is no verdict yet: the form's validation awaits it. */
+function settled(result: unknown) {
+  return result instanceof Promise ? undefined : result
+}
+
+function isValidResult(result: unknown) {
+  if (typeof result === 'boolean') return result
+  if (result !== null && typeof result === 'object' && '$valid' in result)
+    return result.$valid === true
+  return true
+}
+
+function ruleMessage(rule: unknown, value: string) {
+  if (rule === null || typeof rule !== 'object' || !('message' in rule)) return undefined
+  const { message } = rule
+  const text = typeof message === 'function' ? message({ $params: [], $value: value }) : message
+  const first = Array.isArray(text) ? text[0] : text
+  return typeof first === 'string' && first ? first : undefined
+}
+
 /** Splits typed or pasted text into the texts of its tags, dropping blank parts. */
 export function splitTagText(text: string): string[] {
   return text

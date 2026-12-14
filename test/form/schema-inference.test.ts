@@ -215,8 +215,8 @@ describe('form field property ownership', () => {
     const textWithOptions = {
       key: 'name',
       type: 'text',
-      // @ts-expect-error text fields do not own options
-      options: [],
+      // @ts-expect-error text fields hold no child fields
+      fields: [],
     } satisfies FormTextField
 
     expectTypeOf(hiddenWithLabel.type).toEqualTypeOf<'hidden'>()

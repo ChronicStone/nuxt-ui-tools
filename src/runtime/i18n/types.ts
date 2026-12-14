@@ -543,6 +543,8 @@ export interface UiToolsFormMessages {
     phoneInvalid: string
     /** A tag the `email` item format refuses, shown on the tag. */
     tagEmail: string
+    /** A tag one of the item field's `validators` refuses without a message of its own. */
+    tagRule: string
     /** The field message for one invalid tag: `{value}` and its `{message}`. */
     tagInvalid: string
     /** The field message for several invalid tags: `{count}`, then the first `{value}` and `{message}`. */
@@ -649,12 +651,8 @@ export interface UiToolsFormMessages {
       clear: string
     }
     tag: {
-      /** The menu row that adds the typed text as a tag: `{label}` is the value. */
+      /** The button after the tags that opens the field's input for one more value. */
       add: string
-      /** The menu row while suggestions load. */
-      searching: string
-      /** The menu row when no suggestion matches the typed text. */
-      empty: string
       /** Accessible name of the `+N` tag of a collapsed field, with `{count}` hidden tags. */
       more: string
       /** Accessible name of the tag count against `max`: `{count}` and `{max}`. */
