@@ -350,6 +350,52 @@ describe('spreadsheet engine', () => {
     expect(importer.rows.cell(5, 'levels.general').stored).toBe('A2')
   })
 
+  it('restores a skipped stored record as a new one after confirmation, with its message', async () => {
+    // SAFETY: only `rows.existing` gains `restorable` and `message`; the row shape is unchanged.
+    const restorable = {
+      ...assessments,
+      rows: {
+        ...assessments.rows,
+        existing: {
+          ...assessments.rows!.existing!,
+          restorable: true,
+          message: ({ existing }: { existing: Stored }) => `Stored as #${existing.id}`,
+        },
+      },
+    } as typeof assessments
+    const answers = [false, true]
+    const confirmRestore = vi.fn(() => answers.shift() ?? true)
+    const mounted = mountSpreadsheet(() =>
+      useSpreadsheetImport(restorable, {
+        confirmRestore,
+        context: { center: LYON, stored: STORED },
+      }),
+    )
+    stop = mounted.stop
+    const importer = mounted.value
+    importer.file.load(file(ROWS), 'vtest_export.xlsx')
+    await settle()
+    await importer.ready()
+    await settle()
+    expect(importer.rows.all[4]).toMatchObject({ discardReason: 'existing', mode: 'skip' })
+    expect(importer.rows.all[4]!.warnings[0]).toMatchObject({
+      code: 'row.exists',
+      message: 'Stored as #1',
+    })
+    await importer.rows.restore([4])
+    await settle()
+    expect(importer.rows.all[4]).toMatchObject({ discardReason: 'existing' })
+    await importer.rows.restore([4])
+    await settle()
+    expect(confirmRestore).toHaveBeenCalledTimes(2)
+    expect(importer.rows.all[4]).toMatchObject({ discardReason: null, mode: 'create' })
+    expect(importer.rows.all[4]!.existing?.id).toBe(1)
+    expect(importer.rows.all[4]!.status).toBe('warning')
+    importer.rows.discard([4])
+    await settle()
+    expect(importer.rows.all[4]).toMatchObject({ discardReason: 'existing', mode: 'skip' })
+  })
+
   it('re-parses an edited row and reverts it', async () => {
     const importer = await load()
     importer.rows.edit(3, 'secureCode', 'FFF666')

@@ -14,6 +14,7 @@ import type {
   SpreadsheetReadiness,
   SpreadsheetRecord,
   SpreadsheetReviewModel,
+  SpreadsheetRow,
   SpreadsheetRowsModel,
   SpreadsheetRuntimeSchema,
   SpreadsheetSubmitModel,
@@ -42,6 +43,9 @@ interface SpreadsheetRuntimeOptions {
     params: SpreadsheetSubmitParams<unknown, unknown, unknown>,
   ) => void | SpreadsheetSubmitResult | Promise<void | SpreadsheetSubmitResult>
   submit?: { batchSize?: number }
+  confirmRestore?: (params: {
+    rows: readonly SpreadsheetRow<SpreadsheetRecord, unknown>[]
+  }) => boolean | Promise<boolean>
 }
 
 /**
@@ -337,7 +341,21 @@ export function useSpreadsheetImport(
     get loading() {
       return rows.loading.value
     },
-    restore: rows.restore,
+    async restore(indexes) {
+      const existing = indexes.flatMap((index) => {
+        const row = rows.rows.value[index]
+        return row?.discardReason === 'existing' ? [row] : []
+      })
+      const confirmed =
+        !existing.length ||
+        !options.confirmRestore ||
+        (await options.confirmRestore({ rows: existing }))
+      rows.restore(
+        confirmed
+          ? indexes
+          : indexes.filter((index) => rows.rows.value[index]?.discardReason !== 'existing'),
+      )
+    },
     revert: edits.revert,
     row: (index) => rows.rows.value[index],
     get valid() {

@@ -100,10 +100,16 @@ function discardSelected() {
   importer.value.review.clearSelection()
 }
 
-function restoreSelected() {
-  importer.value.rows.restore([...importer.value.review.selection])
+async function restoreSelected() {
+  const selection = [...importer.value.review.selection]
   importer.value.review.clearSelection()
+  await importer.value.rows.restore(selection)
 }
+
+defineSlots<{
+  /** Actions of the app on the selected rows, before the built-in ones. */
+  selection?(props: { indexes: readonly number[]; clear: () => void }): unknown
+}>()
 </script>
 
 <template>
@@ -162,6 +168,11 @@ function restoreSelected() {
         class="flex items-center gap-1 rounded-lg bg-inverted py-1 ps-3 pe-1 text-sm text-inverted"
       >
         {{ t('spreadsheet.table.selected', { count: review.selection.size }) }}
+        <slot
+          name="selection"
+          :indexes="[...review.selection]"
+          :clear="() => importer.review.clearSelection()"
+        />
         <UButton
           size="xs"
           color="neutral"
