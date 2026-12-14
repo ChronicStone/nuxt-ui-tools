@@ -9,6 +9,7 @@
 
 ### 🩹 Fixes
 
+- **spreadsheet:** A label or alias that several options share no longer matches the first of them silently: the cell is left for the user to pick, and a value always matches its own option
 - **spreadsheet:** The template guide lists every value of options that depend on the row, instead of leaving them empty, and ends the list with « … » when a column accepts more than the 50 it shows
 
 ## v1.41.1
