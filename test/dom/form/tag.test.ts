@@ -298,6 +298,45 @@ describe('tag field', () => {
     expect(itemInput(form, 'sirets').value).toBe('')
   })
 
+  it('searches the field own options from its adder, with the field dependencies', async () => {
+    const load = vi.fn(
+      async ({ deps, search }: { deps: { get: (key: string) => unknown }; search: string }) => ({
+        hasMore: false,
+        options: [{ label: `${String(deps.get('company'))} ${search}`, value: '81234567800015' }],
+      }),
+    )
+    const form = await mount({
+      input: { company: 'Lumen' },
+      schema: defineFormSchema({
+        fields: [
+          { key: 'company', type: 'text' },
+          {
+            dependencies: ['company'],
+            key: 'sirets',
+            options: {
+              load,
+              mode: 'remote',
+              pagination: { size: 25, type: 'page' },
+              search: { debounce: 0 },
+            },
+            type: 'tag',
+          },
+        ],
+      }),
+    })
+    await add(form, 'sirets')
+
+    await type(form, 'sirets', 'atelier')
+    await form.until(() =>
+      form.field('sirets').find('[data-form-tag-item] [data-ui-item="81234567800015"]').exists(),
+    )
+
+    expect(load).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'atelier' }))
+    expect(
+      form.field('sirets').find('[data-form-tag-item] [data-ui-item="81234567800015"]').text(),
+    ).toContain('Lumen atelier')
+  })
+
   it('adds only listed values when custom values are refused, up to max', async () => {
     const form = await mount({
       schema: defineFormSchema({

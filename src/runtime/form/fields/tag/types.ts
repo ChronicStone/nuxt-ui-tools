@@ -31,7 +31,7 @@ export interface FormTagItem<TContext = NonNullable<unknown>, TDeps = NonNullabl
    * The field the next value is typed in, drawn in place of the « Add » button once it is pressed:
    * any value field of the form, with its props, its `options` (a text field's suggestions) and its
    * `validators`, which each tag is checked against too. Defaults to a text field with the tag
-   * field's `placeholder` and `options`.
+   * field's `placeholder`, `options` and `dependencies`.
    */
   field?: FormArrayPrimitiveItemField<TContext, TDeps>
   /** Built-in format, applied before `normalize` and `validate`. */

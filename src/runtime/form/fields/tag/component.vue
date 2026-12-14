@@ -115,11 +115,13 @@ const renderValue = computed(() => props.field.renderValue as ValueRender | unde
 
 /**
  * The field the next value is typed in: the item's own, or a text field with this field's
- * placeholder and options. It holds its text next to this field's value, out of the output.
+ * placeholder, options and dependencies. It holds its text next to this field's value, out of
+ * the output.
  */
 const itemField = computed<FormField>(() => {
   const own = props.field.item?.field
   const base: FormValue = own ?? {
+    dependencies: Object.getOwnPropertyDescriptor(props.field, 'dependencies')?.value,
     options: Object.getOwnPropertyDescriptor(props.field, 'options')?.value,
     placeholder: Object.getOwnPropertyDescriptor(props.field, 'placeholder')?.value,
     props: {
