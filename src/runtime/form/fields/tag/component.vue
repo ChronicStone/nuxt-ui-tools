@@ -48,6 +48,7 @@ const props = defineProps<{
 const COLLAPSED_MIN_TAG_WIDTH = 56
 /** Room around the open list for the focus ring of the field typed in, drawn outside it. */
 const PANEL_OUTLINE = 3
+const FOCUS_WAIT_MS = 2000
 /** The item's field is one tag high: its control size for each size of the form's controls. */
 const ITEM_FIELD_SIZE: Record<FormControlSize, FormControlSize> = {
   lg: 'sm',
@@ -133,10 +134,12 @@ const itemField = computed<FormField>(() => {
   }
   const record = isRecord(base) ? base : {}
   const ownProps = isRecord(record.props) ? record.props : {}
-  // SAFETY: an item field is a value field of the form; it only gains its key and its size here.
+  // SAFETY: an item field is a value field of the form; it only gains its key, its name (the tag
+  // field's label, read by assistive technology since the item's field draws none) and its size.
   return {
     ...record,
     key: `${props.field.key}__adding`,
+    label: Object.getOwnPropertyDescriptor(props.field, 'label')?.value ?? t('form.fields.tag.add'),
     props: { size: ITEM_FIELD_SIZE[controlSize.value], ...ownProps },
   } as FormField
 })
@@ -312,8 +315,10 @@ async function stopAdding({ commit, refocus }: { commit: boolean; refocus: boole
 
 async function focusItemField() {
   await nextTick()
-  // A floating list mounts a few frames after it opens.
-  for (let attempt = 0; attempt < 10; attempt += 1) {
+  // A floating list mounts a few frames after it opens, and the item's field loads its control on
+  // first use: on a busy page both can take a while, so the wait is timed, not counted in frames.
+  const deadline = performance.now() + FOCUS_WAIT_MS
+  while (performance.now() < deadline) {
     const input = itemInput()
     if (input) {
       input.focus()
@@ -358,6 +363,10 @@ function itemInput() {
 
 function setTyped(text: string) {
   form.setValue(itemPath.value, text || null)
+  // Text the browser filled in without an input event never reached the model, so clearing the
+  // model changes nothing on screen: the input is cleared itself.
+  const input = itemInput()
+  if (!text && input?.value) input.value = ''
 }
 
 /** Whether an element belongs to the field: its row, its open list, or a menu of its item field. */

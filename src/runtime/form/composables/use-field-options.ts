@@ -70,6 +70,7 @@ export function useFieldOptions(params: {
       createFormFieldInstance(params.field()).type.is('tag') ||
       Object.getOwnPropertyDescriptor(params.field(), 'multiple')?.value === true,
     optionKeys,
+    selects: () => !createFormFieldInstance(params.field()).type.is('text'),
   })
   const trackedOptionSource = computed(() => {
     void refreshRun.value

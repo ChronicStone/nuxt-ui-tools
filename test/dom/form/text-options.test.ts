@@ -64,6 +64,9 @@ describe('text field with options', () => {
       hasMore: false,
       options: [{ label: `${search} (Lyon)`, value: `${search}-lyon` }],
     }))
+    const resolveSelected = vi.fn(async ({ values }: { values: readonly unknown[] }) =>
+      values.map((value) => ({ label: String(value), value: String(value) })),
+    )
     const form = await mount({
       schema: defineFormSchema({
         fields: [
@@ -73,6 +76,7 @@ describe('text field with options', () => {
               load,
               mode: 'remote',
               pagination: { size: 25, type: 'page' },
+              resolveSelected,
               search: { debounce: 0 },
             },
             type: 'text',
@@ -86,6 +90,14 @@ describe('text field with options', () => {
     await form.until(() => form.field('company').find('[data-ui-item="lumen-lyon"]').exists())
 
     expect(load).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'lumen' }))
+    // The typed text is the value, not a chosen option: it is never listed as one.
+    expect(
+      form
+        .field('company')
+        .findAll('[data-ui-item]')
+        .map((item) => item.attributes('data-ui-item')),
+    ).toEqual(['lumen-lyon'])
+    expect(resolveSelected).not.toHaveBeenCalled()
     expect(form.output()).toEqual({ company: 'lumen' })
   })
 })

@@ -298,6 +298,17 @@ describe('tag field', () => {
     expect(itemInput(form, 'sirets').value).toBe('')
   })
 
+  it('names its adder with the field label', async () => {
+    const form = await mount({
+      schema: defineFormSchema({
+        fields: [{ key: 'emails', label: 'Adresses', type: 'tag' }],
+      }),
+    })
+    await add(form, 'emails')
+
+    expect(itemInput(form, 'emails').getAttribute('aria-label')).toBe('Adresses')
+  })
+
   it('searches the field own options from its adder, with the field dependencies', async () => {
     const load = vi.fn(
       async ({ deps, search }: { deps: { get: (key: string) => unknown }; search: string }) => ({
