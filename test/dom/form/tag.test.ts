@@ -1,5 +1,5 @@
 import { withMessage } from '@regle/rules'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { defineFormSchema } from '#ui-tools/form'
 
@@ -19,11 +19,9 @@ async function mount(options: Parameters<typeof mountForm>[0]) {
   return form
 }
 
-/** The input of the item's field: in the open list when a collapsed field is open. */
+/** The input of the item's field, drawn in place of « + ». */
 function itemInput(form: FormHarness, path: string) {
-  const panel = form.field(path).find('[data-form-tag-panel] [data-form-tag-item] input')
-  const element = (panel.exists() ? panel : form.field(path).find('[data-form-tag-item] input'))
-    .element
+  const element = form.field(path).find('[data-form-tag-item] input').element
   if (!(element instanceof HTMLInputElement)) throw new Error(`no item field in ${path}`)
   return element
 }
@@ -32,7 +30,7 @@ function isAdding(form: FormHarness, path: string) {
   return form.field(path).find('[data-form-tag-item]').exists()
 }
 
-/** Presses « Add » on the field's own row. */
+/** Presses « + » after the tags. */
 async function add(form: FormHarness, path: string) {
   await form.field(path).find('[data-form-tag-add]').trigger('click')
   await form.until(() => isAdding(form, path))
@@ -87,30 +85,58 @@ const emailSchema = defineFormSchema({
 })
 
 describe('tag field', () => {
-  it('shows its tags in a row and opens its item field from « Add »', async () => {
+  it('shows its tags in a row and turns « + » into its item field, a short tag wide', async () => {
     const form = await mount({ input: { emails: ['a@x.fr', 'b@y.fr'] }, schema: emailSchema })
 
     expect(tags(form, 'emails')).toEqual(['a@x.fr', 'b@y.fr'])
-    expect(form.field('emails').find('[data-form-tag-add]').text()).toBe('Ajouter')
+    const plus = form.field('emails').find('[data-form-tag-add]')
+    expect(plus.attributes('aria-label')).toBe('Ajouter')
+    expect(plus.text()).toBe('')
     expect(isAdding(form, 'emails')).toBe(false)
 
     await add(form, 'emails')
     await form.until(() => document.activeElement === itemInput(form, 'emails'))
-    expect(itemInput(form, 'emails').placeholder).toBe('name@company.fr')
+    expect(itemInput(form, 'emails').placeholder).toBe('')
+    expect(form.field('emails').find<HTMLElement>('[data-form-tag-item]').element.style.width).toBe(
+      '64px',
+    )
     expect(form.field('emails').find('[data-form-tag-add]').exists()).toBe(false)
   })
 
-  it('adds a normalized tag on Enter, comma and semicolon, drops duplicates, and stays open', async () => {
+  it('adds a normalized tag on Enter and brings « + » back focused', async () => {
     const form = await mount({ schema: emailSchema })
     await add(form, 'emails')
 
     await type(form, 'emails', ' Anne@Example.FR ')
     const enter = await press(form, 'emails', 'Enter')
+    await form.flush()
+
     expect(enter.defaultPrevented).toBe(true)
-    await type(form, 'emails', 'bob@x.fr')
+    expect(form.output()).toEqual({ emails: ['anne@example.fr'] })
+    expect(isAdding(form, 'emails')).toBe(false)
+    expect(document.activeElement).toBe(form.field('emails').find('[data-form-tag-add]').element)
+  })
+
+  it('closes on Enter with nothing typed, adding nothing', async () => {
+    const form = await mount({ schema: emailSchema })
+    await add(form, 'emails')
+
+    await press(form, 'emails', 'Enter')
+
+    expect(form.output()).toEqual({ emails: [] })
+    expect(isAdding(form, 'emails')).toBe(false)
+  })
+
+  it('adds a tag on comma and semicolon, drops duplicates, and stays open for the next', async () => {
+    const form = await mount({ schema: emailSchema })
+    await add(form, 'emails')
+
+    await type(form, 'emails', 'anne@example.fr')
     await press(form, 'emails', ',')
-    await type(form, 'emails', 'ANNE@example.fr')
+    await type(form, 'emails', 'bob@x.fr')
     await press(form, 'emails', ';')
+    await type(form, 'emails', 'ANNE@example.fr')
+    await press(form, 'emails', ',')
 
     expect(form.output()).toEqual({ emails: ['anne@example.fr', 'bob@x.fr'] })
     expect(itemInput(form, 'emails').value).toBe('')
@@ -139,7 +165,7 @@ describe('tag field', () => {
     expect(form.output()).toEqual({ emails: ['a@x.fr', 'b@y.fr', 'c@z.fr'] })
   })
 
-  it('closes on Escape without adding the typed text, and gives the focus back to « Add »', async () => {
+  it('closes on Escape without adding the typed text, and gives the focus back to « + »', async () => {
     const form = await mount({ schema: emailSchema })
     await add(form, 'emails')
 
@@ -209,6 +235,10 @@ describe('tag field', () => {
     expect(form.field('emails').find('[data-ui-error]').text()).toBe(
       '2 valeurs invalides. « jean.dupont@ » : Adresse e-mail invalide',
     )
+
+    // The text typed next is not what is wrong: the item's field keeps no error of its own.
+    await add(form, 'emails')
+    expect(itemInput(form, 'emails').getAttribute('aria-invalid')).not.toBe('true')
   })
 
   it('types the next value in the item field, checked by its validators and shown with its mask', async () => {
@@ -250,7 +280,7 @@ describe('tag field', () => {
     expect(form.output()).toEqual({ sirets: ['81234567800015', '1234', '52398761400031'] })
   })
 
-  it('adds a suggestion of its text field at once, with its label, and opens the field again', async () => {
+  it('adds a suggestion of its text field at once, with its label, and brings « + » back', async () => {
     const load = vi.fn(async ({ search }: { search: string }) => ({
       hasMore: false,
       options: [
@@ -294,8 +324,8 @@ describe('tag field', () => {
 
     expect(form.output()).toEqual({ sirets: ['81234567800015'] })
     expect(tags(form, 'sirets')).toEqual(['Atelier Lumen'])
-    expect(isAdding(form, 'sirets')).toBe(true)
-    expect(itemInput(form, 'sirets').value).toBe('')
+    expect(isAdding(form, 'sirets')).toBe(false)
+    expect(document.activeElement).toBe(form.field('sirets').find('[data-form-tag-add]').element)
   })
 
   it('names its adder with the field label', async () => {
@@ -348,7 +378,7 @@ describe('tag field', () => {
     ).toContain('Lumen atelier')
   })
 
-  it('adds only listed values when custom values are refused, up to max', async () => {
+  it('adds only listed values when custom values are refused, and drops « + » at max', async () => {
     const form = await mount({
       schema: defineFormSchema({
         fields: [
@@ -365,19 +395,21 @@ describe('tag field', () => {
 
     await type(form, 'topics', 'certification')
     await press(form, 'topics', 'Enter')
+    await add(form, 'topics')
     await type(form, 'topics', 'unknown')
     await press(form, 'topics', 'Enter')
+    // Refused text stays typed, in the field still open.
+    expect(isAdding(form, 'topics')).toBe(true)
     expect(itemInput(form, 'topics').value).toBe('unknown')
     await type(form, 'topics', 'data protection')
     await press(form, 'topics', ',')
 
     expect(form.output()).toEqual({ topics: ['Certification', 'Data protection'] })
-    expect(form.field('topics').find('[data-form-tag-count]').text()).toBe('2/2')
     expect(isAdding(form, 'topics')).toBe(false)
     expect(form.field('topics').find('[data-form-tag-add]').exists()).toBe(false)
   })
 
-  it('shows no « Add » and no cross on a disabled field', async () => {
+  it('shows no « + » and no cross on a disabled field', async () => {
     const form = await mount({
       input: { emails: ['a@x.fr'] },
       schema: defineFormSchema({
@@ -391,186 +423,7 @@ describe('tag field', () => {
   })
 })
 
-describe('collapsed tag field', () => {
-  const resizeCallbacks: (() => void)[] = []
-  let rowWidth = 360
-
-  // happy-dom has no layout: the row, its tags, « Add » and the +N probe get fixed widths.
-  beforeEach(() => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.matches('[data-form-tag-row]') ? rowWidth : 0
-    })
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.matches('[data-form-tag]')
-        ? 100
-        : this.matches('[data-form-tag-more-probe]')
-          ? 30
-          : this.matches('[data-form-tag-add]')
-            ? 64
-            : 0
-      return DOMRect.fromRect({ height: 24, width })
-    })
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          resizeCallbacks.push(callback)
-        }
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    )
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-    vi.unstubAllGlobals()
-    rowWidth = 360
-    resizeCallbacks.length = 0
-  })
-
-  const schema = defineFormSchema({
-    fields: [
-      {
-        item: { format: 'email' },
-        key: 'emails',
-        props: { overflow: 'collapse' },
-        type: 'tag',
-      },
-    ],
-  })
-  const emails = ['a@x.fr', 'b@x.fr', 'c@x.fr', 'd@x.fr', 'bad@']
-
-  function more(form: FormHarness) {
-    return form.field('emails').find('[data-form-tag-more]')
-  }
-
-  function hidden(form: FormHarness) {
-    return form.field('emails').findAll('[data-form-tag][data-hidden]').length
-  }
-
-  function overflow(form: FormHarness) {
-    return form
-      .field('emails')
-      .find('[data-form-tag-overflow]')
-      .attributes('data-form-tag-overflow')
-  }
-
-  function panel(form: FormHarness) {
-    return form.field('emails').find('[data-form-tag-panel]')
-  }
-
-  it('keeps the tags that fit and counts the rest in +N', async () => {
-    const form = await mount({ input: { emails: emails.slice(0, 4) }, schema })
-
-    // 360 holds two 100px tags beside +N and the 64px « Add ».
-    expect(more(form).text()).toBe('+2')
-    expect(hidden(form)).toBe(2)
-    expect(more(form).attributes('data-invalid')).toBeUndefined()
-  })
-
-  it('turns +N to the error tone when it hides an invalid value, and the message still names it', async () => {
-    const form = await mount({ input: { emails }, schema })
-
-    expect(more(form).text()).toBe('+3')
-    expect(more(form).attributes('data-invalid')).toBe('true')
-    await form.submit()
-    expect(form.field('emails').find('[data-ui-error]').text()).toBe(
-      '« bad@ » : Adresse e-mail invalide',
-    )
-  })
-
-  it('recounts when the field resizes', async () => {
-    const form = await mount({ input: { emails }, schema })
-    expect(more(form).text()).toBe('+3')
-
-    rowWidth = 260
-    for (const callback of resizeCallbacks) callback()
-    await form.flush()
-    expect(more(form).text()).toBe('+4')
-
-    rowWidth = 700
-    for (const callback of resizeCallbacks) callback()
-    await form.flush()
-    expect(more(form).exists()).toBe(false)
-    expect(hidden(form)).toBe(0)
-  })
-
-  it('opens every tag with the item field from « Add », edits there, and folds back on Escape', async () => {
-    const form = await mount({ input: { emails }, schema })
-
-    expect(overflow(form)).toBe('collapsed')
-    expect(panel(form).exists()).toBe(false)
-    await add(form, 'emails')
-    expect(overflow(form)).toBe('open')
-    expect(panel(form).findAll('[data-form-tag]')).toHaveLength(5)
-    expect(panel(form).findAll('[data-form-tag][data-hidden]')).toHaveLength(0)
-    expect(panel(form).find('[data-form-tag-more]').exists()).toBe(false)
-    await form.until(() => document.activeElement === itemInput(form, 'emails'))
-
-    await type(form, 'emails', 'e@x.fr')
-    await press(form, 'emails', 'Enter')
-    expect(form.output()).toEqual({ emails: [...emails, 'e@x.fr'] })
-    await press(form, 'emails', 'Backspace')
-    await press(form, 'emails', 'Backspace')
-    expect(form.output()).toEqual({ emails: emails.slice(0, 4) })
-    expect(overflow(form)).toBe('open')
-
-    await press(form, 'emails', 'Escape')
-    expect(overflow(form)).toBe('collapsed')
-    expect(panel(form).exists()).toBe(false)
-  })
-
-  it('opens from +N too, and repeats the field message under the open list', async () => {
-    const form = await mount({ input: { emails }, schema })
-
-    await form.submit()
-    await more(form).trigger('click')
-    await form.until(() => panel(form).exists())
-
-    expect(form.field('emails').find('[data-form-tag-panel-error]').text()).toBe(
-      '« bad@ » : Adresse e-mail invalide',
-    )
-    expect(panel(form).find('[data-tag-invalid]').text()).toBe('bad@')
-  })
-
-  it('lets a disabled field show the tags it hides, without an item field', async () => {
-    const form = await mount({
-      input: { emails },
-      schema: defineFormSchema({
-        fields: [
-          {
-            disabled: () => true,
-            item: { format: 'email' },
-            key: 'emails',
-            props: { overflow: 'collapse' },
-            type: 'tag',
-          },
-        ],
-      }),
-    })
-
-    await more(form).trigger('click')
-    await form.flush()
-    expect(overflow(form)).toBe('open')
-    expect(panel(form).findAll('[data-form-tag]')).toHaveLength(5)
-    expect(isAdding(form, 'emails')).toBe(false)
-  })
-
-  it('keeps the wrap layout by default', async () => {
-    const form = await mount({ input: { emails }, schema: emailSchema })
-
-    expect(form.field('emails').find('[data-form-tag-overflow]').exists()).toBe(false)
-    expect(more(form).exists()).toBe(false)
-  })
-})
-
-describe.each(['wrap', 'collapse'] as const)('tag field with options, %s', (overflow) => {
+describe('tag field with options', () => {
   const first = '95230248700014'
   const second = '32234464900015'
   const third = '44871236900018'
@@ -591,7 +444,7 @@ describe.each(['wrap', 'collapse'] as const)('tag field with options, %s', (over
               pagination: { size: 25, type: 'page' },
               search: { debounce: 0 },
             },
-            props: { allowCustom: true, overflow },
+            props: { allowCustom: true },
             type: 'tag',
           },
         ],
@@ -640,6 +493,6 @@ describe.each(['wrap', 'collapse'] as const)('tag field with options, %s', (over
 
     expect(enter.defaultPrevented).toBe(true)
     expect(form.output()).toEqual({ sirets: [first, second] })
-    expect(itemInput(form, 'sirets').value).toBe('')
+    expect(isAdding(form, 'sirets')).toBe(false)
   })
 })

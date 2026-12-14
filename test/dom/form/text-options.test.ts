@@ -40,6 +40,29 @@ describe('text field with options', () => {
     expect(form.field('city').find('[data-form-text-suggest]').exists()).toBe(false)
   })
 
+  it('shows the description of each option unless the field draws its options itself', async () => {
+    const description = (renderOption?: () => string) =>
+      mount({
+        schema: defineFormSchema({
+          fields: [
+            {
+              key: 'city',
+              options: [{ description: 'Rhône', label: 'Lyon', value: 'lyon' }],
+              renderOption,
+              type: 'text',
+            },
+          ],
+        }),
+      }).then(
+        (form) =>
+          (form.wrapper.findComponent({ name: 'UInputMenu' }).props('ui') as Record<string, string>)
+            .itemDescription,
+      )
+
+    expect(await description()).not.toContain('hidden')
+    expect(await description(() => 'Lyon')).toContain('hidden')
+  })
+
   it('suggests its options while keeping any typed text', async () => {
     const form = await mount({
       schema: defineFormSchema({

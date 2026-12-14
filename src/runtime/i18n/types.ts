@@ -651,12 +651,8 @@ export interface UiToolsFormMessages {
       clear: string
     }
     tag: {
-      /** The button after the tags that opens the field's input for one more value. */
+      /** Accessible name of the « + » after the tags that opens the field for one more value. */
       add: string
-      /** Accessible name of the `+N` tag of a collapsed field, with `{count}` hidden tags. */
-      more: string
-      /** Accessible name of the tag count against `max`: `{count}` and `{max}`. */
-      count: string
       /** Accessible name of the cross that removes one tag, with `{label}`. */
       remove: string
     }

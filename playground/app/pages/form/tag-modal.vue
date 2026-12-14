@@ -30,7 +30,7 @@ const schema = defineFormSchema({
       // Full width like the app's digest field; `?narrow` puts it in one column of two.
       layout: { span: route.query.narrow === undefined ? 8 : 4 },
       placeholder: 'name@example.fr',
-      props: { icon: 'i-lucide-mail', overflow: 'collapse' },
+      props: { icon: 'i-lucide-mail' },
       type: 'tag',
     },
     {

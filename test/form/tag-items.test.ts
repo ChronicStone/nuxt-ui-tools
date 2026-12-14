@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   addTags,
   findInvalidTags,
-  fitTagRow,
   hasTagSeparator,
   resolveTagItemRules,
   splitTagText,
@@ -125,38 +124,5 @@ describe('invalid tags', () => {
       { index: 1, message: 'Invalid email address', value: 'bad' },
       { index: 3, message: 'Invalid email address', value: 'worse@' },
     ])
-  })
-})
-
-describe('one-line tag row', () => {
-  const row = { gap: 4, input: 64, minTag: 56, more: 30 }
-
-  it('shows every tag when they fit with the input', () => {
-    expect(fitTagRow({ ...row, available: 400, tags: [100, 100] })).toEqual({ count: 2 })
-  })
-
-  it('counts the tags that fit next to the +N tag and the input', () => {
-    // Two tags take 100 + 4 + 100, then 4 + 30 (+N) + 4 + 64 (input): 306 in all.
-    expect(fitTagRow({ ...row, available: 306, tags: [100, 100, 100, 100] })).toEqual({ count: 2 })
-    expect(fitTagRow({ ...row, available: 305, tags: [100, 100, 100, 100] })).toEqual({ count: 1 })
-  })
-
-  it('follows the available width as the field resizes', () => {
-    const tags = [120, 80, 140, 90, 100]
-    const counts = [900, 520, 330, 240].map(
-      (available) => fitTagRow({ ...row, available, tags }).count,
-    )
-    expect(counts).toEqual([5, 3, 2, 1])
-  })
-
-  it('truncates a lone long first tag rather than hiding every tag', () => {
-    expect(fitTagRow({ ...row, available: 200, tags: [180, 90] })).toEqual({
-      count: 1,
-      firstMax: 98,
-    })
-  })
-
-  it('hides every tag when even a truncated first tag would be too narrow', () => {
-    expect(fitTagRow({ ...row, available: 140, tags: [180, 90] })).toEqual({ count: 0 })
   })
 })

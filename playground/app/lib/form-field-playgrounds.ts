@@ -1704,7 +1704,6 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
         item: { format: 'email' },
         key: 'digestRecipients',
         label: 'Digest recipients',
-        props: { overflow: 'collapse' },
         type: 'tag',
       },
       {
@@ -1722,7 +1721,6 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
           resolveSelected: resolveCompanies,
         },
         placeholder: 'Company name, city or SIRET',
-        props: { overflow: 'collapse' },
         type: 'tag',
       },
       {
@@ -1754,9 +1752,8 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
       },
       {
         before: 'digestRecipients',
-        description:
-          'overflow: collapse keeps one line at every width: +N counts the rest (red when it hides an invalid value), « Add » or +N opens every tag over the page.',
-        label: 'Collapsed',
+        description: 'Long lists: the row wraps onto more lines, one invalid value red.',
+        label: 'Long lists',
       },
       {
         before: 'keywords',

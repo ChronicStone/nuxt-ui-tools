@@ -113,7 +113,7 @@ const menuUi = computed(() => ({
   ...affixUi.value,
   content: mergeFormUiClass(controlProps.value.ui?.content, interactionOwnerClass.value),
   itemDescription: mergeFormUiClass(
-    renderOption ? 'hidden' : 'text-[12.5px]',
+    renderOption.value ? 'hidden' : 'text-[12.5px]',
     controlProps.value.ui?.itemDescription,
   ),
 }))

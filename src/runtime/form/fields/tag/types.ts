@@ -28,10 +28,11 @@ export type FormTagFormat = 'email'
  */
 export interface FormTagItem<TContext = NonNullable<unknown>, TDeps = NonNullable<unknown>> {
   /**
-   * The field the next value is typed in, drawn in place of the « Add » button once it is pressed:
+   * The field the next value is typed in, drawn in place of the « + » button once it is pressed,
+   * as high as a tag and as wide as its text:
    * any value field of the form, with its props, its `options` (a text field's suggestions) and its
    * `validators`, which each tag is checked against too. Defaults to a text field with the tag
-   * field's `placeholder`, `options` and `dependencies`.
+   * field's `options` and `dependencies`.
    */
   field?: FormArrayPrimitiveItemField<TContext, TDeps>
   /** Built-in format, applied before `normalize` and `validate`. */
@@ -54,21 +55,15 @@ export interface FormTagProps {
    * `options`, and typed text adds a tag only when it names an option.
    */
   allowCustom?: boolean
-  /** Most tags the field holds. Further text is not added. */
+  /** Most tags the field holds. « + » goes away once it is reached. */
   max?: number
-  /**
-   * What the field does when its tags do not fit on one line. `wrap` (default) grows the row onto
-   * more lines. `collapse` keeps it one line high at every width: the tags that do not fit are
-   * replaced by a `+N` tag, and « Add » or `+N` opens every tag over the content below, with the
-   * item's field open after them. `+N` turns red when it hides an invalid value.
-   */
-  overflow?: 'wrap' | 'collapse'
 }
 
 /**
- * A list of typed values, shown as tags in a row: e-mails, SIRET numbers, keywords. The « Add »
- * button after the tags opens the item's field in its place; Enter, comma, semicolon, leaving the
- * field, and pasting a list each turn its text into tags, and Escape closes it. With `options`, a
+ * A list of typed values, drawn like Naive UI's dynamic tags: closable tags in a row that wraps,
+ * with no box, and a dashed « + » after them. « + » turns into the item's field, as high as a tag:
+ * Enter or leaving it adds its text and brings « + » back, comma and semicolon add it and keep it
+ * open, a pasted list makes one tag per part, and Escape closes it. With `options`, a
  * menu suggests values while the user types, from a static list or a remote search.
  *
  * @example

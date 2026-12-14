@@ -1,10 +1,9 @@
 <script setup lang="ts">
+import UBadge from '@nuxt/ui/components/Badge.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
-import UPopover from '@nuxt/ui/components/Popover.vue'
 import UTooltip from '@nuxt/ui/components/Tooltip.vue'
-import { createReusableTemplate, useResizeObserver } from '@vueuse/core'
-import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import type { VNodeChild } from 'vue'
 
 import { useUiToolsLocale } from '../../../i18n/use-locale'
@@ -27,11 +26,11 @@ import { isRecord } from '../../utils/path'
 import { isFunction, isNumber, isString } from '../../utils/predicate'
 import { mergeFormUiClass } from '../../utils/ui'
 import { provideFormTextPick } from '../text/pick'
+import TagItemScope from './item-scope.vue'
 import {
   addTags,
   checkTagValidators,
   findInvalidTags,
-  fitTagRow,
   foldTagSearch,
   hasTagSeparator,
   resolveTagItemRules,
@@ -44,55 +43,51 @@ const props = defineProps<{
   path: readonly string[]
 }>()
 
-/** Narrowest a lone tag is truncated to on a collapsed row before `+N` takes its place. */
-const COLLAPSED_MIN_TAG_WIDTH = 56
-/** Room around the open list for the focus ring of the field typed in, drawn outside it. */
-const PANEL_OUTLINE = 3
+/** Narrowest the item's field gets while it is empty: a few characters, like a short tag. */
+const ITEM_MIN_WIDTH = 64
 const FOCUS_WAIT_MS = 2000
-/** The item's field is one tag high: its control size for each size of the form's controls. */
-const ITEM_FIELD_SIZE: Record<FormControlSize, FormControlSize> = {
-  lg: 'sm',
-  md: 'xs',
-  sm: 'xs',
-  xl: 'md',
-  xs: 'xs',
-}
-const TAG =
-  'inline-flex h-6 max-w-full min-w-0 shrink-0 items-center gap-0.5 rounded-md bg-elevated ps-2 pe-0.5 text-xs text-default ring ring-inset ring-accented data-invalid:bg-error/10 data-invalid:text-error data-invalid:ring-error/40'
-const TAG_DELETE =
-  'inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-dimmed outline-none hover:bg-accented/60 hover:text-default focus-visible:ring-2 focus-visible:ring-primary group-data-invalid:text-error/70 group-data-invalid:hover:text-error'
-const MORE =
-  'inline-flex h-6 shrink-0 cursor-pointer items-center rounded-md bg-elevated px-2 text-xs font-medium text-toned tabular-nums ring ring-inset ring-accented hover:bg-accented/50 data-invalid:bg-error/10 data-invalid:text-error data-invalid:ring-error/40'
-const ADD =
-  'h-6 shrink-0 gap-1 rounded-md border border-dashed border-accented px-2 text-xs font-medium text-muted hover:border-transparent hover:bg-accented/50 hover:text-default'
 
-/** The row of tags, drawn once on the field and once in the open list of a collapsed field. */
-const [DefineRow, ReuseRow] = createReusableTemplate<{ panel: boolean }>()
+/**
+ * The tags, the « + » button and the item's field share one height, one step under the form's
+ * controls: the item's field is drawn at that size and held to the same height.
+ */
+const ROW: Record<FormControlSize, { item: FormControlSize; height: string; field: string }> = {
+  lg: { field: '[&_[data-slot=base]]:h-8 [&_[data-slot=base]]:py-0', height: 'h-8', item: 'md' },
+  md: { field: '[&_[data-slot=base]]:h-7 [&_[data-slot=base]]:py-0', height: 'h-7', item: 'sm' },
+  sm: { field: '[&_[data-slot=base]]:h-6 [&_[data-slot=base]]:py-0', height: 'h-6', item: 'xs' },
+  xl: { field: '[&_[data-slot=base]]:h-9 [&_[data-slot=base]]:py-0', height: 'h-9', item: 'lg' },
+  xs: { field: '[&_[data-slot=base]]:h-6 [&_[data-slot=base]]:py-0', height: 'h-6', item: 'xs' },
+}
+const TAG = 'max-w-full min-w-0 shrink-0 gap-0.5 py-0 ps-2 pe-0.5'
+const TAG_DELETE =
+  'inline-flex size-5 shrink-0 items-center justify-center rounded-sm opacity-60 outline-none hover:bg-current/10 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-primary'
+const ADD =
+  'w-9.5 shrink-0 justify-center border border-dashed border-accented p-0 text-muted hover:border-solid hover:text-default'
+/** The menu of the item's field lists whole suggestions, wider than the short field it opens from. */
+const ITEM_MENU = 'w-auto min-w-72 max-w-[min(28rem,calc(100vw-2rem))]'
 
 const { t } = useUiToolsLocale()
 const { controlProps, controlSize, disabled, fieldProps, form, handleBlur, options, placeholder } =
   useFieldControl(
     () => props.field,
     () => props.path,
-    { omit: ['allowCustom', 'max', 'overflow'] },
+    { omit: ['allowCustom', 'max'] },
   )
 
-/** The field and its open list, with every tag. */
+/** The row: the tags, then « + » or the item's field. */
 const root = ref<HTMLElement | null>(null)
-const panel = ref<HTMLElement | null>(null)
-/** The row of tags on the field itself, measured to fit a collapsed field. */
-const row = ref<HTMLElement | null>(null)
-/** Invisible `+N` tag with the widest count, so the row keeps room for the real one. */
-const moreProbe = ref<HTMLElement | null>(null)
-/** The « Add » button on the field's row, measured as the room a collapsed row keeps at its end. */
+/** The « + » button, focused again once a value is added. */
 const addButton = ref<{ $el: HTMLElement } | null>(null)
-/** The item's field is open after the tags, for the next value. */
+/** The item's field and the hidden copy of its text that sizes it. */
+const itemWrap = ref<HTMLElement | null>(null)
+const mirror = ref<HTMLElement | null>(null)
+const itemWidth = ref<number>(ITEM_MIN_WIDTH)
+/** The item's field shows in place of « + », for the next value. */
 const adding = ref<boolean>(false)
-/** Counts picks, so the item's field draws afresh after each one. */
-const itemRun = ref<number>(0)
 /** Options picked or seen for the values the field holds, so a tag keeps its label. */
 const knownOptions = shallowRef<ReadonlyMap<string, ResolvedFormOption>>(new Map())
 
+const row = computed(() => ROW[controlSize.value])
 const values = computed<readonly string[]>(() => {
   const value = form.getValue(props.path)
   return Array.isArray(value) ? value.filter(isString) : []
@@ -115,16 +110,14 @@ type ValueRender = (context: FormOptionValueRenderContext) => VNodeChild
 const renderValue = computed(() => props.field.renderValue as ValueRender | undefined)
 
 /**
- * The field the next value is typed in: the item's own, or a text field with this field's
- * placeholder, options and dependencies. It holds its text next to this field's value, out of
- * the output.
+ * The field the next value is typed in: the item's own, or a text field with this field's options
+ * and dependencies. It holds its text next to this field's value, out of the output.
  */
 const itemField = computed<FormField>(() => {
   const own = props.field.item?.field
   const base: FormValue = own ?? {
     dependencies: Object.getOwnPropertyDescriptor(props.field, 'dependencies')?.value,
     options: Object.getOwnPropertyDescriptor(props.field, 'options')?.value,
-    placeholder: Object.getOwnPropertyDescriptor(props.field, 'placeholder')?.value,
     props: {
       icon: fieldProps.value.icon,
       inputType: props.field.item?.format === 'email' ? 'email' : 'text',
@@ -134,14 +127,31 @@ const itemField = computed<FormField>(() => {
   }
   const record = isRecord(base) ? base : {}
   const ownProps = isRecord(record.props) ? record.props : {}
+  // A field with suggestions opens its menu from its start edge, wide enough for whole suggestions.
+  const menu =
+    record.options === undefined
+      ? {}
+      : {
+          content: { align: 'start', ...(isRecord(ownProps.content) ? ownProps.content : {}) },
+          ui: {
+            ...(isRecord(ownProps.ui) ? ownProps.ui : {}),
+            content: mergeFormUiClass(
+              ITEM_MENU,
+              isRecord(ownProps.ui) && isString(ownProps.ui.content)
+                ? ownProps.ui.content
+                : undefined,
+            ),
+          },
+        }
   // SAFETY: an item field is a value field of the form; it only gains its key, its name (the tag
-  // field's label, read by assistive technology since the item's field draws none) and its size.
+  // field's label, read by assistive technology since the item's field draws none), its size and
+  // where its menu opens.
   return {
     ...record,
     key: `${props.field.key}__adding`,
     label: Object.getOwnPropertyDescriptor(props.field, 'label')?.value ?? t('form.fields.tag.add'),
-    props: { size: ITEM_FIELD_SIZE[controlSize.value], ...ownProps },
-  } as FormField
+    props: { size: row.value.item, ...ownProps, ...menu },
+  } as unknown as FormField
 })
 const parentPath = computed(() => props.path.slice(0, -1))
 const itemPath = computed(() => [...parentPath.value, itemField.value.key])
@@ -174,11 +184,6 @@ const invalidTags = computed(() => findInvalidTags(values.value, validateValue))
 const invalidByIndex = computed(
   () => new Map(invalidTags.value.map((invalid) => [invalid.index, invalid.message])),
 )
-/** The field's message, repeated under the open list, which covers the one under the field. */
-const fieldError = computed<string | undefined>(() => {
-  const error = form.getFieldError(props.path)
-  return isString(error) && error ? error : undefined
-})
 const inputError = computed<string | null>(() => {
   const [first] = invalidTags.value
   if (!first) return null
@@ -206,13 +211,15 @@ watch(
 // Text typed with a separator (a phone keyboard, an autofill, a dictation) adds a tag per part it
 // closes; the part still being typed stays in the field.
 watch(typed, (text) => {
-  if (!hasTagSeparator(text)) return
-  const { complete, rest } = splitTypedTags(text)
-  const { skipped } = addTexts(complete)
-  setTyped(skipped.length && !allowCustom.value ? [...skipped, rest].join(', ') : rest)
+  if (hasTagSeparator(text)) {
+    const { complete, rest } = splitTypedTags(text)
+    const { skipped } = addTexts(complete)
+    setTyped(skipped.length && !allowCustom.value ? [...skipped, rest].join(', ') : rest)
+  }
+  void sizeItemField()
 })
 
-/** A suggestion picked in the item's field is a tag at once, and the field opens for the next. */
+/** A suggestion picked in the item's field is a tag at once, and « + » comes back. */
 provideFormTextPick((option) => {
   if (!isString(option.value)) return
   rememberOptions([option])
@@ -221,113 +228,67 @@ provideFormTextPick((option) => {
     normalize: (text) => text,
   })
   if (result.added.length) form.setValue(props.path, result.values)
-  setTyped('')
-  // A fresh field for the next value: the menu keeps no trace of the pick in its search text.
-  itemRun.value += 1
-  void focusItemField()
+  void stopAdding({ commit: false, refocus: true })
 })
 
-const collapse = computed<boolean>(() => fieldProps.value.overflow === 'collapse')
-/** A collapsed field shows every tag in a list over the page while a value is being added. */
-const expanded = ref<boolean>(false)
-/** Tags shown on the collapsed row; the rest are counted by `+N`. */
-const visibleCount = ref<number>(Number.POSITIVE_INFINITY)
-/** Width a lone first tag is truncated to on the collapsed row. */
-const firstMax = ref<number | null>(null)
-/** Height of the collapsed row, which the open list covers exactly. */
-const collapsedHeight = ref<number>(0)
-const hiddenCount = computed<number>(() =>
-  collapse.value ? Math.max(0, values.value.length - visibleCount.value) : 0,
-)
-const hidesInvalid = computed<boolean>(
-  () =>
-    hiddenCount.value > 0 &&
-    invalidTags.value.some((invalid) => invalid.index >= visibleCount.value),
-)
-const rowStyle = computed(() =>
-  firstMax.value === null ? undefined : { '--nut-tag-first-max': `${firstMax.value}px` },
-)
-
-/** The item's field shows on the field's row, or in the open list of a collapsed field. */
-function showsItemField(inPanel: boolean) {
-  return adding.value && canAdd.value && (collapse.value ? inPanel : true)
-}
-
-onMounted(() => void measure())
-useResizeObserver(row, () => void measure())
-watch(
-  [values, knownOptions, collapse, canAdd, () => invalidTags.value.length],
-  () => void measure(),
-  { flush: 'post' },
-)
-
-/** Fits the collapsed row: how many tags show before `+N`, from their measured widths. */
-async function measure() {
-  await nextTick()
-  const element = row.value
-  if (!collapse.value || !element) return
-  const available = element.clientWidth
-  if (available <= 0) return
-  // The first tag is measured at its usual width, not at the width a previous fit truncated it to.
-  element.style.setProperty('--nut-tag-first-max', '12rem')
-  const tags = [...element.querySelectorAll(':scope > [data-form-tag]')].map(
-    (tag) => tag.getBoundingClientRect().width,
-  )
-  if (firstMax.value !== null) {
-    element.style.setProperty('--nut-tag-first-max', `${firstMax.value}px`)
-  }
-  const fit = fitTagRow({
-    available,
-    gap: parseFloat(getComputedStyle(element).columnGap) || 0,
-    input: addButton.value?.$el.getBoundingClientRect().width ?? 0,
-    minTag: COLLAPSED_MIN_TAG_WIDTH,
-    more: moreProbe.value?.getBoundingClientRect().width ?? 0,
-    tags,
-  })
-  visibleCount.value = fit.count
-  firstMax.value = fit.firstMax ?? null
-  collapsedHeight.value = element.offsetHeight
-}
-
-/** Opens the item's field after the tags: in the open list of a collapsed field. */
+/** Draws the item's field in place of « + » and focuses it. */
 async function startAdding() {
-  if (collapse.value && !expanded.value) {
-    if (row.value) collapsedHeight.value = row.value.offsetHeight
-    expanded.value = true
-  }
   if (!canAdd.value) return
+  itemWidth.value = ITEM_MIN_WIDTH
   adding.value = true
   await focusItemField()
 }
 
-/** Closes the item's field, adding its text when asked, and gives the focus back to « Add ». */
+/** Closes the item's field, adding its text when asked, and brings « + » back. */
 async function stopAdding({ commit, refocus }: { commit: boolean; refocus: boolean }) {
   if (commit) commitTyped()
-  else setTyped('')
-  const wasExpanded = expanded.value
+  // Refused text stays typed, in the field still open, so it can be corrected.
+  if (commit && typed.value) return
+  setTyped('')
   adding.value = false
-  expanded.value = false
   if (!refocus) return
   await nextTick()
-  if (wasExpanded || collapse.value) addButton.value?.$el.focus()
-  else (root.value?.querySelector<HTMLElement>('[data-form-tag-add]') ?? null)?.focus()
+  addButton.value?.$el.focus()
 }
 
 async function focusItemField() {
   await nextTick()
-  // A floating list mounts a few frames after it opens, and the item's field loads its control on
-  // first use: on a busy page both can take a while, so the wait is timed, not counted in frames.
+  // The item's field loads its control on first use: on a busy page that can take a while, so the
+  // wait is timed, not counted in frames.
   const deadline = performance.now() + FOCUS_WAIT_MS
   while (performance.now() < deadline) {
     const input = itemInput()
     if (input) {
       input.focus()
       placeCaretAtEnd(input)
-      scrollPanelEnd()
+      void sizeItemField()
       return
     }
     await new Promise((resolve) => requestAnimationFrame(resolve))
   }
+}
+
+/**
+ * Sizes the item's field to its text, from a hidden copy in the same font: never under a short
+ * tag, never over the row.
+ */
+async function sizeItemField() {
+  await nextTick()
+  const input = itemInput()
+  const copy = mirror.value
+  if (!input || !copy) return
+  const style = getComputedStyle(input)
+  copy.style.font = style.font
+  copy.style.letterSpacing = style.letterSpacing
+  copy.textContent = input.value || typed.value
+  const edges =
+    parseFloat(style.paddingLeft) +
+    parseFloat(style.paddingRight) +
+    parseFloat(style.borderLeftWidth) +
+    parseFloat(style.borderRightWidth)
+  // A leading icon takes part of the padding: the empty field still leaves room to type.
+  const empty = Math.max(ITEM_MIN_WIDTH, Math.ceil(edges + 24))
+  itemWidth.value = Math.max(empty, Math.ceil(copy.getBoundingClientRect().width + edges + 2))
 }
 
 /** An e-mail input has no caret position to set: it keeps the browser's own. */
@@ -339,25 +300,9 @@ function placeCaretAtEnd(input: HTMLInputElement) {
   }
 }
 
-function scrollPanelEnd() {
-  const layer = panel.value?.parentElement
-  if (layer) layer.scrollTop = layer.scrollHeight
-}
-
-// Tags added in the open list push the item's field down: the list follows it.
-watch(
-  () => values.value.length,
-  async (count, previous) => {
-    if (!expanded.value || count <= previous) return
-    await nextTick()
-    scrollPanelEnd()
-  },
-)
-
 /** The control of the item's field, where the next value is typed. */
 function itemInput() {
-  const scope = collapse.value ? panel.value : root.value
-  const element = scope?.querySelector('[data-form-tag-item] input, [data-form-tag-item] textarea')
+  const element = itemWrap.value?.querySelector('input, textarea')
   return element instanceof HTMLInputElement ? element : null
 }
 
@@ -369,13 +314,11 @@ function setTyped(text: string) {
   if (!text && input?.value) input.value = ''
 }
 
-/** Whether an element belongs to the field: its row, its open list, or a menu of its item field. */
+/** Whether an element belongs to the field: its row, or a menu of its item field. */
 function isInsideField(target: EventTarget | null) {
   if (!(target instanceof Element)) return false
   return Boolean(
-    root.value?.contains(target) ||
-    panel.value?.contains(target) ||
-    target.closest(`.${CSS.escape(itemOwnerClass.value)}`),
+    root.value?.contains(target) || target.closest(`.${CSS.escape(itemOwnerClass.value)}`),
   )
 }
 
@@ -391,8 +334,9 @@ function menuOpen(input: HTMLInputElement) {
 }
 
 /**
- * Runs before the item's field sees a key: Enter, comma and semicolon add the typed text, Escape
- * closes the field, and Backspace on an empty field removes the last tag.
+ * Runs before the item's field sees a key: Enter adds the typed text and brings « + » back, comma
+ * and semicolon add it and keep the field open for the next, Escape closes the field, and
+ * Backspace on an empty field removes the last tag.
  */
 function handleKeydown(event: KeyboardEvent) {
   const input = event.target
@@ -408,6 +352,8 @@ function handleKeydown(event: KeyboardEvent) {
       if (pickingSuggestion(input)) return
       consume()
       commitTyped(text)
+      // Refused text stays typed, in the field still open, so it can be corrected.
+      if (!typed.value) void stopAdding({ commit: false, refocus: true })
       return
     }
     case ',':
@@ -426,12 +372,6 @@ function handleKeydown(event: KeyboardEvent) {
       if (text || !values.value.length) return
       consume()
       form.setValue(props.path, values.value.slice(0, -1))
-      return
-    }
-    case 'Tab': {
-      if (!expanded.value) return
-      consume()
-      tabFromPanel(event.shiftKey)
     }
   }
 }
@@ -446,49 +386,15 @@ function handlePaste(event: ClipboardEvent) {
   commitTyped(`${typed.value || event.target.value}${text}`)
 }
 
-/** Leaving the field adds the typed text, as Enter would, and closes the item's field. */
+/** Leaving the field adds the typed text, as Enter would, and brings « + » back. */
 function handleFocusOut(event: FocusEvent) {
   if (isInsideField(event.relatedTarget)) return
   // A press in the item's menu moves the focus nowhere for a moment: it stays when it comes back.
   requestAnimationFrame(() => {
     if (isInsideField(document.activeElement)) return
-    if (adding.value || expanded.value) {
-      void stopAdding({ commit: allowCustom.value, refocus: false })
-    }
+    if (adding.value) void stopAdding({ commit: allowCustom.value, refocus: false })
     handleBlur(event)
   })
-}
-
-/** The open list closes on a press outside the field, never on one in its own menus. */
-function keepPanelOpen(event: Event) {
-  if (isInsideField(event.target)) event.preventDefault()
-}
-
-function handlePanelOpenUpdate(next: boolean) {
-  if (!next) void stopAdding({ commit: allowCustom.value, refocus: false })
-}
-
-/**
- * Tab from the open list goes where it would from the field's row: the list floats at the end of
- * the page, so the next control is found from the row's « Add » button instead.
- */
-function tabFromPanel(backward: boolean) {
-  commitTyped()
-  adding.value = false
-  expanded.value = false
-  const start = addButton.value?.$el
-  if (!start) return
-  const scope = start.closest('[role="dialog"]') ?? document.body
-  const tabbable = [
-    ...scope.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  ].filter(
-    (element) =>
-      element === start || (element.tabIndex >= 0 && element.getClientRects().length > 0),
-  )
-  const next = tabbable[tabbable.indexOf(start) + (backward ? -1 : 1)]
-  void nextTick(() => (next ?? start).focus())
 }
 
 /** The option a tag stands for, so the tag shows its label and visual; none for a typed value. */
@@ -565,39 +471,31 @@ function removeTag(index: number) {
     values.value.filter((_value, position) => position !== index),
   )
 }
-
-function preventAutoFocus(event: Event) {
-  event.preventDefault()
-}
 </script>
 
 <template>
-  <DefineRow v-slot="{ panel: inPanel }">
+  <FormFieldShell :field="field" :path="path">
+    <!-- Naive UI's dynamic tags: one row that wraps, with no box of its own. The tags, then « + »,
+         which turns into the item's field, as high as a tag and as wide as its text. -->
     <div
-      :ref="inPanel ? undefined : (element) => (row = element as HTMLElement | null)"
-      class="flex min-h-6 min-w-0 items-center gap-1.5"
-      :class="collapse && !inPanel ? 'flex-nowrap overflow-hidden' : 'flex-wrap'"
-      :style="inPanel ? undefined : rowStyle"
+      ref="root"
+      :class="
+        mergeFormUiClass(
+          'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1',
+          controlProps.ui?.root,
+        )
+      "
       data-form-tag-row
+      @focusout="handleFocusOut"
     >
-      <span
+      <UBadge
         v-for="(value, index) in values"
         :key="`${index}:${value}`"
-        :class="
-          mergeFormUiClass(
-            mergeFormUiClass(
-              TAG,
-              'group',
-              collapse && !inPanel
-                ? 'max-w-48 first:max-w-(--nut-tag-first-max,12rem)' +
-                    (hiddenCount && index >= visibleCount ? ' invisible order-3' : '')
-                : undefined,
-            ),
-            controlProps.ui?.item,
-          )
-        "
+        :color="invalidByIndex.has(index) ? 'error' : 'neutral'"
+        variant="soft"
+        size="md"
+        :class="mergeFormUiClass(mergeFormUiClass(TAG, row.height), controlProps.ui?.item)"
         :data-invalid="invalidByIndex.has(index) || undefined"
-        :data-hidden="(collapse && !inPanel && hiddenCount && index >= visibleCount) || undefined"
         data-form-tag
       >
         <UTooltip
@@ -624,144 +522,65 @@ function preventAutoFocus(event: Event) {
         <span v-else :class="mergeFormUiClass('block min-w-0 truncate', controlProps.ui?.itemText)">
           {{ tagLabel(value) }}
         </span>
-        <button
-          v-if="!disabled"
-          type="button"
-          tabindex="-1"
-          :class="mergeFormUiClass(TAG_DELETE, controlProps.ui?.itemDelete)"
-          :aria-label="t('form.fields.tag.remove', { label: tagLabel(value) })"
-          data-form-tag-remove
-          @mousedown.prevent
-          @click.stop="removeTag(index)"
-        >
-          <UIcon name="i-lucide-x" class="size-3.5" />
-        </button>
-      </span>
-
-      <template v-if="collapse && !inPanel">
-        <button
-          v-if="hiddenCount"
-          type="button"
-          tabindex="-1"
-          :class="mergeFormUiClass(MORE, 'order-1')"
-          :aria-label="t('form.fields.tag.more', { count: hiddenCount })"
-          :aria-expanded="expanded"
-          :data-invalid="hidesInvalid || undefined"
-          data-form-tag-more
-          @mousedown.prevent
-          @click.stop="startAdding"
-        >
-          +{{ hiddenCount }}
-        </button>
-        <span
-          ref="moreProbe"
-          aria-hidden="true"
-          :class="mergeFormUiClass(MORE, 'pointer-events-none invisible absolute')"
-          data-form-tag-more-probe
-        >
-          +{{ values.length }}
-        </span>
-      </template>
+        <template v-if="!disabled" #trailing>
+          <button
+            type="button"
+            tabindex="-1"
+            :class="mergeFormUiClass(TAG_DELETE, controlProps.ui?.itemDelete)"
+            :aria-label="t('form.fields.tag.remove', { label: tagLabel(value) })"
+            data-form-tag-remove
+            @mousedown.prevent
+            @click.stop="removeTag(index)"
+          >
+            <UIcon name="i-lucide-x" class="size-3.5" />
+          </button>
+        </template>
+      </UBadge>
 
       <span
-        v-if="showsItemField(inPanel)"
-        class="w-full min-w-0 shrink-0 sm:w-64"
+        v-if="adding && canAdd"
+        ref="itemWrap"
+        :class="
+          mergeFormUiClass(
+            'relative max-w-full min-w-0 shrink-0 [&_[data-slot=root]]:w-full',
+            row.field,
+          )
+        "
+        :style="{ width: `${itemWidth}px` }"
         data-form-tag-item
         @keydown.capture="handleKeydown"
         @paste.capture="handlePaste"
+        @input.capture="sizeItemField"
       >
-        <FormFieldRenderer :key="itemRun" :field="itemField" :parent-path="parentPath" bare />
+        <TagItemScope>
+          <FormFieldRenderer :field="itemField" :parent-path="parentPath" bare />
+        </TagItemScope>
+        <span
+          ref="mirror"
+          aria-hidden="true"
+          class="pointer-events-none invisible absolute start-0 top-0 whitespace-pre"
+        />
       </span>
       <UButton
-        v-else-if="canAdd && !(inPanel && adding)"
-        :ref="
-          inPanel
-            ? undefined
-            : (component) => (addButton = component as { $el: HTMLElement } | null)
-        "
+        v-else-if="canAdd"
+        ref="addButton"
         icon="i-lucide-plus"
         color="neutral"
         variant="ghost"
-        size="xs"
-        :label="t('form.fields.tag.add')"
-        :class="
-          mergeFormUiClass(
-            mergeFormUiClass(ADD, collapse && !inPanel ? 'order-2' : undefined),
-            controlProps.ui?.add,
-          )
-        "
-        :tabindex="!inPanel && expanded ? -1 : undefined"
-        :aria-expanded="collapse ? expanded : undefined"
+        size="sm"
+        square
+        :class="mergeFormUiClass(mergeFormUiClass(ADD, row.height), controlProps.ui?.add)"
+        :aria-label="t('form.fields.tag.add')"
         data-form-tag-add
         @click="startAdding"
       />
-
       <span
-        v-if="max !== undefined"
-        class="ms-auto shrink-0 text-xs text-muted tabular-nums"
-        :class="[
-          full ? 'text-highlighted' : undefined,
-          collapse && !inPanel ? 'order-4' : undefined,
-        ]"
-        :aria-label="t('form.fields.tag.count', { count: values.length, max })"
-        data-form-tag-count
-      >
-        {{ values.length }}/{{ max }}
-      </span>
-      <span
-        v-if="!values.length && !canAdd && placeholder"
+        v-else-if="!values.length && placeholder"
         class="text-sm text-dimmed"
         data-form-tag-empty
       >
         {{ placeholder }}
       </span>
-    </div>
-  </DefineRow>
-
-  <FormFieldShell :field="field" :path="path">
-    <div
-      ref="root"
-      class="w-full min-w-0"
-      :data-form-tag-overflow="collapse ? (expanded ? 'open' : 'collapsed') : undefined"
-      @focusout="handleFocusOut"
-    >
-      <!-- Collapsed, the open list floats over the row in the page's top layer, so a modal or a
-           scrolling container never clips it and the page never moves. On a wider screen it is at
-           least 480px wide, so a narrow field still lists two or three tags per row. -->
-      <UPopover
-        v-if="collapse"
-        :open="expanded"
-        :content="{
-          side: 'bottom',
-          align: 'start',
-          sideOffset: -(collapsedHeight + PANEL_OUTLINE),
-          alignOffset: -PANEL_OUTLINE,
-          collisionPadding: 8,
-          onOpenAutoFocus: preventAutoFocus,
-          onCloseAutoFocus: preventAutoFocus,
-          onInteractOutside: keepPanelOpen,
-        }"
-        :ui="{
-          content:
-            'w-[calc(var(--reka-popper-anchor-width)+6px)] sm:w-[max(calc(var(--reka-popper-anchor-width)+6px),min(486px,var(--reka-popper-available-width)))] max-h-(--reka-popper-available-height) overflow-y-auto overscroll-contain bg-default p-[3px] shadow-lg ring ring-default rounded-md data-[state=closed]:animate-none data-[state=open]:animate-none',
-        }"
-        @update:open="handlePanelOpenUpdate"
-      >
-        <template #anchor>
-          <div class="w-full min-w-0">
-            <ReuseRow :panel="false" />
-          </div>
-        </template>
-        <template #content>
-          <div ref="panel" data-form-tag-panel @focusout="handleFocusOut">
-            <ReuseRow :panel="true" />
-            <p v-if="fieldError" class="pt-2 text-sm text-error" data-form-tag-panel-error>
-              {{ fieldError }}
-            </p>
-          </div>
-        </template>
-      </UPopover>
-      <ReuseRow v-else :panel="false" />
     </div>
   </FormFieldShell>
 </template>

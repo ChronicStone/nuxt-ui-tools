@@ -1110,14 +1110,15 @@ interface Scale extends FormOption<'cefr' | 'young'> {
 
 ## Tag Fields: Lists Of Typed Values
 
-`tag` holds a list of strings shown as tags in a row: e-mails, SIRET numbers, keywords. The tags
-are small chips of their own, not tokens inside an input, followed by an « Ajouter » (« Add »)
-button. The button opens the item's field in its place; Enter, comma, semicolon and leaving the
-field turn its text into tags and keep it open, empty, for the next value. A typed or pasted list
-makes one tag per comma, semicolon or line, also from a phone keyboard; a pasted single value stays
-typed. Escape closes the field without adding and gives the focus back to the button. Backspace in
-the empty field removes the last tag, the cross on a tag removes it. A disabled field shows its
-tags with no button and no crosses.
+`tag` holds a list of strings shown as tags: e-mails, SIRET numbers, keywords. It is drawn like
+Naive UI's dynamic tags: one row that wraps, with no box of its own, of closable tags followed by a
+dashed « + » button. The tags, « + » and the field typed in share one height, one step under the
+form's controls (28px for `md`). « + » turns into the item's field, as wide as its text: Enter or
+leaving it adds its text and brings « + » back, focused; with nothing typed it just closes. Comma
+and semicolon add the text and keep the field open for the next value. A typed or pasted list makes
+one tag per comma, semicolon or line, also from a phone keyboard; a pasted single value stays
+typed. Escape closes the field without adding. Backspace in the empty field removes the last tag,
+the cross on a tag removes it. A disabled field shows its tags with no « + » and no crosses.
 
 `item` says what one value is. Each text is cleaned by the format, then by `normalize` (return
 `null` to drop it); two texts that normalize to the same value make one tag. `validate` returns
@@ -1130,18 +1131,20 @@ submit. `format: 'email'` trims, lowercases and checks e-mail addresses with a l
 ```
 
 `item.field` is the field the next value is typed in: any value field of the form schema, with its
-own props, placeholder, mask, icon, `options` and `validators`. It is drawn one tag high, holds its
-text next to the tag field's value (never in the output), and each tag is also checked against its
-`validators` (a rule without a message shows « Valeur invalide »). A tag reads as the item field
+own props, placeholder, mask, icon, `options` and `validators`. It is drawn one tag high and as wide
+as its text (64px at least), holds its text next to the tag field's value (never in the output),
+and each tag is also checked against its `validators` (a rule without a message shows « Valeur
+invalide »). An invalid tag never turns the field being typed in red. A tag reads as the item field
 shows its value, so a mask groups a SIRET. Without `item.field`, the field is a text field with
-the tag field's `placeholder`, `options` and `props.icon`.
+the tag field's `options`, `dependencies` and `props.icon`.
 
 A text field with `options` suggests values while the user types (Nuxt UI `UInputMenu` in
 `autocomplete` mode): the same config as `select` and `auto-complete`, static or `mode: 'remote'`
 with a debounced search. Any typed text stays allowed; picking a suggestion writes its value. In a
 tag field, a picked suggestion is a tag at once, with the option label (and its icon, avatar or
-chip, or `renderValue`), and the field opens again, empty. Enter picks the highlighted suggestion;
-comma or semicolon adds the text as typed.
+chip, or `renderValue`), and « + » comes back. Enter picks the highlighted suggestion; comma or
+semicolon adds the text as typed. The menu opens from the field's start edge and is wider than it,
+so a suggestion shows whole with its description.
 
 ```ts
 {
@@ -1151,8 +1154,7 @@ comma or semicolon adds the text as typed.
   item: {
     field: {
       type: 'text',
-      placeholder: 'Company name, city or SIRET',
-      props: { icon: 'i-lucide-search', mask: '### ### ### #####', maskOutput: 'raw' },
+      props: { mask: '### ### ### #####', maskOutput: 'raw' },
       options: {
         mode: 'remote',
         load: ({ search, page }) => searchEstablishments({ search, page }), // { options, hasMore }
@@ -1169,31 +1171,12 @@ comma or semicolon adds the text as typed.
 `options` on the tag field itself still works: it becomes the default text field's suggestions,
 and its `resolveSelected` labels the values the field holds. `props.allowCustom: false` keeps only
 values it lists: typed text adds a tag only when it names an option. `props.max` caps the number of
-tags, shows a `2/4` count after them, and hides « Add » once full. The value is always
-`readonly string[]`.
+tags and hides « + » once full. The value is always `readonly string[]`.
 
-`props.overflow` sets what a long list does to the row. `'wrap'` (the default) grows it one line at
-a time. `'collapse'` keeps it one tag high at every width: the tags that fit show, a `+N` tag
-counts the rest, and « Add » stays at the end. The count follows resizes and edits. `+N` turns red
-when it hides an invalid value, and the field message still names that value. « Add » or `+N` opens
-every tag in a list that floats over the row and the content below, so the page never moves and a
-modal or a scrolling container never clips it, with the item's field open after the tags and the
-field message under them. It is the field's width, at least 480px on screens from `sm` up, and as
-tall as its tags, scrolling only when it would leave the viewport. Escape, Tab, leaving the field,
-or a press outside folds it back. A disabled field opens it from `+N` to read the hidden tags.
+A long list wraps onto more lines, at every width; there is no folding.
 
-```ts
-{
-  type: 'tag',
-  key: 'digestRecipients',
-  label: 'Digest recipients',
-  item: { format: 'email' },
-  props: { overflow: 'collapse' },
-}
-```
-
-Style the tags through the field's `ui`: `item` (a tag, `data-invalid` when invalid), `itemText`
-and `itemDelete`.
+Style the row and its tags through the field's `ui`: `root` (the row), `item` (a tag, `data-invalid`
+when invalid), `itemText`, `itemDelete` and `add` (the « + » button).
 
 ## Switch Icon
 

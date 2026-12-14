@@ -323,8 +323,6 @@ export default defineUiToolsLocale<Messages>({
         },
         tag: {
           add: 'Add',
-          count: '{count} of {max}',
-          more: 'Show {count} more',
           remove: 'Remove {label}',
         },
         rating: {
