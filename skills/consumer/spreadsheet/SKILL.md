@@ -211,6 +211,10 @@ blocked, "Same key as row 34"), `keep-first`, or `keep-last`. `existing.lookup({
 returns the stored records (a query definition or a promise); `action` is `update` (default),
 `skip`, `error`, or a function of `{ row, existing, ctx }`. Stored records in the row's shape let
 review show the cells that change. Each row gets a `mode`: `create`, `update`, or `skip`.
+With `restorable: true`, the user may restore a `skip` row from « Discarded »: it is imported as a
+new record (`mode: 'create'`, `existing` still set, so `onSubmit` can flag it). The importer option
+`confirmRestore({ rows })` is asked first (resolve `false` to keep them out). `message({ row,
+existing, ctx })` puts a `row.exists` warning on the row, kept once it is restored.
 
 ### Sheet and header row
 
@@ -280,6 +284,7 @@ render no step headings: titles and KPIs belong to your page.
 | `…Stats`, `…Stat`, `…ExportButton`         | KPI tiles (`#extra` for yours), one tile, the invalid rows as xlsx.                                                           |
 | `…SubmitButton`, `…Summary`, `…Progress`   | import with readiness; what will be imported (`#rows`); progress, rejections, retry.                                          |
 | `…Stepper`, `…Step`, `…StepNav`            | wizard parts: `orientation="vertical"` and `compact`; a slot per step key; Back, Continue, Import, `cancel-to`.               |
+| `…TableToolbar`                            | `#selection="{ indexes, clear }"`: app actions on selected rows; `…Step` forwards it as `#review-selection`.                  |
 
 A page without steps:
 

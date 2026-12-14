@@ -63,15 +63,29 @@ export function toSpreadsheetOption(item: SpreadsheetOptionItem): SpreadsheetRes
   return { aliases: [], label: String(item), value: item }
 }
 
-/** Options indexed by every exact key they match: label, value, and aliases, normalized. */
+/**
+ * Options indexed by every exact key they match: value, label and aliases, normalized. A value
+ * always wins; a label or alias shared by options with different values matches none of them, so
+ * the user picks the right one instead of the first being taken silently.
+ */
 export function indexSpreadsheetOptions(options: readonly SpreadsheetResolvedOption[]) {
   const index = new Map<string, SpreadsheetResolvedOption>()
   for (const option of options) {
-    for (const key of [option.label, String(option.value), ...option.aliases]) {
+    const normalized = normalizeSpreadsheetText(String(option.value))
+    if (normalized && !index.has(normalized)) index.set(normalized, option)
+  }
+  const values = new Set(index.keys())
+  const ambiguous = new Set<string>()
+  for (const option of options) {
+    for (const key of [option.label, ...option.aliases]) {
       const normalized = normalizeSpreadsheetText(key)
-      if (normalized && !index.has(normalized)) index.set(normalized, option)
+      if (!normalized || values.has(normalized)) continue
+      const taken = index.get(normalized)
+      if (!taken) index.set(normalized, option)
+      else if (taken.value !== option.value) ambiguous.add(normalized)
     }
   }
+  for (const key of ambiguous) index.delete(key)
   return index
 }
 

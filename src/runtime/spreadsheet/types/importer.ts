@@ -92,6 +92,16 @@ export type SpreadsheetImportOptions<TSchema> = SpreadsheetContextOption<
     /** Rows per `onSubmit` call. Defaults to every row in one call. */
     batchSize?: number
   }
+  /**
+   * Asked before restoring rows that `rows.existing` left out (`restorable`): resolve `false` to
+   * keep them out. Without it they are restored at once.
+   */
+  confirmRestore?: (params: {
+    rows: readonly SpreadsheetRow<
+      ExtractSpreadsheetRow<TSchema>,
+      ExtractSpreadsheetExisting<TSchema>
+    >[]
+  }) => MaybePromise<boolean>
 }
 
 export interface SpreadsheetContextModel<TContext> {
@@ -245,7 +255,11 @@ export interface SpreadsheetRowsModel<TRow, TExisting, TPath extends string = st
   edit(index: number, field: TPath, text: string): void
   revert(index: number, field: TPath): void
   discard(indexes: readonly number[]): void
-  restore(indexes: readonly number[]): void
+  /**
+   * Brings rows back: rows the user discarded, and rows matching a stored record when
+   * `rows.existing.restorable` (after `confirmRestore`), which are then imported as new records.
+   */
+  restore(indexes: readonly number[]): Promise<void>
   /** The invalid rows as an xlsx file, with an Issues column. */
   exportInvalid(): Blob
 }

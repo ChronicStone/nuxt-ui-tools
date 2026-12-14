@@ -61,6 +61,13 @@ export interface SpreadsheetExistingDefinition<TContext, TRow, TKeyValue, TLooku
           ctx: TContext
         }): SpreadsheetExistingAction
       }['bivarianceHack']
+  /**
+   * The user may restore a row left out by `skip` (after `confirm`, when the importer has one): it
+   * is then imported as a new record, with `existing` still set on its submit row.
+   */
+  restorable?: boolean
+  /** Why a skipped row is left out: a warning on the row, kept once it is restored. */
+  message?(params: { row: TRow; existing: SpreadsheetLookupRecord<TLookup>; ctx: TContext }): string
 }
 
 export interface SpreadsheetRowsDefinition<TContext, TRow, TKeyValue, TLookup> {
@@ -188,6 +195,8 @@ export interface SpreadsheetRuntimeSchema {
               ctx: unknown
             }): SpreadsheetExistingAction
           }['bivarianceHack']
+      readonly restorable?: boolean
+      message?(params: { row: SpreadsheetRecord; existing: unknown; ctx: unknown }): string
     }
   }
   validate?(params: {

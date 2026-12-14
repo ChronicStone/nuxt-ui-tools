@@ -73,9 +73,12 @@ export function useSpreadsheetRows(params: UseSpreadsheetRowsParams) {
   const queryClient = useQueryClient()
   const manualDiscards = shallowRef<ReadonlySet<number>>(new Set())
   const rejections = shallowRef<ReadonlyMap<number, readonly SpreadsheetRowIssue[]>>(new Map())
+  /** Rows matching a stored record left out by `skip`, that the user restored as new records. */
+  const restoredExisting = shallowRef<ReadonlySet<number>>(new Set())
 
   watch([params.layout.sheet, () => params.layout.selection.value.headerRow], () => {
     manualDiscards.value = new Set()
+    restoredExisting.value = new Set()
     rejections.value = new Map()
   })
 
@@ -265,7 +268,19 @@ export function useSpreadsheetRows(params: UseSpreadsheetRowsParams) {
           existing,
           row: row.data,
         })
-        mode = action === 'skip' ? 'skip' : 'update'
+        mode =
+          action === 'skip'
+            ? definition.restorable && restoredExisting.value.has(index)
+              ? 'create'
+              : 'skip'
+            : 'update'
+        if (action === 'skip' && definition.message)
+          rowIssues.push({
+            code: 'row.exists',
+            field: keyFields.value[0] ?? null,
+            level: 'warning',
+            message: definition.message({ ctx, existing, row: row.data }),
+          })
         if (action === 'error')
           rowIssues.push({
             code: 'row.exists',
@@ -273,7 +288,8 @@ export function useSpreadsheetRows(params: UseSpreadsheetRowsParams) {
             level: 'error',
             message: t('spreadsheet.issues.exists'),
           })
-        else changed = diffSpreadsheetRow({ data: row.data, existing, paths: fieldPaths.value })
+        else if (action === 'update')
+          changed = diffSpreadsheetRow({ data: row.data, existing, paths: fieldPaths.value })
       }
       rowIssues.push(...(rejections.value.get(index) ?? []))
 
@@ -380,13 +396,25 @@ export function useSpreadsheetRows(params: UseSpreadsheetRowsParams) {
   }
 
   function discard(indexes: readonly number[]) {
-    manualDiscards.value = new Set([...manualDiscards.value, ...indexes])
+    const restored = new Set(restoredExisting.value)
+    const manual = new Set(manualDiscards.value)
+    for (const index of indexes)
+      if (restored.has(index)) restored.delete(index)
+      else manual.add(index)
+    restoredExisting.value = restored
+    manualDiscards.value = manual
   }
 
   function restore(indexes: readonly number[]) {
-    const next = new Set(manualDiscards.value)
-    for (const index of indexes) next.delete(index)
-    manualDiscards.value = next
+    const manual = new Set(manualDiscards.value)
+    const restored = new Set(restoredExisting.value)
+    const restorable = Boolean(params.schema.value.rows?.existing?.restorable)
+    for (const index of indexes) {
+      manual.delete(index)
+      if (restorable && rows.value[index]?.discardReason === 'existing') restored.add(index)
+    }
+    manualDiscards.value = manual
+    restoredExisting.value = restored
   }
 
   function setRejections(next: ReadonlyMap<number, readonly SpreadsheetRowIssue[]>) {
@@ -413,6 +441,7 @@ export function useSpreadsheetRows(params: UseSpreadsheetRowsParams) {
 
   function reset() {
     manualDiscards.value = new Set()
+    restoredExisting.value = new Set()
     rejections.value = new Map()
   }
 

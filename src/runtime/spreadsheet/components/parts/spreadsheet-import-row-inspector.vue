@@ -60,10 +60,20 @@ function filterIssue(issue: SpreadsheetRowIssue) {
   importer.value.review.setIssue(`${issue.field}|${issue.code}`)
 }
 
-function toggleDiscard() {
+const restorable = computed(() => {
+  const current = row.value
+  if (!current?.discardReason) return false
+  return (
+    current.discardReason === 'manual' ||
+    (current.discardReason === 'existing' &&
+      Boolean(importer.value.schema.rows?.existing?.restorable))
+  )
+})
+
+async function toggleDiscard() {
   const current = row.value
   if (!current) return
-  if (current.discardReason === 'manual') importer.value.rows.restore([current.index])
+  if (current.discardReason) await importer.value.rows.restore([current.index])
   else importer.value.rows.discard([current.index])
 }
 
@@ -285,7 +295,7 @@ function openValues() {
     </div>
     <div class="border-t border-default px-4 py-2.5">
       <UButton
-        v-if="!row.discardReason || row.discardReason === 'manual'"
+        v-if="!row.discardReason || restorable"
         size="sm"
         color="neutral"
         variant="outline"
