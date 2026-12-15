@@ -28,6 +28,18 @@ function mountFooter(
 }
 
 describe('TableFooter desktop', () => {
+  it('drops the range of the last page read once the next one fails', async () => {
+    let fail = false
+    harness = await mountFooter({ schema: createAccountsSchema({ fail: () => fail }) })
+    expect(harness.wrapper.find('.nut-dl-footer__range').text()).toBe('1 – 20 sur 60')
+
+    fail = true
+    harness.internals.filters.searchQuery.value = 'replacement request'
+    await harness.until(() => Boolean(must(harness).internals.queryContent.error.value))
+
+    expect(harness.wrapper.find('.nut-dl-footer__range').exists()).toBe(false)
+  })
+
   it('renders the localized range, page size chip and pager', async () => {
     harness = await mountFooter()
     const w = harness.wrapper
