@@ -9,12 +9,21 @@ export interface UiToolsTableMessages {
     /** Toggle that brings summary rows back from the table. */
     summaryView: string
   }
+  /** A row count the server did not count exactly; `{count}` is the formatted number. */
+  count: {
+    /** More rows match than the count: "{count}+". */
+    capped: string
+    /** The count is an estimate: "~{count}". */
+    estimated: string
+  }
   footer: {
     rowsSelected: string
     rowsPerPage: string
     perPage: string
     range: string
     rangeEmpty: string
+    /** Range of a page whose total was not counted: "{from} – {to}". */
+    rangeOpen: string
     pageOf: string
     /** Accessible name of a page button: "Page {current} of {total}". */
     page: string
@@ -142,6 +151,12 @@ export interface UiToolsTableMessages {
       /** Remote option pages failed to load. */
       loadError: string
       retry: string
+      /** The server skipped this filter's facet (too many results) and the filter has no options of its own. */
+      skipped: string
+      /** Second line under `skipped`: how to get the values back. */
+      skippedHint: string
+      /** The server skipped this filter's counts (too many results): options show without them. */
+      countsSkipped: string
     }
     booleans: {
       true: string

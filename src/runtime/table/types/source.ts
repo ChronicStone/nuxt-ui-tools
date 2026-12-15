@@ -80,37 +80,53 @@ export interface TableSourceExecutionResult<
   facets?: TableFacetResult<TKey>[]
 }
 
+/**
+ * How a page counted the rows that match: the count a server actually used, which can be lower
+ * than the one requested (`drizzle-resource` lowers `exact` to `capped` above its `maxCount`).
+ *
+ * - `none`: no count, `rowCount` is `null`; offset pages say whether more follow in `hasNextPage`.
+ * - `exact`: `rowCount` is the total.
+ * - `capped`: the server counted up to a cap. `exact: false` means the cap was hit and more rows
+ *   match than `rowCount` (shown as `10,000+`); `exact: true` means `rowCount` is the total.
+ * - `estimated`: `rowCount` is an estimate (shown as `~10,000`).
+ */
+export type TablePageCount =
+  | { count: 'none'; rowCount: null }
+  | { count: 'exact'; rowCount: number }
+  | {
+      count: 'capped'
+      rowCount: number
+      /** `false` when the cap was hit: more rows match than `rowCount`. */
+      exact: boolean
+    }
+  | { count: 'estimated'; rowCount: number }
+
+/**
+ * Page info of an offset page. A server that leaves out `count` is read as `exact` when
+ * `rowCount` is a number. With a `capped`, `estimated`, or `none` count, `hasNextPage` decides
+ * whether the next page opens, since `rowCount` does not reach the last page.
+ */
+export type TableOffsetPageInfo = {
+  mode: 'offset'
+  pageIndex: number
+  pageSize: number
+  hasNextPage: boolean
+} & TablePageCount
+
 export interface TableOffsetPageResult<
   TRow extends GenericObject = GenericObject,
   TKey extends string = string,
 > {
   rows: TRow[]
-  pageInfo: {
-    mode: 'offset'
-    pageIndex: number
-    pageSize: number
-    hasNextPage: boolean
-    count: 'exact'
-    rowCount: number
-  }
+  pageInfo: TableOffsetPageInfo
   facets?: TableFacetResult<TKey>[]
 }
 
-export type TableCursorPageInfo =
-  | {
-      mode: 'cursor'
-      pageSize: number
-      nextCursor: string | null
-      count: 'none'
-      rowCount: null
-    }
-  | {
-      mode: 'cursor'
-      pageSize: number
-      nextCursor: string | null
-      count: 'exact'
-      rowCount: number
-    }
+export type TableCursorPageInfo = {
+  mode: 'cursor'
+  pageSize: number
+  nextCursor: string | null
+} & TablePageCount
 
 export interface TableCursorPageResult<
   TRow extends GenericObject = GenericObject,
@@ -152,6 +168,13 @@ export interface TableFacetOptionResult<TValue = unknown> {
 export interface TableFacetResult<TKey extends string = string, TValue = unknown> {
   key: TKey
   options: TableFacetOptionResult<TValue>[]
+  /**
+   * `ok` when absent. `skipped` means the server did not count this facet, because the
+   * request's count went past its cap (`reason: 'above-cap'`); its `options` are empty.
+   * Filters then show their options without counts, and say why.
+   */
+  status?: 'ok' | 'skipped'
+  reason?: 'above-cap'
   /** Rows where the field is empty; counts the `source.none` entry. */
   missing?: number
   nextCursor?: string | null

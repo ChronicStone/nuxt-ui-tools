@@ -1,6 +1,7 @@
 import type { DropdownMenuItem } from '@nuxt/ui/components/DropdownMenu.vue'
 
 import type { TableRemoteSourceRequest } from './source'
+import type { TableRowCountFlags } from './state'
 import type { TableApi } from './table-api'
 import type {
   GenericObject,
@@ -18,8 +19,13 @@ export interface TableActionContext<
   selectedRows: TRow[]
   /** `selection` targets the checked rows; `all` targets every row matching the current query. */
   scope: 'selection' | 'all'
-  /** Total rows matching the current query when known. */
+  /**
+   * Rows matching the current query when counted: the total, or with a `capped` or `estimated`
+   * count a floor or an estimate (see `matchingCountFlags`).
+   */
   matchingCount: number | null
+  /** How `matchingCount` was counted; pass it to `formatRowCount` to show `10,000+` or `~10,000`. */
+  matchingCountFlags: TableRowCountFlags
   context: TContext
   pageContext: TPageContext
   request: TableRemoteSourceRequest<TRow>

@@ -7,6 +7,7 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { useUiToolsLocale } from '#ui-tools/i18n'
 
 import { isString } from '../../../shared/utils/predicate'
+import { useRowCountFormat } from '../../composables/use-row-count-format'
 import type { TableActionController } from '../../composables/use-table-actions'
 import { useTableInternals } from '../../composables/use-table-internals'
 import type {
@@ -25,7 +26,8 @@ const props = defineProps<{
 }>()
 
 const internals = useTableInternals()
-const { locale, t } = useUiToolsLocale()
+const { t } = useUiToolsLocale()
+const formatRowCount = useRowCountFormat()
 const id = useId()
 const open = ref<boolean>(false)
 const sheetBody = useTemplateRef<HTMLElement>('sheetBody')
@@ -40,17 +42,23 @@ const count = computed(() => {
       ? t('table.selectionBar.countSelectedOne')
       : t('table.selectionBar.countSelectedOther')
   const [before = '', after = ''] = template.split('{count}')
-  const value = formatCount(targetsAll.value ? matchingCount.value : selectedCount.value)
+  const value = targetsAll.value
+    ? formatRowCount(matchingCount.value, internals.pagination.countFlags.value)
+    : formatCount(selectedCount.value)
 
   return { after, before, text: `${before}${value}${after}`, value }
 })
 const scopeOptions = computed(() => [
   {
-    count: selectedCount.value,
+    count: formatCount(selectedCount.value),
     label: t('table.selectionBar.selection'),
     value: 'selection' as const,
   },
-  { count: matchingCount.value, label: t('table.selectionBar.allResults'), value: 'all' as const },
+  {
+    count: formatRowCount(matchingCount.value, internals.pagination.countFlags.value),
+    label: t('table.selectionBar.allResults'),
+    value: 'all' as const,
+  },
 ])
 const rows = computed(() => internals.actions.bulkActions.value.map(toRow))
 const groups = computed(() =>
@@ -80,7 +88,7 @@ const dismissProps = computed(() =>
 )
 
 function formatCount(value: number) {
-  return new Intl.NumberFormat(locale.value.code).format(value)
+  return formatRowCount(value)
 }
 
 function toRow(action: TableActionController) {
@@ -209,7 +217,7 @@ function run(row: ReturnType<typeof toRow>) {
               @click="internals.selection.setBulkScope(option.value)"
             >
               <span>{{ option.label }}</span>
-              <b class="font-semibold text-primary tabular-nums">{{ formatCount(option.count) }}</b>
+              <b class="font-semibold text-primary tabular-nums">{{ option.count }}</b>
             </button>
           </div>
           <div

@@ -69,7 +69,11 @@ function createTableApiStub() {
     selectedKeys: [],
   }))
   const paginationState = computed(() => ({
+    countMode: 'exact' as const,
     hasNextPage: false,
+    isCapped: false,
+    isEstimated: false,
+    isExact: true,
     hasPreviousPage: false,
     isLoadingMore: false,
     loadMoreError: null,

@@ -14,6 +14,7 @@ import type {
   TableTextValue,
 } from '../types'
 import { resolveTableActionDefinitions, resolveTableActionLabel } from '../utils/actions'
+import { resolveTableRowCountFlags } from '../utils/row-count'
 import type { UseTableDataReturn } from './use-table-data'
 import type { useTableSelection } from './use-table-selection'
 
@@ -62,6 +63,7 @@ export function useTableActions(options: UseTableActionsParams) {
   >(() => ({
     context: toPlainRecord(options.queryContent.contextData.value),
     matchingCount: options.queryContent.data.value.rowCount ?? null,
+    matchingCountFlags: resolveTableRowCountFlags(options.queryContent.data.value),
     pageContext: toPlainRecord(options.queryContent.pageContextData.value),
     request: options.queryContent.sourceRequest.value,
     scope: options.selection.bulkScope.value,

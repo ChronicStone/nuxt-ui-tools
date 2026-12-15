@@ -10,6 +10,7 @@ import { isString, isNullish } from '../../../shared/utils/predicate'
 import { useDataListBreakpoint } from '../../composables/use-data-list-breakpoint'
 import { useDataListOverlayInset } from '../../composables/use-data-list-overlay-inset'
 import { useDataListUi } from '../../composables/use-data-list-ui'
+import { useRowCountFormat } from '../../composables/use-row-count-format'
 import type { TableActionController } from '../../composables/use-table-actions'
 import { useTableInternals } from '../../composables/use-table-internals'
 import type {
@@ -43,7 +44,8 @@ const props = withDefaults(
 const internals = useTableInternals()
 const dataListUi = useDataListUi()
 const { isMobile } = useDataListBreakpoint()
-const { locale, t } = useUiToolsLocale()
+const { t } = useUiToolsLocale()
+const formatRowCount = useRowCountFormat()
 const config = computed(() => dataListUi.ui.value.selectionActions)
 const size = computed(() => props.size ?? config.value?.size ?? 'sm')
 const ui = computed<DataListSelectionActionsUi>(() => ({ ...config.value?.ui, ...props.ui }))
@@ -78,6 +80,10 @@ const dismissProps = computed(() =>
 const actions = computed(() => internals.actions.bulkActions.value)
 const selectedCount = computed(() => internals.selection.selectedCount.value)
 const matchingCount = computed(() => internals.pagination.rowCount.value)
+/** `10,000+` when the server capped its count: "all results" never claims fewer rows than match. */
+const formattedMatching = computed(() =>
+  formatRowCount(matchingCount.value ?? 0, internals.pagination.countFlags.value),
+)
 const scopeEnabled = computed(
   () =>
     props.scope &&
@@ -124,7 +130,7 @@ defineSlots<{
 }>()
 
 function formatCount(value: number) {
-  return new Intl.NumberFormat(locale.value.code).format(value)
+  return formatRowCount(value)
 }
 
 function clearSelection() {
@@ -252,7 +258,7 @@ onBeforeUnmount(() => {
                   class="font-semibold"
                   :class="bulkScope === 'all' ? 'text-primary' : 'text-primary/70'"
                 >
-                  {{ formatCount(matchingCount ?? 0) }}
+                  {{ formattedMatching }}
                 </b>
               </button>
             </div>

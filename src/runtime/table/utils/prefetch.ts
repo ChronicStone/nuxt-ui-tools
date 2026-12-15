@@ -38,6 +38,7 @@ import {
   createTableFilterValueCodec,
   getDefaultPageSize,
   getDefaultSort,
+  getPaginationCountMode,
   getPaginationMode,
   normalizeFilterDefinition,
   parseTableFilterQueryState,
@@ -337,10 +338,7 @@ function resolvePagination(
   const pageSize = positiveInteger(queryValue(route, 'p.size')) ?? defaultPageSize
   if (mode === 'cursor') {
     return {
-      count:
-        schema.pagination && isObject(schema.pagination) && schema.pagination.mode === 'cursor'
-          ? (schema.pagination.count ?? 'none')
-          : 'none',
+      count: getPaginationCountMode(schema),
       cursor: null,
       mode: 'cursor',
       pageSize,
@@ -348,7 +346,7 @@ function resolvePagination(
   }
 
   return {
-    count: 'exact',
+    count: getPaginationCountMode(schema),
     mode: 'offset',
     pageIndex: positiveInteger(queryValue(route, 'p.page')) ?? 1,
     pageSize,

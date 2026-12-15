@@ -10,8 +10,10 @@ import { useUiToolsLocale } from '#ui-tools/i18n'
 import { isNullish } from '../../../../shared/utils/predicate'
 import { useDataListBreakpoint } from '../../../composables/use-data-list-breakpoint'
 import { useDataListUi } from '../../../composables/use-data-list-ui'
+import { useRowCountFormat } from '../../../composables/use-row-count-format'
 import { useTableInternals } from '../../../composables/use-table-internals'
 import type {
+  RowCountFormatOptions,
   DataListBadgeProps,
   DataListButtonProps,
   DataListControlSize,
@@ -37,7 +39,7 @@ const props = withDefaults(
 const internals = useTableInternals()
 const dataListUi = useDataListUi()
 const { isMobile } = useDataListBreakpoint()
-const { locale, t } = useUiToolsLocale()
+const { t } = useUiToolsLocale()
 const config = computed(() => dataListUi.ui.value.filterPanel)
 const resolvedUi = computed<DataListFilterPanelUi>(() => ({ ...config.value?.ui, ...props.ui }))
 const resolvedSize = computed(
@@ -87,8 +89,16 @@ const applyProps = computed(() =>
 const presentation = internals.filterPresentation
 const open = computed(() => presentation.panelOpen.value)
 const activeCount = computed(() => presentation.activePanelCount.value)
+const formatRowCount = useRowCountFormat()
 const matchingCount = computed(
   () => internals.pagination.rowCount.value ?? internals.pagination.loadedCount.value,
+)
+/** `10,000+` when capped, `~10,000` when estimated: the panel never claims a total it lacks. */
+const formattedMatching = computed(() =>
+  formatCount(
+    matchingCount.value,
+    internals.pagination.rowCount.value == null ? undefined : internals.pagination.countFlags.value,
+  ),
 )
 const live = computed(() => props.commitMode === 'live')
 const hasDraft = computed(() =>
@@ -108,8 +118,8 @@ defineSlots<{
   }) => VNodeChild
 }>()
 
-function formatCount(value: number) {
-  return new Intl.NumberFormat(locale.value.code).format(value).replaceAll(' ', ' ')
+function formatCount(value: number, options?: RowCountFormatOptions) {
+  return formatRowCount(value, options).replaceAll(' ', ' ')
 }
 
 function toggle() {
@@ -172,7 +182,7 @@ onMounted(() => {
           )
         "
       >
-        {{ t('table.filters.panel.matching', { count: formatCount(matchingCount) }) }}
+        {{ t('table.filters.panel.matching', { count: formattedMatching }) }}
       </span>
       <span class="flex-1" />
       <UButton
@@ -310,7 +320,7 @@ onMounted(() => {
               )
             "
           >
-            {{ t('table.filters.panel.results', { count: formatCount(matchingCount) }) }}
+            {{ t('table.filters.panel.results', { count: formattedMatching }) }}
           </span>
         </div>
         <p
@@ -354,7 +364,7 @@ onMounted(() => {
           )
         "
       >
-        {{ t('table.filters.panel.matching', { count: formatCount(matchingCount) }) }}
+        {{ t('table.filters.panel.matching', { count: formattedMatching }) }}
       </span>
       <span class="flex-1" />
       <UButton

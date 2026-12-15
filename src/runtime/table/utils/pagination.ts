@@ -5,6 +5,7 @@ import type {
   TableExternalState,
   TableSchemaView,
 } from '../types'
+import { readTableCountState } from './row-count'
 import { resolveTableRowId } from './rows'
 
 export function isTableCursorPageResult<TValue>(
@@ -31,7 +32,8 @@ export function flattenTableCursorPages(options: {
   rowKey: TableSchemaView['rowKey']
 }): TableExternalState {
   const rows = new Map<string, GenericObject>()
-  let rowCount: number | null = null
+  // The last page's count: the most recent the server reported.
+  let count = readTableCountState(null)
 
   for (const page of options.pages) {
     if (!isTableCursorPageResult(page)) {
@@ -42,8 +44,9 @@ export function flattenTableCursorPages(options: {
       rows.set(resolveTableRowId({ index, row, rowKey: options.rowKey }), row)
     }
 
-    rowCount = page.pageInfo.rowCount
+    count = readTableCountState(page.pageInfo)
   }
 
-  return { rowCount, rows: [...rows.values()] }
+  // Cursor pages say what follows through `nextCursor`, which the infinite query reads.
+  return { ...count, hasNextPage: null, rows: [...rows.values()] }
 }
