@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 
+import { useDataListOverlayInset } from '../../composables/use-data-list-overlay-inset'
+
 const MIN_THUMB = 28
 const TRACK_INSET = 4
 
 const props = defineProps<{ target: HTMLElement | null }>()
+
+// The selection bar floats over the bottom of the rows: the bars end above it, not under it.
+const overlayInset = useDataListOverlayInset()
+const lift = computed(() => overlayInset?.bottom.value ?? 0)
 
 const hasVertical = ref(false)
 const hasHorizontal = ref(false)
@@ -219,8 +225,8 @@ defineExpose({ measure: schedule })
 <template>
   <div
     v-if="hasVertical"
-    :style="{ top: `${headSize + TRACK_INSET}px` }"
-    class="nut-dl-sb nut-dl-sb--y [pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] absolute right-[3px] bottom-2 z-[6] w-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none"
+    :style="{ top: `${headSize + TRACK_INSET}px`, bottom: `${8 + lift}px` }"
+    class="nut-dl-sb nut-dl-sb--y [pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] absolute right-[3px] z-[6] w-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none"
     :class="{ 'pointer-events-auto! opacity-100': visible }"
   >
     <span
@@ -235,7 +241,8 @@ defineExpose({ measure: schedule })
   </div>
   <div
     v-if="hasHorizontal"
-    class="nut-dl-sb nut-dl-sb--x [pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] absolute right-2 bottom-[3px] left-1 z-[6] h-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none"
+    :style="{ bottom: `${3 + lift}px` }"
+    class="nut-dl-sb nut-dl-sb--x [pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] absolute right-2 left-1 z-[6] h-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none"
     :class="{ 'pointer-events-auto! opacity-100': visible }"
   >
     <span
