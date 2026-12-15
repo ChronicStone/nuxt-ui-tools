@@ -83,6 +83,10 @@ describe('dashboard page', () => {
     const tabs = wrapper.findAll('[data-dashboard-view-tabs] button')
     expect(tabs.map((tab) => tab.text())).toEqual(['Margin', 'Sales'])
     expect(wrapper.find('[data-dashboard-filter="year"]').exists()).toBe(true)
+    // Pinned from md up only: on a phone the tabs and filters scroll away with the page.
+    const pinned = wrapper.find('.md\\:sticky')
+    expect(pinned.exists()).toBe(true)
+    expect(pinned.classes()).not.toContain('sticky')
     expect(wrapper.find('[data-view="sales"]').exists()).toBe(true)
     expect(wrapper.find('[data-view="margin"]').exists()).toBe(false)
 

@@ -234,6 +234,9 @@ const rowVirtualizer = useVirtualizer(
     measureElement: (element: Element, entry: ResizeObserverEntry | undefined) =>
       measureRowHeight(element, entry),
     overscan: 16,
+    // Sizes read on the next frame: re-rendering rows inside the observer's callback resized
+    // the table again and logged « ResizeObserver loop completed » on every list
+    useAnimationFrameWithResizeObserver: true,
   })),
 )
 const virtualRows = computed(() =>
@@ -266,6 +269,7 @@ const columnVirtualizer = useVirtualizer(
     getItemKey: (index: number) => centerColumns.value[index]?.id ?? index,
     getScrollElement: () => scrollRef.value ?? null,
     horizontal: true,
+    useAnimationFrameWithResizeObserver: true,
     initialRect: { height: 0, width: bodyWidth.value },
     onChange: (instance: Virtualizer<HTMLElement, Element>) => {
       const width = instance.scrollRect?.width
@@ -457,8 +461,17 @@ function measureRow(target: Element | ComponentPublicInstance | null) {
   }
 }
 
+/** The sort a sortable column header announces: `ascending`, `descending`, or `none`. */
+function ariaSort(columnId: string) {
+  const cell = headerCellProps.value.get(columnId)
+  if (!cell?.sortable) return undefined
+  return cell.sortState === 'asc' ? 'ascending' : cell.sortState === 'desc' ? 'descending' : 'none'
+}
+
 const scrollbarsRef = useTemplateRef<{ measure: () => void }>('scrollbarsRef')
 const totalWidth = computed(() => table.getTotalSize())
+/** The overlay horizontal scrollbar sits on the bottom edge: the rows end above it. */
+const scrollsX = computed(() => bodyWidth.value > 0 && totalWidth.value > bodyWidth.value)
 const skeletonRows = computed(() => {
   const usable = bodyHeight.value - tokens.value.head
   if (usable <= 0) {
@@ -473,10 +486,14 @@ function measureBody() {
 }
 
 let resizeObserver: ResizeObserver | undefined
+let bodyFrame = 0
 onMounted(() => {
   measureBody()
   if (scrollRef.value) {
-    resizeObserver = new ResizeObserver(measureBody)
+    resizeObserver = new ResizeObserver(() => {
+      cancelAnimationFrame(bodyFrame)
+      bodyFrame = requestAnimationFrame(measureBody)
+    })
     resizeObserver.observe(scrollRef.value)
   }
   if (!rowsMounted.value) {
@@ -485,6 +502,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(rowMountFrame)
+  cancelAnimationFrame(bodyFrame)
   resizeObserver?.disconnect()
 })
 
@@ -824,6 +842,7 @@ defineExpose({ resetColumnSizing })
                   mergeDataListUiClass(undefined, undefined, ui?.th),
                 ]"
                 :data-col="slot.columnId"
+                :aria-sort="ariaSort(slot.columnId)"
                 :style="pinnedOffset(headerByColumnId.get(slot.columnId)!.column)"
               >
                 <template
@@ -1100,6 +1119,12 @@ defineExpose({ resetColumnSizing })
           />
         </slot>
       </div>
+      <div
+        v-if="scrollsX && !empty"
+        class="nut-dl-table__scrollbar-room shrink-0"
+        aria-hidden="true"
+        :style="{ height: 'calc(var(--nut-table-scrollbar-size, 5px) + 6px)' }"
+      />
       <OverlayInsetSpacer />
     </div>
     <ProgressLine

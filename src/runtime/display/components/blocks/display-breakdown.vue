@@ -51,6 +51,7 @@ const classes = computed(() =>
         mode === 'collapsible'
           ? 'flex items-center gap-3 px-4 py-2.5'
           : 'mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-dashed border-accented py-2.5',
+      totalDetail: 'text-xs text-muted tabular-nums',
       totalLabel: 'flex items-center gap-2 font-bold text-highlighted',
       totalValue: 'text-lg font-extrabold whitespace-nowrap text-highlighted tabular-nums',
       value: 'ms-auto shrink-0 whitespace-nowrap text-default tabular-nums',
@@ -125,9 +126,6 @@ function valueClass(line: DisplayBreakdownLine) {
       <div :class="classes.total">
         <span v-reveal-truncated :class="classes.totalLabel">
           <DisplayRender :content="total?.label ?? title" />
-          <span v-if="!isDisplayContentEmpty(total?.detail)" :class="classes.detail"
-            ><DisplayRender :content="total?.detail"
-          /></span>
           <DisplayChip v-if="total?.chip" :chip="total.chip" />
         </span>
         <button type="button" :class="classes.toggle" :aria-expanded="open" @click="open = !open">
@@ -138,9 +136,12 @@ function valueClass(line: DisplayBreakdownLine) {
             :class="open ? 'rotate-180' : ''"
           />
         </button>
-        <span :class="['ms-auto', classes.totalValue]"
-          ><DisplayRender :content="total?.value"
-        /></span>
+        <span class="ms-auto flex flex-col items-end">
+          <span :class="classes.totalValue"><DisplayRender :content="total?.value" /></span>
+          <span v-if="!isDisplayContentEmpty(total?.detail)" :class="classes.totalDetail"
+            ><DisplayRender :content="total?.detail"
+          /></span>
+        </span>
       </div>
       <div v-if="open" :class="classes.body">
         <div v-for="(line, index) in lines" :key="index" :class="lineClass(line)">
@@ -174,12 +175,16 @@ function valueClass(line: DisplayBreakdownLine) {
       <div v-if="total" :class="classes.total">
         <span v-reveal-truncated :class="classes.totalLabel">
           <DisplayRender :content="total.label" />
-          <span v-if="!isDisplayContentEmpty(total.detail)" :class="classes.detail"
-            ><DisplayRender :content="total.detail"
-          /></span>
           <DisplayChip v-if="total.chip" :chip="total.chip" />
         </span>
-        <span :class="classes.totalValue"><DisplayRender :content="total.value" /></span>
+        <!-- The detail (« ≈ 13 520,93 $US ») sits on its own line under the amount: inline after the
+             label it ran into the amount with no separator. -->
+        <span class="flex flex-col items-end">
+          <span :class="classes.totalValue"><DisplayRender :content="total.value" /></span>
+          <span v-if="!isDisplayContentEmpty(total.detail)" :class="classes.totalDetail"
+            ><DisplayRender :content="total.detail"
+          /></span>
+        </span>
       </div>
     </div>
     <p v-if="!isDisplayContentEmpty(footnote)" :class="classes.footnote">

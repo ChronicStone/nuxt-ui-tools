@@ -176,7 +176,8 @@ const TARGETS: TouchTarget[] = [
     selector: '.nut-dl-rowbtn',
   },
   {
-    classes: ['relative', 'before:absolute', 'before:size-11'],
+    // From md up the checkbox keeps its own 24px click layer (BI-55); the 44px one is phone-only.
+    classes: ['before:size-11'],
     mount: (breakpoint) => mountPart(TableRenderer, breakpoint, { height: '400px' }),
     name: 'selection checkbox in the table',
     selector: '.nut-dl-select',
@@ -243,6 +244,16 @@ describe('touch targets on mobile', () => {
     const control = harness.wrapper.find(target.selector)
     if (!control.exists()) return
     for (const touchClass of target.classes) expect(control.classes()).not.toContain(touchClass)
+  })
+})
+
+describe('selection checkbox click area', () => {
+  it('takes clicks in a 24px layer around the 18px box from md up', async () => {
+    harness = await mountPart(TableRenderer, 'xl', { height: '400px' })
+    const area = harness.wrapper.find('.nut-dl-select')
+    expect(area.classes()).toEqual(
+      expect.arrayContaining(['relative', 'before:absolute', 'before:size-6']),
+    )
   })
 })
 

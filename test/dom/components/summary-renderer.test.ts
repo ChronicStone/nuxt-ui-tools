@@ -332,7 +332,7 @@ describe('summary rows selection', () => {
       schema: createAccountsSchema({ rowLabel: true, summary: true }),
     })
     const first = must(rowsOf(harness)[0])
-    const check = first.find('input[type="checkbox"]')
+    const check = first.find('[role="checkbox"]')
     expect(check.attributes('aria-label')).toBe('Sélectionner Compte 001')
     expect(first.find('.nut-dl-summary__select > span').classes()).toStrictEqual(
       expect.arrayContaining(['min-h-11', 'min-w-11']),
@@ -349,7 +349,7 @@ describe('summary rows selection', () => {
   it('names a record by its position when the schema gives no label', async () => {
     harness = await mountSummary({ schema: createAccountsSchema({ summary: true }) })
     const second = must(rowsOf(harness)[1])
-    expect(second.find('input[type="checkbox"]').attributes('aria-label')).toBe(
+    expect(second.find('[role="checkbox"]').attributes('aria-label')).toBe(
       'Sélectionner la ligne 2',
     )
     expect(
@@ -361,14 +361,14 @@ describe('summary rows selection', () => {
     harness = await mountSummary({ schema: createAccountsSchema({ summary: true }) })
     const strip = harness.wrapper.find('.nut-dl-summary__header')
     expect(strip.text()).toBe('Sélectionner toutes les lignes')
-    expect(strip.find('input[type="checkbox"]').attributes('aria-label')).toBe(
+    expect(strip.find('[role="checkbox"]').attributes('aria-label')).toBe(
       'Sélectionner toutes les lignes',
     )
-    await strip.find('input[type="checkbox"]').trigger('click')
+    await strip.find('[role="checkbox"]').trigger('click')
     await harness.flush()
     expect(harness.internals.selection.selectedCount.value).toBe(60)
     expect(harness.wrapper.findAll('li.nut-dl-summary__row[data-selected="true"]')).toHaveLength(20)
-    await strip.find('input[type="checkbox"]').trigger('click')
+    await strip.find('[role="checkbox"]').trigger('click')
     await harness.flush()
     expect(harness.internals.selection.selectedCount.value).toBe(0)
   })

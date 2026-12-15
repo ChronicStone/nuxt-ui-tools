@@ -182,7 +182,10 @@ describe('display blocks', () => {
       total: { detail: '≈ 3 000 $', label: 'Total', value: '2764' },
     }
     const detailed = mount(DisplayBreakdown, { props: totalDetail })
-    expect(detailed.text()).toContain('Total≈ 3 000 $')
+    // The total's detail is a line under its amount, right-aligned, not glued to the label.
+    expect(detailed.text()).toContain('Total2764≈ 3 000 $')
+    const amount = detailed.findAll('span').find((span) => span.text() === '2764≈ 3 000 $')
+    expect(amount?.classes()).toEqual(expect.arrayContaining(['flex-col', 'items-end']))
     const folded = mount(DisplayBreakdown, { props: { ...totalDetail, mode: 'collapsible' } })
     expect(folded.text()).toContain('≈ 3 000 $')
     const collapsible = mount(DisplayBreakdown, {

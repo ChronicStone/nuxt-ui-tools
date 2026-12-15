@@ -4,7 +4,7 @@ import { h } from 'vue'
 import DataListPagination from '#ui-tools/table/components/data-list/data-list-pagination.vue'
 
 import { must } from '../../helpers/must'
-import { createAccountsSchema, createAuditSchema } from '../fixtures/accounts'
+import { createAccounts, createAccountsSchema, createAuditSchema } from '../fixtures/accounts'
 import { mountDataList, mountLoaded } from '../harness'
 import type { Harness } from '../harness'
 import { localeCode } from '../stubs/nuxt-ui-locale'
@@ -28,6 +28,18 @@ function mountFooter(
 }
 
 describe('TableFooter desktop', () => {
+  it('drops the range of the last page read once the next one fails', async () => {
+    let fail = false
+    harness = await mountFooter({ schema: createAccountsSchema({ fail: () => fail }) })
+    expect(harness.wrapper.find('.nut-dl-footer__range').text()).toBe('1 – 20 sur 60')
+
+    fail = true
+    harness.internals.filters.searchQuery.value = 'replacement request'
+    await harness.until(() => Boolean(must(harness).internals.queryContent.error.value))
+
+    expect(harness.wrapper.find('.nut-dl-footer__range').exists()).toBe(false)
+  })
+
   it('renders the localized range, page size chip and pager', async () => {
     harness = await mountFooter()
     const w = harness.wrapper
@@ -207,6 +219,15 @@ function pagerNames(mounted: Harness) {
 }
 
 describe('TableFooter accessible names', () => {
+  it('widens a three-digit page so « 120 » is never cut to « 1… »', async () => {
+    // 2,400 rows at 20 a page: the pager lists page 120.
+    harness = await mountFooter({ schema: createAccountsSchema({ rows: createAccounts(2400) }) })
+    const last = harness.wrapper
+      .findAll('.nut-dl-pager [data-ui="UButton"]')
+      .find((button) => button.attributes('aria-label') === 'Page 120 sur 120')
+    expect(must(last).classes()).toContain('w-auto')
+  })
+
   it('names the step buttons and every page in the locale', async () => {
     harness = await mountFooter()
     expect(pagerNames(harness)).toStrictEqual({

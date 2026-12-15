@@ -20,6 +20,7 @@ import type {
 } from '../types'
 import { resolveDashboardColor } from '../utils/charts'
 import { toDashboardCell } from '../utils/export'
+import { revealTruncatedTitle } from '../utils/truncation'
 import { resolveDashboardClasses } from '../utils/ui'
 import DashboardSkeleton from './block/dashboard-skeleton.vue'
 import DashboardCard from './dashboard-card.vue'
@@ -193,7 +194,13 @@ function tabulate(): DashboardDataTable {
     </template>
 
     <div :class="classes.grid" :style="gridColumns ?? undefined" :data-variant="variant">
-      <div v-for="(entry, index) in entries" :key="entry.key" :class="classes.item" data-stats-item>
+      <div
+        v-for="(entry, index) in entries"
+        :key="entry.key"
+        :class="classes.item"
+        data-stats-item
+        @pointerenter="revealTruncatedTitle"
+      >
         <div class="flex min-w-0 items-center gap-2">
           <span
             v-if="entry.icon"
@@ -205,7 +212,7 @@ function tabulate(): DashboardDataTable {
           >
             <UIcon :name="entry.icon" class="size-3.5" />
           </span>
-          <span :class="classes.label">{{ entry.label }}</span>
+          <span :class="classes.label" data-dash-truncate>{{ entry.label }}</span>
         </div>
         <div :class="classes.value">
           <span class="truncate">{{ shown[index] }}</span>

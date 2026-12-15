@@ -43,10 +43,12 @@ const definitions = computed<TableUiFilterDefinition[]>(
 const selectedDefinition = computed(() =>
   definitions.value.find((definition) => definition.key === selectedKey.value),
 )
+// Counts every filter that narrows the list, a schema default included: the phone shows « 1 »
+// while « Invalidée : non » applies, as the desktop bar shows its tag.
 const activeCount = computed(
   () =>
     definitions.value.filter(
-      (definition) => !isNullish(internals.filters.getActiveFilterState({ key: definition.key })),
+      (definition) => !isNullish(internals.filters.getFilterState({ key: definition.key })),
     ).length,
 )
 

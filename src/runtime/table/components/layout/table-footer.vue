@@ -165,6 +165,8 @@ const booting = computed(
     (internals.queryContent.status.value.isPending &&
       internals.queryContent.data.value.rows.length === 0),
 )
+/** A page that failed to load has no rows to count: the last range read would describe another page. */
+const failed = computed(() => Boolean(internals.queryContent.error.value))
 const from = computed(() =>
   hasRows.value
     ? (internals.pagination.currentPage.value - 1) * internals.pagination.pageSize.value + 1
@@ -258,7 +260,7 @@ function formatCount(value: number) {
           aria-hidden="true"
         />
         <span
-          v-else
+          v-else-if="!failed"
           :class="mergeDataListUiClass('nut-dl-footer__range tabular-nums', undefined, ui.summary)"
           role="status"
         >
@@ -418,7 +420,7 @@ function formatCount(value: number) {
               :label="pageLabel(item.value)"
               :aria-label="t('table.footer.page', { current: item.value, total: pageCountLabel })"
               :to="paginationProps.to?.(item.value)"
-              :class="pageLabel(item.value).length > 3 ? 'w-auto px-1.5' : undefined"
+              :class="pageLabel(item.value).length > 2 ? 'w-auto px-1.5' : undefined"
               :ui="{ label: 'min-w-5 text-center' }"
               square
             />

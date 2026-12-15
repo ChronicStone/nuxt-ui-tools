@@ -109,7 +109,14 @@ export interface FormRuntime {
   clearError: (path?: string | readonly string[]) => void
   focusRequest: Ref<FormFocusRequest | null>
   registerFieldElement: (path: string | readonly string[], element: HTMLElement) => () => void
-  focusField: (path: string | readonly string[]) => Promise<boolean>
+  /**
+   * Focuses a field. With `whenReady`, a field that cannot take focus yet (a select disabled while
+   * its options load) is focused once it can, unless focus moved elsewhere first.
+   */
+  focusField: (
+    path: string | readonly string[],
+    options?: { whenReady?: boolean },
+  ) => Promise<boolean>
   focusFirstInvalid: () => Promise<boolean>
   clearErrors: () => void
   submitHandler: (submitHandler?: FormSubmitHandler<FormObject>) => Promise<FormSubmitHandlerResult>

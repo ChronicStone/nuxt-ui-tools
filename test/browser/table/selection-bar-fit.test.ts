@@ -184,4 +184,29 @@ describe('selection bar on a phone', () => {
     harness.internals.selection.clearSelection()
     await harness.until(() => !document.querySelector('.nut-dl-overlay-inset'), 4000)
   })
+
+  it('lets the last table row scroll above the desktop bar', async () => {
+    await page.viewport(1280, 900)
+    harness = await mountLoaded({
+      render: () =>
+        h(
+          'div',
+          { style: { display: 'flex', height: '420px', position: 'relative', width: '1100px' } },
+          [
+            h(DataListContent, { class: 'min-h-0 flex-1', fit: 'fill' }),
+            h(DataListSelectionActions),
+          ],
+        ),
+      schema: createAccountsSchema({ rows: createAccounts(30) }),
+    })
+    harness.internals.selection.selectRows({ rowIds: ['acc-1', 'acc-2'] })
+    await harness.until(() => Boolean(document.querySelector('.nut-dl-overlay-inset')), 4000)
+    const scroller = must(document.querySelector<HTMLElement>('.nut-dl-table__scroll'))
+    scroller.scrollTop = scroller.scrollHeight
+    await harness.flush()
+
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-row-id]')]
+    const last = must(rows.at(-1)).getBoundingClientRect()
+    expect(last.bottom).toBeLessThanOrEqual(box('.nut-dl-selbar').top)
+  })
 })

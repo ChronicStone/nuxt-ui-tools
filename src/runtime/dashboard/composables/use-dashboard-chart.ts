@@ -123,19 +123,32 @@ export function useDashboardChart<TRow>(params: {
       ? resolveDashboardEmphasis(rows, barTotals, params.highlight?.(), selected)
       : null
     const leftFormat = yAxis?.format ? formats.resolve(yAxis.format) : format
+    // A rate cannot pass 100 %: its axis stops there instead of rounding up to 120 %.
+    const ceiling = (preset: unknown) =>
+      preset === 'percent' ? 100 : preset === 'ratio' ? 1 : undefined
 
     return {
       data,
       emphasis,
       labels: xLabels,
       left: {
-        ...resolveDashboardAxis(axisValues('left'), yAxis, headroom),
+        ...resolveDashboardAxis(
+          axisValues('left'),
+          yAxis,
+          headroom,
+          ceiling(yAxis?.format ?? params.format()),
+        ),
         format: leftFormat,
       },
       references,
       right: hasRight
         ? {
-            ...resolveDashboardAxis(axisValues('right'), y2Axis, headroom),
+            ...resolveDashboardAxis(
+              axisValues('right'),
+              y2Axis,
+              headroom,
+              ceiling(y2Axis?.format ?? params.format()),
+            ),
             format: y2Axis?.format ? formats.resolve(y2Axis.format) : format,
           }
         : null,

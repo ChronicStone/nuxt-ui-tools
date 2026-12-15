@@ -176,6 +176,15 @@ describe('filter tags bar', () => {
     expect(harness.internals.filterPresentation.dynamicSessionDefinition.value).toBeUndefined()
   })
 
+  it('lists filters without an order in the order the schema declares them', async () => {
+    harness = await mountTags({ schema: createAccountsSchema({ declaredOrder: true }) })
+    const w = harness.wrapper
+    await w.find('.nut-dl-tag--add').trigger('click')
+    await harness.flush()
+    const rows = w.findAll('[data-filter-stage-content] button.rounded-md')
+    expect(rows.map((row) => row.text())).toStrictEqual(['Synchronisation EDOF', 'Pays'])
+  })
+
   it('keeps the picker mounted while editing the only dynamic filter', async () => {
     const schema = createAccountsSchema()
     must(schema.filters).ui = must(must(schema.filters).ui).filter(
@@ -324,10 +333,11 @@ describe('mobile filter sheet', () => {
     const w = harness.wrapper
     expect(w.find('.nut-dl-tag--dormant').exists()).toBeFalsy()
     const trigger = w.find('.nut-dl-sheet-trigger')
-    expect(trigger.text()).toBe('')
+    expect(trigger.text()).toBe('1')
     expect(trigger.attributes('data-icon')).toBe('i-lucide-funnel')
     expect(trigger.attributes('aria-label')).toBe('Filtres')
-    expect(trigger.find('[data-ui="UBadge"]').exists()).toBeFalsy()
+    // The default « Actif » narrows the list, so the button counts it.
+    expect(trigger.find('[data-ui="UBadge"]').attributes('data-label')).toBe('1')
     expect(w.find('[data-ui="UDrawer"]').attributes('data-open')).toBe('false')
 
     await trigger.trigger('click')

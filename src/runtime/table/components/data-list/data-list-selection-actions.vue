@@ -166,13 +166,36 @@ watch(
   { flush: 'post' },
 )
 
-useResizeObserver(rootElement, () => void fit())
+// Distance from the docked bar to the bottom of the list, which an app can change through `ui.root`.
+const dockOffset = ref<number>(0)
+function measureDock() {
+  const element = rootElement.value
+  const parent = element?.offsetParent
+  dockOffset.value =
+    element && parent
+      ? Math.max(0, parent.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom)
+      : 0
+}
 
+useResizeObserver(rootElement, () => {
+  measureDock()
+  void fit()
+})
+
+// The rows end above the bar on every width, so it never hides the last row's cells.
 const overlayInset = useDataListOverlayInset()
 const { height: rootHeight } = useElementSize(rootElement)
 watchEffect(() => {
-  if (overlayInset)
-    overlayInset.bottom.value = isMobile.value && rootHeight.value ? rootHeight.value + 24 : 0
+  if (!overlayInset) return
+  if (!rootHeight.value) {
+    overlayInset.bottom.value = 0
+    return
+  }
+  overlayInset.bottom.value = isMobile.value
+    ? rootHeight.value + 24
+    : props.position === 'absolute'
+      ? rootHeight.value + dockOffset.value + 8
+      : 0
 })
 onBeforeUnmount(() => {
   if (overlayInset) overlayInset.bottom.value = 0

@@ -35,14 +35,12 @@ export function useTableFilterPresentation(options: UseTableFilterPresentationPa
   const panelCommitMode = ref<DataListFilterPanelCommitMode>('submit')
   const panelDraftFilters = ref<TableQueryStateFilterRule[]>([])
 
+  // Filters without an order keep the order the schema declares them in: the author lists the
+  // ones people use first. Sorting by key put `account.status` before `status`.
   const definitions = computed(() =>
-    [...options.filters.definitions.value].sort((left, right) => {
-      const orderDiff = resolveFilterDisplayOrder(left) - resolveFilterDisplayOrder(right)
-      if (orderDiff !== 0) {
-        return orderDiff
-      }
-      return left.key.localeCompare(right.key)
-    }),
+    [...options.filters.definitions.value].sort(
+      (left, right) => resolveFilterDisplayOrder(left) - resolveFilterDisplayOrder(right),
+    ),
   )
 
   const resolved = computed<TableResolvedFilterPresentation[]>(() =>

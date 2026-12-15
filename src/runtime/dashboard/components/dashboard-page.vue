@@ -65,7 +65,7 @@ const {
   tabs?: boolean
   /** The filter bar. Defaults to `true`. */
   filters?: boolean
-  /** Keeps the tabs and the filter bar pinned while the page scrolls. Defaults to `true`. */
+  /** Keeps the tabs and the filter bar pinned while the page scrolls, from `md` up (on a phone they scroll away). Defaults to `true`. */
   sticky?: boolean
   ui?: DashboardPageUi
 }>()
@@ -118,7 +118,9 @@ const classes = computed(() =>
         'm-0 min-w-0 truncate text-2xl leading-[1.1] font-light tracking-[-0.04em] text-highlighted md:text-[30px]',
       toolbar: [
         'z-20 bg-muted transition-shadow duration-200 data-[stuck]:shadow-[0_10px_24px_-18px_rgb(0_0_0/0.35)]',
-        sticky && 'sticky top-0',
+        // On a phone the tabs and filters scroll away with the page: pinned, they ate ~150px of an
+        // 812px screen. From md up they stay pinned.
+        sticky && 'md:sticky md:top-0',
       ]
         .filter(Boolean)
         .join(' '),

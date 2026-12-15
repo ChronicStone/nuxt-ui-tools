@@ -56,7 +56,7 @@ function findFieldElement(path: string) {
   )
 }
 
-function findFocusableElement(element: HTMLElement) {
+export function findFocusableElement(element: HTMLElement) {
   if (element.matches(focusableSelector) && isFocusableElement(element)) {
     return element
   }
