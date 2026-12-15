@@ -109,7 +109,7 @@ export function useFormRoot(params: UseFormRootParams) {
     await nextTick()
     const target = getSchemaAutoFocus(schema.value)
     if (isString(target)) {
-      await runtime.focusField(target)
+      await runtime.focusField(target, { whenReady: true })
       return
     }
     if (target === true) {
