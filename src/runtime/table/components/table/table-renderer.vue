@@ -600,8 +600,9 @@ const summaryUnit = computed(() =>
 )
 /** `10,000+` or `~9,870` when the server only gave a floor or an estimate. */
 const summaryCount = computed(() =>
+  // No break inside `10 000+` or `env. 9 870`.
   formatRowCount(summaries.count.value, summaries.countFlags.value, locale.value).replaceAll(
-    '\u202F',
+    /\s/gu,
     '\u00A0',
   ),
 )

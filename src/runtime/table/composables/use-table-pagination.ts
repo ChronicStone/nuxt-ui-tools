@@ -194,14 +194,13 @@ export function useTablePagination(options: UseTablePaginationParams) {
       () => options.queryContent.data.value,
       () => options.queryContent.status.value.isDataFetching,
       () => options.queryContent.query.isPlaceholderData.value,
-      () => options.queryContent.query.isError.value,
+      () => options.queryContent.query.isError.value && !options.queryContent.query.data.value,
     ],
-    ([data, isFetching, isPlaceholder, isError]) => {
-      // While this page's request is pending or failed, the rows on screen are the previous page's:
-      // their count and `hasNextPage` must not be filed under the current page.
-      if (options.schema.value.source.mode !== 'remote' || isFetching || isPlaceholder || isError) {
-        return
-      }
+    ([data, isFetching, isPlaceholder, failedEmpty]) => {
+      // While this page's request is pending, or failed with nothing to show, the rows on screen are
+      // the previous page's: their count and `hasNextPage` must not be filed under the current page.
+      if (options.schema.value.source.mode !== 'remote' || isFetching || isPlaceholder) return
+      if (failedEmpty) return
       const { count, exact, hasNextPage, rowCount: nextRowCount } = data
       settledRemoteCount.value = {
         count,
