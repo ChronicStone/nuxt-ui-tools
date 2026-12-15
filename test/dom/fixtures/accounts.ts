@@ -69,6 +69,8 @@ export interface AccountsSchemaOptions {
   panelFilters?: boolean
   /** Leaves status and EDOF sync without a location, so the table places them itself. */
   autoLocations?: boolean
+  /** Dynamic filters declared EDOF first, with no order, to check the picker keeps that order. */
+  declaredOrder?: boolean
   /** Adds the legal entity text filter as a dynamic tag. */
   textTag?: boolean
   statusDefault?: AccountStatus[]
@@ -130,7 +132,8 @@ export function createAccountsSchema(options: AccountsSchemaOptions = {}) {
     defaultLayout: 'table',
     filters: {
       search: { fields: ['name', 'legalEntity'], placeholder: 'Rechercher un compte…' },
-      ui: (filter) => [
+      ui: (filter) => {
+        const filters = [
         filter.option('status', {
           behavior: {
             defaultOperator: 'isAnyOf',
@@ -156,7 +159,9 @@ export function createAccountsSchema(options: AccountsSchemaOptions = {}) {
           },
           display: options.panelFilters
             ? { group: 'Identité', location: 'panel', order: 2 }
-            : { location: 'tag-dynamic', order: 2 },
+            : options.declaredOrder
+              ? { location: 'tag-dynamic' }
+              : { location: 'tag-dynamic', order: 2 },
           editor: { selection: { mode: 'multiple' } },
           label: 'Pays',
           source: options.remoteCountry
@@ -172,7 +177,11 @@ export function createAccountsSchema(options: AccountsSchemaOptions = {}) {
               },
         }),
         filter.boolean('edofSync', {
-          display: options.autoLocations ? { order: 3 } : { location: 'tag-dynamic', order: 3 },
+          display: options.declaredOrder
+            ? { location: 'tag-dynamic' }
+            : options.autoLocations
+              ? { order: 3 }
+              : { location: 'tag-dynamic', order: 3 },
           label: 'Synchronisation EDOF',
         }),
         ...(options.textTag
@@ -199,7 +208,12 @@ export function createAccountsSchema(options: AccountsSchemaOptions = {}) {
               }),
             ]
           : []),
-      ],
+        ]
+        // Swap Pays and EDOF so the declared order differs from the key order.
+        return options.declaredOrder
+          ? [filters[0]!, filters[2]!, filters[1]!, ...filters.slice(3)]
+          : filters
+      },
     },
     grid:
       options.grid === false

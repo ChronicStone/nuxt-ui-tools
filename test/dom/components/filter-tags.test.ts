@@ -176,6 +176,15 @@ describe('filter tags bar', () => {
     expect(harness.internals.filterPresentation.dynamicSessionDefinition.value).toBeUndefined()
   })
 
+  it('lists filters without an order in the order the schema declares them', async () => {
+    harness = await mountTags({ schema: createAccountsSchema({ declaredOrder: true }) })
+    const w = harness.wrapper
+    await w.find('.nut-dl-tag--add').trigger('click')
+    await harness.flush()
+    const rows = w.findAll('[data-filter-stage-content] button.rounded-md')
+    expect(rows.map((row) => row.text())).toStrictEqual(['Synchronisation EDOF', 'Pays'])
+  })
+
   it('keeps the picker mounted while editing the only dynamic filter', async () => {
     const schema = createAccountsSchema()
     must(schema.filters).ui = must(must(schema.filters).ui).filter(
