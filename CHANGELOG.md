@@ -1,3 +1,13 @@
+## v1.43.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.42.0...v1.43.0)
+
+### 🚀 Enhancements
+
+- **table:** Capped and estimated row counts for `drizzle-resource@3` endpoints. `pagination.count` takes `'none' | 'exact' | 'capped' | 'estimated'`, and the table reads what the server answered (`pageInfo.count`, `exact`, `hasNextPage`, `rowCount`); `{ rows, rowCount }` backends keep reading as exact. `countMode`, `isCapped`, `isEstimated` and `isExact` are on `table.pagination.state`, `TableActionContext.matchingCountFlags` and the footer and result-count slots, and `formatRowCount()` / the auto-imported `useRowCountFormat()` render `10,000+` or `~9,870`
+- **table:** The footer, pager, result count, selection bar and sheet, filter panel and summary row show a capped or estimated total as `10,000+` or `~9,870`. Next follows the server's `hasNextPage` past the cap, and Last is hidden without an exact total
+- **table:** A facet the server skipped above the cap (`status: 'skipped'`) keeps a filter's own values listed without counts; a facet-only filter shows a short note instead of an empty search
+
 ## v1.42.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.41.1...v1.42.0)
