@@ -420,7 +420,7 @@ function formatCount(value: number) {
               :label="pageLabel(item.value)"
               :aria-label="t('table.footer.page', { current: item.value, total: pageCountLabel })"
               :to="paginationProps.to?.(item.value)"
-              :class="pageLabel(item.value).length > 3 ? 'w-auto px-1.5' : undefined"
+              :class="pageLabel(item.value).length > 2 ? 'w-auto px-1.5' : undefined"
               :ui="{ label: 'min-w-5 text-center' }"
               square
             />
