@@ -27,7 +27,8 @@ const dataListUi = useDataListUi()
 const labels = useTableRowLabels()
 const areaClass = computed(() =>
   mergeDataListUiClass(
-    'nut-dl-select inline-flex items-center',
+    // The box stays 18px; a centred 24px layer around it takes the click (WCAG 2.5.8 target size).
+    "nut-dl-select relative inline-flex items-center before:absolute before:top-1/2 before:left-1/2 before:size-6 before:-translate-1/2 before:content-['']",
     undefined,
     dataListUi.ui.value.table?.ui?.selectControl,
   ),
