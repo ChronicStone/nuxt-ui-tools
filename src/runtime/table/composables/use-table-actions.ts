@@ -76,7 +76,9 @@ export function useTableActions(options: UseTableActionsParams) {
 
   function resolveState(definition: TableActionDefinition): TableActionState {
     const actionContext = context.value
-    const condition = resolveCondition(definition.condition, actionContext.context)
+    const condition =
+      resolveCondition(definition.condition, actionContext.context) &&
+      !resolveFlag(definition.hidden, actionContext)
     const disabled = resolveFlag(definition.disabled, actionContext)
     const loading = resolveFlag(definition.loading, actionContext)
     const requiresSelection = 'requiresSelection' in definition && definition.requiresSelection

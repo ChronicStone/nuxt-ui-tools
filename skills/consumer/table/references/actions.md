@@ -216,7 +216,21 @@ actions: [
 ```
 
 `disabledReason` takes a string, a lazy text, or a callback that receives the action context. The
-resolved text is also on `state.disabledReason` while the action is disabled. The mobile bar
+resolved text is also on `state.disabledReason` while the action is disabled.
+
+`hidden` removes an action that does not apply to the selection instead of greying it out, for
+pairs such as « Suivre » / « Ne plus suivre ». It takes a boolean or a callback that receives the
+action context, re-runs when the selection changes, and a hidden action does not run through
+`execute()`:
+
+```ts
+{
+  key: 'follow',
+  label: 'Suivre',
+  hidden: ({ selectedRows }) => selectedRows.every((row) => row.followed),
+  action: ({ selectedRows }) => follow(selectedRows),
+}
+``` The mobile bar
 reuses the `root`, `bar`, `count`, and `dismiss` ui slots, and adds `trigger` for the « Actions »
 button and `sheet` for the sheet. `props.trigger` sets that button's props.
 

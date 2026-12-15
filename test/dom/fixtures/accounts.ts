@@ -58,6 +58,8 @@ export interface AccountsSchemaOptions {
   actionLabels?: string[]
   /** Describes sync, disables archive with a reason, and colours delete as destructive. */
   actionDetails?: boolean
+  /** Hides « Passer inactif » while every selected account is already inactive. */
+  hideInactiveWhenInactive?: boolean
   rowActions?: boolean
   selection?: { mode?: boolean | 'auto'; scope?: 'page' | 'all' }
   selectionClear?: 'trigger' | 'success' | 'never'
@@ -422,6 +424,15 @@ export function createAccountsSchema(options: AccountsSchemaOptions = {}) {
               icon: 'i-lucide-clock',
               key: 'inactive',
               label: options.actionLabels?.[3] ?? 'Passer inactif',
+              ...(options.hideInactiveWhenInactive
+                ? {
+                    hidden: (context: { selectedRows: unknown[] }) =>
+                      context.selectedRows.length > 0 &&
+                      context.selectedRows.every(
+                        (row) => (row as AccountRow).status === 'inactive',
+                      ),
+                  }
+                : {}),
             },
             {
               action: () => bulkActionCalls.push('delete'),

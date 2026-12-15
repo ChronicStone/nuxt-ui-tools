@@ -39,6 +39,11 @@ export interface TableToolbarAction<
   key: string
   label?: TableTextValue
   condition?: boolean | ((context: TContext) => boolean)
+  /**
+   * Hides the action for the current selection, for an action that does not apply to it (unlike
+   * `disabled`, which shows it greyed out). Re-resolved whenever the selection changes.
+   */
+  hidden?: boolean | ((context: TableActionContext<TRow, TContext, TPageContext>) => boolean)
   disabled?: boolean | ((context: TableActionContext<TRow, TContext, TPageContext>) => boolean)
   /**
    * Why the action is disabled. The mobile actions sheet shows it under the label while the action
