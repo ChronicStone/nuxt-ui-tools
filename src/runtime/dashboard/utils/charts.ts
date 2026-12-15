@@ -159,6 +159,8 @@ export function resolveDashboardAxis(
   values: readonly (number | null | undefined)[],
   axis: DashboardAxisOptions | undefined,
   headroom = 1.05,
+  /** A bound the values cannot pass (100 for a percentage): the top never rounds above it. */
+  ceiling?: number,
 ): Pick<DashboardChartFrameAxis, 'domain' | 'ticks'> {
   const finite = values.filter((value): value is number => Number.isFinite(value))
   const integral = finite.every((value) => Number.isInteger(value))
@@ -172,7 +174,9 @@ export function resolveDashboardAxis(
       ticks: axis?.ticks,
     })
   const min = axis?.min ?? lowest
-  const top = niceDashboardMax(Math.max(0, ...finite) * headroom)
+  const highest = Math.max(0, ...finite)
+  const rounded = niceDashboardMax(highest * headroom)
+  const top = ceiling !== undefined && highest <= ceiling ? Math.min(rounded, ceiling) : rounded
   const max = axis?.max ?? (integral ? Math.ceil(top) : top)
   const nice = Math.max(1, Math.round(axis?.ticks ?? niceDashboardTickCount(max - min)))
   const count =

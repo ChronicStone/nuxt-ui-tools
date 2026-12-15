@@ -24,6 +24,7 @@ import type {
   DashboardValueFormat,
 } from '../types'
 import { resolveDashboardColor } from '../utils/charts'
+import { revealTruncatedTitle } from '../utils/truncation'
 import { toDashboardCell } from '../utils/export'
 import {
   DASHBOARD_ROW_BUTTON,
@@ -154,6 +155,19 @@ const entries = computed(() =>
     }
   }),
 )
+/**
+ * Trailing columns as wide as their longest entry, right-aligned: the shares and changes before
+ * them end on one edge, so « 38,3 % » and « 0,9 % » line up whatever the values.
+ */
+const columnStyle = (texts: string[]) => {
+  const longest = Math.max(0, ...texts.map((text) => text.length))
+  return longest ? { minWidth: `${longest}ch`, textAlign: 'right' as const } : undefined
+}
+const valueStyle = computed(() => columnStyle(entries.value.map((entry) => String(entry.value))))
+const changeStyle = computed(() =>
+  columnStyle(entries.value.map((entry) => entry.change?.label ?? '')),
+)
+
 const visible = (expanded: boolean) =>
   limit && !expanded ? entries.value.slice(0, limit) : entries.value
 
@@ -227,6 +241,7 @@ function initials(text: string) {
             (onSelect || entry.target !== undefined) && DASHBOARD_SELECTABLE_ROW,
             entry.selected && DASHBOARD_SELECTED_ROW,
           ]"
+          @pointerenter="revealTruncatedTitle"
         >
           <slot name="item" :row="entry.row" :index="entry.index">
             <span v-if="leading === 'avatar'" :class="classes.avatar">{{ entry.leading }}</span>
@@ -242,7 +257,7 @@ function initials(text: string) {
             </DashboardRing>
             <UIcon v-else-if="entry.icon" :name="entry.icon" class="size-4 shrink-0 text-dimmed" />
             <div class="min-w-0 flex-1">
-              <b :class="classes.label">{{ entry.label }}</b>
+              <b :class="classes.label" data-dash-truncate>{{ entry.label }}</b>
               <small v-if="entry.description" :class="classes.description">
                 {{ entry.description }}
               </small>
@@ -253,6 +268,7 @@ function initials(text: string) {
             <span
               v-if="entry.change"
               :data-trend="entry.change.good ? 'up' : 'down'"
+              :style="changeStyle"
               :class="[
                 classes.delta,
                 entry.change.good ? 'text-[var(--nut-dash-up)]' : 'text-[var(--nut-dash-down)]',
@@ -260,7 +276,7 @@ function initials(text: string) {
             >
               {{ entry.change.label }}
             </span>
-            <span :class="classes.value">
+            <span :class="classes.value" :style="valueStyle">
               <slot name="trailing" :row="entry.row" :index="entry.index">{{ entry.value }}</slot>
             </span>
           </slot>

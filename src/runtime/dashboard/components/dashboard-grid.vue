@@ -83,6 +83,9 @@ const style = computed(() =>
 const classes = computed(() =>
   twMerge(
     'flex min-w-0 flex-wrap empty:hidden',
+    // Separate cards end at their content: a short card beside a tall one leaves no blank half.
+    // Panels share one surface, so their cells keep the row's height.
+    props.variant === 'panels' ? 'items-stretch' : 'items-start',
     props.variant === 'panels' && [
       'overflow-hidden rounded-lg border border-default bg-(--ui-border)',
       appUi.value.grid?.panels,

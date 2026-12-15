@@ -140,6 +140,31 @@ describe('dashboard blocks', () => {
     expect(wrapper.text()).toMatch(/1\s200/u)
   })
 
+  it('gives list values one width, so the columns before them line up, and titles cut labels', async () => {
+    const { flush, sources, wrapper } = await mountScenario('list')
+
+    sources.accounts.calls[0]?.resolve([
+      { change: 12, kind: 'Company', name: 'LA PLATEFORME DE L’EMPLOI ET DE LA FORMATION', units: 1200 },
+      { change: -4, kind: 'School', name: 'Globex', units: 8 },
+    ])
+    await flush()
+    const values = wrapper.findAll('li').map((row) => row.findAll(':scope > span').at(-1)!)
+    const widths = values.map((value) => (value.element as HTMLElement).style.minWidth)
+    expect(widths[0]).toMatch(/ch$/u)
+    expect(new Set(widths).size).toBe(1)
+    expect((values[1]!.element as HTMLElement).style.textAlign).toBe('right')
+
+    const row = wrapper.find('li')
+    const label = row.find('[data-dash-truncate]').element as HTMLElement
+    Object.defineProperty(label, 'clientWidth', { configurable: true, value: 120 })
+    Object.defineProperty(label, 'scrollWidth', { configurable: true, value: 300 })
+    await row.trigger('pointerenter')
+    expect(row.attributes('title')).toBe('LA PLATEFORME DE L’EMPLOI ET DE LA FORMATION')
+    Object.defineProperty(label, 'scrollWidth', { configurable: true, value: 120 })
+    await row.trigger('pointerenter')
+    expect(row.attributes('title')).toBeUndefined()
+  })
+
   it('shows the empty state when a ready source has no rows', async () => {
     const { flush, sources, wrapper } = await mountScenario('empty-list')
 
@@ -176,6 +201,8 @@ describe('dashboard blocks', () => {
 
     const [panel, standalone] = wrapper.findAll('section[data-phase]')
     expect(wrapper.find('[data-variant="panels"]').attributes('style')).toContain('gap: 1px')
+    // Panels keep one row height; separate cards end at their content.
+    expect(wrapper.find('[data-variant="panels"]').classes()).toContain('items-stretch')
     expect(panel?.attributes('data-panel')).toBe('true')
     expect(panel?.classes()).toEqual(expect.arrayContaining(['rounded-none', 'border-0', 'px-6']))
     // Blocks forward `card`; an absent boolean prop must not turn the chrome off.

@@ -51,10 +51,27 @@ const left = computed(() => resolveDashboardXyLayer(props.frame, 'left'))
 const right = computed(() => resolveDashboardXyLayer(props.frame, 'right'))
 const hasBars = computed(() => left.value.bars.count > 0)
 
+/**
+ * Room for an axis: its widest formatted tick (about 6.8px a character at the axis size), never
+ * less than 46px, so « 1,2 M € » or « 300 k € » is not cut at the card edge.
+ */
+function axisRoom(axis: DashboardChartFrameAxis | null) {
+  if (!axis) return 46
+  const longest = Math.max(0, ...axis.ticks.map((tick) => axis.format(tick).length))
+  return Math.max(46, Math.ceil(longest * 6.8) + 12)
+}
+
+// unovis wraps a long category (« Authorized testcenter ») onto a second line: leave it room
+// instead of cutting it at the card edge.
+const WRAPPING_LABEL = 11
+const bottomRoom = computed(() =>
+  props.frame.labels.some((label) => String(label).length > WRAPPING_LABEL) ? 38 : 24,
+)
+
 const margin = computed(() => ({
-  bottom: 24,
-  left: 46,
-  right: props.frame.right ? 46 : 8,
+  bottom: bottomRoom.value,
+  left: axisRoom(props.frame.left),
+  right: props.frame.right ? axisRoom(props.frame.right) : 8,
   top: 10,
 }))
 // Line-only charts keep their first and last points off the axis labels.
