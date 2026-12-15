@@ -137,6 +137,21 @@ describe('source.none option', () => {
     ]).toStrictEqual([['~none'], ['a2', 'a5'], '~none'])
   })
 
+  it('keeps the chip whole: one value takes the value width, several get 14rem each', async () => {
+    const current = await mountTags()
+    current.internals.filters.setOptionFilterValues({ key: 'tagIds', values: ['vip'] })
+    await current.flush()
+    const label = () => current.wrapper.findAll('.nut-dl-tag__text > span.truncate')
+    expect(current.wrapper.find('.nut-dl-tag-wrap').classes()).toContain('shrink-0')
+    expect(label().map((span) => span.classes())).toStrictEqual([
+      expect.arrayContaining(['max-w-none']),
+    ])
+
+    current.internals.filters.setOptionFilterValues({ key: 'tagIds', values: ['vip', '~none'] })
+    await current.flush()
+    expect(label().every((span) => span.classes().includes('max-w-56'))).toBe(true)
+  })
+
   it('ORs with picked values and keeps its row first', async () => {
     const current = await mountTags()
     current.internals.filters.setOptionFilterValues({ key: 'tagIds', values: ['vip', '~none'] })
