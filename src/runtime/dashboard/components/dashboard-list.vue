@@ -155,19 +155,6 @@ const entries = computed(() =>
     }
   }),
 )
-/**
- * Trailing columns as wide as their longest entry, right-aligned: the shares and changes before
- * them end on one edge, so « 38,3 % » and « 0,9 % » line up whatever the values.
- */
-const columnStyle = (texts: string[]) => {
-  const longest = Math.max(0, ...texts.map((text) => text.length))
-  return longest ? { minWidth: `${longest}ch`, textAlign: 'right' as const } : undefined
-}
-const valueStyle = computed(() => columnStyle(entries.value.map((entry) => String(entry.value))))
-const changeStyle = computed(() =>
-  columnStyle(entries.value.map((entry) => entry.change?.label ?? '')),
-)
-
 const visible = (expanded: boolean) =>
   limit && !expanded ? entries.value.slice(0, limit) : entries.value
 
@@ -268,7 +255,6 @@ function initials(text: string) {
             <span
               v-if="entry.change"
               :data-trend="entry.change.good ? 'up' : 'down'"
-              :style="changeStyle"
               :class="[
                 classes.delta,
                 entry.change.good ? 'text-[var(--nut-dash-up)]' : 'text-[var(--nut-dash-down)]',
@@ -276,7 +262,7 @@ function initials(text: string) {
             >
               {{ entry.change.label }}
             </span>
-            <span :class="classes.value" :style="valueStyle">
+            <span :class="classes.value">
               <slot name="trailing" :row="entry.row" :index="entry.index">{{ entry.value }}</slot>
             </span>
           </slot>
