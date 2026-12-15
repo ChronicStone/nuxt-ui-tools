@@ -463,6 +463,8 @@ function measureRow(target: Element | ComponentPublicInstance | null) {
 
 const scrollbarsRef = useTemplateRef<{ measure: () => void }>('scrollbarsRef')
 const totalWidth = computed(() => table.getTotalSize())
+/** The overlay horizontal scrollbar sits on the bottom edge: the rows end above it. */
+const scrollsX = computed(() => bodyWidth.value > 0 && totalWidth.value > bodyWidth.value)
 const skeletonRows = computed(() => {
   const usable = bodyHeight.value - tokens.value.head
   if (usable <= 0) {
@@ -1109,6 +1111,12 @@ defineExpose({ resetColumnSizing })
           />
         </slot>
       </div>
+      <div
+        v-if="scrollsX && !empty"
+        class="nut-dl-table__scrollbar-room shrink-0"
+        aria-hidden="true"
+        :style="{ height: 'calc(var(--nut-table-scrollbar-size, 5px) + 6px)' }"
+      />
       <OverlayInsetSpacer />
     </div>
     <ProgressLine

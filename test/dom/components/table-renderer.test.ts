@@ -682,3 +682,26 @@ describe('TableRenderer internal columns', () => {
     expect(harness.wrapper.findAll('td[data-col="__row-actions"] .nut-dl-rowbtn')).toHaveLength(1)
   })
 })
+
+describe('TableRenderer horizontal scrollbar room', () => {
+  function stubBodyWidth(width: number) {
+    return vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('nut-dl-table__scroll') ? width : 0
+    })
+  }
+
+  it('ends the rows above the overlay scrollbar only while the table scrolls sideways', async () => {
+    const narrow = stubBodyWidth(300)
+    harness = await mountTable({ schema: createAccountsSchema() })
+    expect(harness.wrapper.find('.nut-dl-table__scrollbar-room').exists()).toBeTruthy()
+    harness.unmount()
+    narrow.mockRestore()
+
+    const wide = stubBodyWidth(20_000)
+    harness = await mountTable({ schema: createAccountsSchema() })
+    expect(harness.wrapper.find('.nut-dl-table__scrollbar-room').exists()).toBeFalsy()
+    wide.mockRestore()
+  })
+})
