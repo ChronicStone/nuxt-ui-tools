@@ -53,7 +53,8 @@ function measure() {
   const widths = [...copy.querySelectorAll<HTMLElement>('[data-form-option-token-measure]')].map(
     (token) => token.offsetWidth,
   )
-  const more = copy.querySelector<HTMLElement>('[data-form-option-token-more-measure]')?.offsetWidth ?? 0
+  const more =
+    copy.querySelector<HTMLElement>('[data-form-option-token-more-measure]')?.offsetWidth ?? 0
   const available = line.clientWidth
   // Not laid out (hidden, or no layout engine): nothing to fold.
   if (available === 0) {
@@ -86,6 +87,9 @@ function relayout() {
 }
 
 useResizeObserver(root, relayout)
+// The measuring copy is as wide as every token together: it resizes when a label changes without
+// the value changing (options loaded later, another language, a web font arriving).
+useResizeObserver(mirror, () => measure())
 onMounted(relayout)
 watch(
   () => props.options.map((option) => formOptionKey(option.value)).join('|'),

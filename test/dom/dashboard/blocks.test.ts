@@ -144,7 +144,12 @@ describe('dashboard blocks', () => {
     const { flush, sources, wrapper } = await mountScenario('list')
 
     sources.accounts.calls[0]?.resolve([
-      { change: 12, kind: 'Company', name: 'LA PLATEFORME DE L’EMPLOI ET DE LA FORMATION', units: 1200 },
+      {
+        change: 12,
+        kind: 'Company',
+        name: 'LA PLATEFORME DE L’EMPLOI ET DE LA FORMATION',
+        units: 1200,
+      },
       { change: -4, kind: 'School', name: 'Globex', units: 8 },
     ])
     await flush()

@@ -27,8 +27,10 @@ export function tv(config: Config) {
     return new Proxy(
       {},
       {
-        get: (_target, slot: string) => (input: { class?: unknown } = {}) =>
-          [slots[slot], ...[input.class].flat(3)].filter(Boolean).join(' '),
+        get:
+          (_target, slot: string) =>
+          (input: { class?: unknown } = {}) =>
+            [slots[slot], ...[input.class].flat(3)].filter(Boolean).join(' '),
       },
     )
   }

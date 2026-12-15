@@ -136,80 +136,80 @@ export function createAccountsSchema(options: AccountsSchemaOptions = {}) {
       search: { fields: ['name', 'legalEntity'], placeholder: 'Rechercher un compte…' },
       ui: (filter) => {
         const filters = [
-        filter.option('status', {
-          behavior: {
-            defaultOperator: 'isAnyOf',
-            ...(options.statusDefault ? { defaultValue: options.statusDefault } : {}),
-            commitMode: 'auto',
-          },
-          display: options.autoLocations ? { order: 1 } : { location: 'tag', order: 1 },
-          editor: { searchable: false, selection: { mode: 'multiple' } },
-          label: 'Statut',
-          source: {
-            options: STATUSES.map((value) => ({
-              color: STATUS_COLOR[value],
-              label: STATUS_LABEL[value],
-              value,
-            })),
-          },
-        }),
-        filter.option('country', {
-          behavior: {
-            commitMode: 'auto',
-            defaultOperator: 'isAnyOf',
-            operators: ['isAnyOf', 'is', 'isNot'],
-          },
-          display: options.panelFilters
-            ? { group: 'Identité', location: 'panel', order: 2 }
-            : options.declaredOrder
+          filter.option('status', {
+            behavior: {
+              defaultOperator: 'isAnyOf',
+              ...(options.statusDefault ? { defaultValue: options.statusDefault } : {}),
+              commitMode: 'auto',
+            },
+            display: options.autoLocations ? { order: 1 } : { location: 'tag', order: 1 },
+            editor: { searchable: false, selection: { mode: 'multiple' } },
+            label: 'Statut',
+            source: {
+              options: STATUSES.map((value) => ({
+                color: STATUS_COLOR[value],
+                label: STATUS_LABEL[value],
+                value,
+              })),
+            },
+          }),
+          filter.option('country', {
+            behavior: {
+              commitMode: 'auto',
+              defaultOperator: 'isAnyOf',
+              operators: ['isAnyOf', 'is', 'isNot'],
+            },
+            display: options.panelFilters
+              ? { group: 'Identité', location: 'panel', order: 2 }
+              : options.declaredOrder
+                ? { location: 'tag-dynamic' }
+                : { location: 'tag-dynamic', order: 2 },
+            editor: { selection: { mode: 'multiple' } },
+            label: 'Pays',
+            source: options.remoteCountry
+              ? {
+                  remote: options.remoteCountry,
+                  ...(options.remoteCountryFacet ? { facet: options.remoteCountryFacet } : {}),
+                }
+              : {
+                  facet: 'exclude-self',
+                  ...(options.embeddedFacets
+                    ? {}
+                    : { options: COUNTRIES.map((value) => ({ label: value, value })) }),
+                },
+          }),
+          filter.boolean('edofSync', {
+            display: options.declaredOrder
               ? { location: 'tag-dynamic' }
-              : { location: 'tag-dynamic', order: 2 },
-          editor: { selection: { mode: 'multiple' } },
-          label: 'Pays',
-          source: options.remoteCountry
-            ? {
-                remote: options.remoteCountry,
-                ...(options.remoteCountryFacet ? { facet: options.remoteCountryFacet } : {}),
-              }
-            : {
-                facet: 'exclude-self',
-                ...(options.embeddedFacets
-                  ? {}
-                  : { options: COUNTRIES.map((value) => ({ label: value, value })) }),
-              },
-        }),
-        filter.boolean('edofSync', {
-          display: options.declaredOrder
-            ? { location: 'tag-dynamic' }
-            : options.autoLocations
-              ? { order: 3 }
-              : { location: 'tag-dynamic', order: 3 },
-          label: 'Synchronisation EDOF',
-        }),
-        ...(options.textTag
-          ? [
-              filter.text('legalEntity', {
-                behavior: { operators: ['contains', 'is'] },
-                display: { location: 'tag-dynamic', order: 4 },
-                label: 'Entité légale',
-              }),
-            ]
-          : []),
-        ...(options.panelFilters
-          ? [
-              filter.text('legalEntity', {
-                behavior: { operators: ['contains', 'is', 'isNot'] },
-                display: { group: 'Identité', location: 'panel', order: 4 },
-                editor: { placeholder: 'Entité…' },
-                label: 'Entité légale',
-              }),
-              filter.number('contracts', {
-                behavior: { operators: ['is', 'gte', 'lte', 'between'] },
-                display: { group: 'Volumes', location: 'panel', order: 5 },
-                label: 'Contrats',
-              }),
-            ]
-          : []),
+              : options.autoLocations
+                ? { order: 3 }
+                : { location: 'tag-dynamic', order: 3 },
+            label: 'Synchronisation EDOF',
+          }),
+          ...(options.textTag
+            ? [
+                filter.text('legalEntity', {
+                  behavior: { operators: ['contains', 'is'] },
+                  display: { location: 'tag-dynamic', order: 4 },
+                  label: 'Entité légale',
+                }),
+              ]
+            : []),
+          ...(options.panelFilters
+            ? [
+                filter.text('legalEntity', {
+                  behavior: { operators: ['contains', 'is', 'isNot'] },
+                  display: { group: 'Identité', location: 'panel', order: 4 },
+                  editor: { placeholder: 'Entité…' },
+                  label: 'Entité légale',
+                }),
+                filter.number('contracts', {
+                  behavior: { operators: ['is', 'gte', 'lte', 'between'] },
+                  display: { group: 'Volumes', location: 'panel', order: 5 },
+                  label: 'Contrats',
+                }),
+              ]
+            : []),
         ]
         // Swap Pays and EDOF so the declared order differs from the key order.
         return options.declaredOrder

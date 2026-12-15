@@ -12,7 +12,10 @@ export default defineConfig({
     alias: [
       { find: /^#ui-tools\/(?<path>.*)$/u, replacement: `${root}src/runtime/$<path>` },
       { find: /^nuxt\/app$/u, replacement: `${root}test/dom/stubs/nuxt-app.ts` },
-      { find: /^#build\/ui\/checkbox$/u, replacement: `${root}test/dom/stubs/nuxt-ui/checkbox-theme.ts` },
+      {
+        find: /^#build\/ui\/checkbox$/u,
+        replacement: `${root}test/dom/stubs/nuxt-ui/checkbox-theme.ts`,
+      },
       { find: /^@nuxt\/ui\/utils\/tv$/u, replacement: `${root}test/dom/stubs/nuxt-ui/tv.ts` },
       {
         find: /^@nuxt\/ui\/composables\/useLocale$/u,

@@ -101,16 +101,18 @@ describe('grid card selection', () => {
     await must(harness.wrapper.findAll('.nut-dl-grid__select .nut-dl-select')[3]).trigger('click')
     await harness.flush()
     const tableRow = must(harness.wrapper.find('tbody tr[data-row-id="acc-4"]'))
-    expect(tableRow.find('td[data-col="__select"] [role="checkbox"]').attributes('aria-checked')).toBe(
-      'true',
-    )
+    expect(
+      tableRow.find('td[data-col="__select"] [role="checkbox"]').attributes('aria-checked'),
+    ).toBe('true')
   })
 
   it('selects and clears every row from the grid-mode select-all', async () => {
     const mounted = await mountGrid()
     const { selection } = mounted.internals
     const selectAll = mounted.wrapper.find('.nut-dl-grid__select-all')
-    expect(selectAll.find('[role="checkbox"]').attributes('aria-label')).toBe('Sélectionner toutes les lignes')
+    expect(selectAll.find('[role="checkbox"]').attributes('aria-label')).toBe(
+      'Sélectionner toutes les lignes',
+    )
 
     await selectAll.find('.nut-dl-select').trigger('click')
     await mounted.flush()

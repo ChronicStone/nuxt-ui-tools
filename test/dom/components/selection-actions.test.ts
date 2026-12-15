@@ -131,7 +131,9 @@ describe('selection actions part', () => {
       schema: createAccountsSchema({ hideInactiveWhenInactive: true }),
     })
     const labels = () =>
-      must(harness).wrapper.findAll('.nut-dl-selbar__action').map((a) => a.attributes('data-label'))
+      must(harness)
+        .wrapper.findAll('.nut-dl-selbar__action')
+        .map((a) => a.attributes('data-label'))
     harness.internals.selection.selectRows({ rowIds: ['acc-3', 'acc-6'] })
     await harness.flush()
     expect(labels()).toStrictEqual(['Exporter', 'Synchroniser', 'Archiver', 'Supprimer'])

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import theme from '#build/ui/checkbox'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import { tv } from '@nuxt/ui/utils/tv'
 import { useAppConfig } from 'nuxt/app'
 import { computed } from 'vue'
+
+import theme from '#build/ui/checkbox'
 
 import { useDataListUi } from '../../composables/use-data-list-ui'
 import { useTableRowLabels } from '../../composables/use-table-row-labels'
@@ -64,9 +65,6 @@ const ui = computed(() =>
     size: checkboxProps.value.size,
   }),
 )
-const slotClass = computed(
-  () => (checkboxProps.value.ui ?? {}) as Partial<Record<keyof typeof theme.slots, unknown>>,
-)
 const icon = computed(() =>
   state.value === 'indeterminate'
     ? (checkboxProps.value.indeterminateIcon ?? appConfig.ui?.icons?.minus ?? 'i-lucide-minus')
@@ -76,14 +74,16 @@ const icon = computed(() =>
 function toggle(event: MouseEvent) {
   event.preventDefault()
   event.stopPropagation()
+  // The 24px area around the box takes the click too, so a disabled box must refuse it here.
+  if (checkboxProps.value.disabled) return
   emit('toggle', event)
 }
 </script>
 
 <template>
   <span :class="areaClass" @click="toggle">
-    <span data-slot="root" :class="ui.root({ class: [slotClass.root, 'nut-dl-check'] })">
-      <span data-slot="container" :class="ui.container({ class: slotClass.container })">
+    <span data-slot="root" :class="ui.root({ class: 'nut-dl-check' })">
+      <span data-slot="container" :class="ui.container()">
         <button
           type="button"
           role="checkbox"
@@ -92,17 +92,17 @@ function toggle(event: MouseEvent) {
           :aria-label="ariaLabel"
           :data-state="state"
           :disabled="checkboxProps.disabled || undefined"
-          :class="ui.base({ class: slotClass.base })"
+          :class="ui.base()"
           @keydown.enter.prevent
         >
           <span
             v-if="state !== 'unchecked'"
             data-slot="indicator"
             :data-state="state"
-            :class="ui.indicator({ class: slotClass.indicator })"
+            :class="ui.indicator()"
             style="pointer-events: none"
           >
-            <UIcon :name="icon" data-slot="icon" :class="ui.icon({ class: slotClass.icon })" />
+            <UIcon :name="icon" data-slot="icon" :class="ui.icon()" />
           </span>
         </button>
       </span>

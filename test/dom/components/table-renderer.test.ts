@@ -320,7 +320,9 @@ describe('TableRenderer structure', () => {
     await harness.flush()
     expect(harness.internals.selection.selectedKeys.value).toStrictEqual(['acc-1'])
     expect(w.find('tr.nut-dl-row').classes()).toContain('nut-dl-row--selected')
-    expect(w.find('th[data-col="__select"] [role="checkbox"]').attributes('aria-checked')).toBe('mixed')
+    expect(w.find('th[data-col="__select"] [role="checkbox"]').attributes('aria-checked')).toBe(
+      'mixed',
+    )
 
     await w.find('th[data-col="__select"] [role="checkbox"]').trigger('click')
     await harness.flush()

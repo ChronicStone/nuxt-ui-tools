@@ -24,8 +24,8 @@ import type {
   DashboardValueFormat,
 } from '../types'
 import { resolveDashboardColor } from '../utils/charts'
-import { revealTruncatedTitle } from '../utils/truncation'
 import { toDashboardCell } from '../utils/export'
+import { revealTruncatedTitle } from '../utils/truncation'
 import {
   DASHBOARD_ROW_BUTTON,
   DASHBOARD_SELECTABLE_ROW,

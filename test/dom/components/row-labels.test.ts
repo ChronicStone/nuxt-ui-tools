@@ -46,9 +46,9 @@ describe('record-specific accessible names', () => {
 
   it('names the select-all checkbox for what it does', async () => {
     harness = await mountTable({ schema: createAccountsSchema({ rowLabel: true }) })
-    expect(harness.wrapper.find('th[data-col="__select"] [role="checkbox"]').attributes('aria-label')).toBe(
-      'Sélectionner toutes les lignes',
-    )
+    expect(
+      harness.wrapper.find('th[data-col="__select"] [role="checkbox"]').attributes('aria-label'),
+    ).toBe('Sélectionner toutes les lignes')
   })
 
   it('falls back to the position on the page without a `rowLabel`', async () => {
@@ -101,9 +101,9 @@ describe('record-specific accessible names', () => {
       actions: 'Actions for Compte 001',
       select: 'Select Compte 001',
     })
-    expect(harness.wrapper.find('th[data-col="__select"] [role="checkbox"]').attributes('aria-label')).toBe(
-      'Select all rows',
-    )
+    expect(
+      harness.wrapper.find('th[data-col="__select"] [role="checkbox"]').attributes('aria-label'),
+    ).toBe('Select all rows')
     harness.unmount()
 
     harness = await mountTable({ schema: createAccountsSchema() })

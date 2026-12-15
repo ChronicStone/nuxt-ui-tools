@@ -120,11 +120,15 @@ describe('TableRenderer row groups', () => {
     await header(mounted, 0).trigger('click')
     await mounted.until(() => !body(mounted).includes('b1'))
     expect(body(mounted).slice(0, 2)).toEqual(['# Business', '# General'])
-    expect(header(mounted, 0).find('button:not([role="checkbox"])').attributes('aria-expanded')).toBe('false')
+    expect(
+      header(mounted, 0).find('button:not([role="checkbox"])').attributes('aria-expanded'),
+    ).toBe('false')
 
     await header(mounted, 0).find('button:not([role="checkbox"])').trigger('click')
     await mounted.until(() => body(mounted).includes('b1'))
-    expect(header(mounted, 0).find('button:not([role="checkbox"])').attributes('aria-expanded')).toBe('true')
+    expect(
+      header(mounted, 0).find('button:not([role="checkbox"])').attributes('aria-expanded'),
+    ).toBe('true')
   })
 
   it('does not read as empty when every group is folded', async () => {

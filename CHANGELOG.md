@@ -1,3 +1,27 @@
+## v1.44.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.43.0...v1.44.0)
+
+### 🚀 Enhancements
+
+- **form:** A multiple select keeps its chosen options on one line. The tokens that do not fit fold into a `+N` token whose tooltip names them, so the control never grows past the height of the inputs beside it; the last visible token shortens its label before folding. Every chosen option is still read by assistive technology
+- **table:** A toolbar or bulk action takes `hidden: boolean | (context) => boolean` to leave the selection bar when it does not apply to the selected rows (unlike `disabled`, which greys it out). It is re-resolved whenever the selection changes
+
+### 🔥 Performance
+
+- **table:** Ticking or unticking rows is instant: the selection checkbox no longer animates its indicator, which read every row's computed style one after the other (0.4–0.8 s for a full page)
+- **table:** Row, column and body sizes are read on the next frame, so a list navigation no longer loops the resize observers
+
+### 🩹 Fixes
+
+- **table:** The pager drops its range while a page failed to load, and three-digit page numbers fit their button
+- **table:** Filters are listed in the order the schema declares them; the phone filter button counts default filters; a folded filter chip keeps each value whole instead of cutting all of them
+- **table:** The last row and the overlay scrollbars stay clear of the floating desktop selection bar, and the rows end above the overlay horizontal scrollbar
+- **table:** The row checkbox has a 24px click area on desktop, and sortable column headers announce their sort with `aria-sort`
+- **form:** A field that is still loading takes the autofocus once it can
+- **display:** A breakdown total's detail sits on its own line under the amount instead of running into it
+- **dashboard:** Axis labels fit their chart, a rate axis stops at 100 %, a cut card title or list label shows in full on hover, and phone toolbars scroll away with the page
+
 ## v1.43.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.42.0...v1.43.0)

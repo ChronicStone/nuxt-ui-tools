@@ -223,7 +223,7 @@ pairs such as « Suivre » / « Ne plus suivre ». It takes a boolean or a callb
 action context, re-runs when the selection changes, and a hidden action does not run through
 `execute()`:
 
-```ts
+````ts
 {
   key: 'follow',
   label: 'Suivre',
@@ -250,7 +250,7 @@ shape as the toolbar:
     </div>
   </template>
 </UiDataListSelectionActions>
-```
+````
 
 When using the default `<UiDataList>` assembly, the selection bar is included automatically;
 render it directly when composing granular `<UiDataListContent>` parts.
