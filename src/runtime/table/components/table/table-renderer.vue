@@ -461,6 +461,13 @@ function measureRow(target: Element | ComponentPublicInstance | null) {
   }
 }
 
+/** The sort a sortable column header announces: `ascending`, `descending`, or `none`. */
+function ariaSort(columnId: string) {
+  const cell = headerCellProps.value.get(columnId)
+  if (!cell?.sortable) return undefined
+  return cell.sortState === 'asc' ? 'ascending' : cell.sortState === 'desc' ? 'descending' : 'none'
+}
+
 const scrollbarsRef = useTemplateRef<{ measure: () => void }>('scrollbarsRef')
 const totalWidth = computed(() => table.getTotalSize())
 /** The overlay horizontal scrollbar sits on the bottom edge: the rows end above it. */
@@ -835,6 +842,7 @@ defineExpose({ resetColumnSizing })
                   mergeDataListUiClass(undefined, undefined, ui?.th),
                 ]"
                 :data-col="slot.columnId"
+                :aria-sort="ariaSort(slot.columnId)"
                 :style="pinnedOffset(headerByColumnId.get(slot.columnId)!.column)"
               >
                 <template

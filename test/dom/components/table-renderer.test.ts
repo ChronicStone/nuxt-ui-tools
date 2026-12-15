@@ -705,3 +705,19 @@ describe('TableRenderer horizontal scrollbar room', () => {
     wide.mockRestore()
   })
 })
+
+describe('TableRenderer sort announcement', () => {
+  it('sets aria-sort on the sorted header and none on the other sortable ones', async () => {
+    harness = await mountTable({ schema: createAccountsSchema() })
+    const sortOf = (col: string) =>
+      must(harness).wrapper.find(`thead th[data-col="${col}"]`).attributes('aria-sort')
+    harness.internals.tableColumns.setSortKey('status')
+    harness.internals.tableColumns.setSortDirection('desc')
+    await harness.flush()
+    expect(sortOf('status')).toBe('descending')
+    expect(sortOf('country')).toBe('none')
+    harness.internals.tableColumns.setSortDirection('asc')
+    await harness.flush()
+    expect(sortOf('status')).toBe('ascending')
+  })
+})
