@@ -234,6 +234,9 @@ const rowVirtualizer = useVirtualizer(
     measureElement: (element: Element, entry: ResizeObserverEntry | undefined) =>
       measureRowHeight(element, entry),
     overscan: 16,
+    // Sizes read on the next frame: re-rendering rows inside the observer's callback resized
+    // the table again and logged « ResizeObserver loop completed » on every list
+    useAnimationFrameWithResizeObserver: true,
   })),
 )
 const virtualRows = computed(() =>
@@ -266,6 +269,7 @@ const columnVirtualizer = useVirtualizer(
     getItemKey: (index: number) => centerColumns.value[index]?.id ?? index,
     getScrollElement: () => scrollRef.value ?? null,
     horizontal: true,
+    useAnimationFrameWithResizeObserver: true,
     initialRect: { height: 0, width: bodyWidth.value },
     onChange: (instance: Virtualizer<HTMLElement, Element>) => {
       const width = instance.scrollRect?.width
@@ -473,10 +477,14 @@ function measureBody() {
 }
 
 let resizeObserver: ResizeObserver | undefined
+let bodyFrame = 0
 onMounted(() => {
   measureBody()
   if (scrollRef.value) {
-    resizeObserver = new ResizeObserver(measureBody)
+    resizeObserver = new ResizeObserver(() => {
+      cancelAnimationFrame(bodyFrame)
+      bodyFrame = requestAnimationFrame(measureBody)
+    })
     resizeObserver.observe(scrollRef.value)
   }
   if (!rowsMounted.value) {
@@ -485,6 +493,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(rowMountFrame)
+  cancelAnimationFrame(bodyFrame)
   resizeObserver?.disconnect()
 })
 
