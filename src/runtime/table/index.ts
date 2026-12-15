@@ -1,4 +1,5 @@
 export * from './builders'
+export { useRowCountFormat } from './composables/use-row-count-format'
 export { useTable } from './composables/use-table'
 export { provideTablePreferences } from './composables/use-table-preferences'
 export type {

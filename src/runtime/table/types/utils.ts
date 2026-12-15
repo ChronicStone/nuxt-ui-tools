@@ -67,18 +67,32 @@ export interface TableSortingRule<TKey extends string = string> {
   dir: TableSortingDirection
 }
 
+/**
+ * How a table asks its source to count the rows that match, sent as `pagination.count`.
+ *
+ * - `none`: no count; the footer pages with `hasNextPage` and shows no total.
+ * - `exact`: count every row.
+ * - `capped`: count up to the server's cap (`10,000+` above it).
+ * - `estimated`: the database's estimate (`~10,000`).
+ *
+ * The server may answer with a cheaper count than the one asked: the table follows what each page
+ * reports in `pageInfo.count`.
+ */
+export type TableCountMode = 'none' | 'exact' | 'capped' | 'estimated'
+
 export interface TableOffsetPaginationRequest {
   mode: 'offset'
+  /** One-based page number. */
   pageIndex: number
   pageSize: number
-  count: 'exact'
+  count: TableCountMode
 }
 
 export interface TableCursorPaginationRequest {
   mode: 'cursor'
   cursor: string | null
   pageSize: number
-  count: 'none' | 'exact'
+  count: TableCountMode
 }
 
 export interface TableNoPaginationRequest {

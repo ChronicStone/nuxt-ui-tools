@@ -175,6 +175,9 @@ function isPrimitiveValue<TValue>(value: TValue): value is TValue & (string | nu
       :loading="state.optionSource.isLoading.value"
       :count-loading="state.optionSource.isCountLoading.value"
       :show-counts="state.optionSource.showCounts.value"
+      :empty-label="
+        state.optionSource.countsSkipped.value ? t('table.filters.options.skipped') : undefined
+      "
       :ui="ui"
       @toggle="state.toggleValue"
     />

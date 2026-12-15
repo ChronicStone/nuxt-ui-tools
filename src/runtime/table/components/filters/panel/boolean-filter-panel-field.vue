@@ -74,7 +74,7 @@ function toggle(value: string | number | boolean) {
       :entries="entries"
       :loading="optionSource.isLoading.value"
       :count-loading="optionSource.isCountLoading.value"
-      show-counts
+      :show-counts="!optionSource.countsSkipped.value"
       :ui="ui"
       @toggle="toggle"
     />

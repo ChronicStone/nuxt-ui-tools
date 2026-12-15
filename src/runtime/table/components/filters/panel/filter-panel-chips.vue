@@ -20,6 +20,8 @@ const props = defineProps<{
   loading?: boolean
   countLoading?: boolean
   showCounts?: boolean
+  /** Shown in place of the chips when there are none, such as a facet the server skipped. */
+  emptyLabel?: string
   ui?: DataListFilterPanelUi
 }>()
 const emit = defineEmits<{ toggle: [value: string | number | boolean] }>()
@@ -48,6 +50,12 @@ const CHIP_ACTIVE =
         aria-hidden="true"
       />
     </template>
+    <p
+      v-else-if="!entries.length && emptyLabel"
+      class="nut-dl-chips__empty text-[12px] leading-4 text-dimmed"
+    >
+      {{ emptyLabel }}
+    </p>
     <button
       v-for="entry in entries"
       v-else

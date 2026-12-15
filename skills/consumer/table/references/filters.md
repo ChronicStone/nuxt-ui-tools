@@ -491,6 +491,12 @@ filter.option('ownerId', {
 })
 ```
 
+A facet result may come back as `{ key, status: 'skipped', reason: 'above-cap', values: [] }` when the
+server refuses to count values over a capped result. A filter with its own `options` (or a remote
+source) keeps listing and searching them, without counts, under a one-line note. A facet-only filter has
+nothing to list: its editor drops the search field and says to filter on something else first. Give
+high-cardinality filters their own value source so they stay usable past the cap.
+
 When the options come from an endpoint that speaks the table request protocol (a remote table's
 own endpoint), `remoteTableOptions` builds the whole source: requests with the search fields, the
 sort, and cursor or offset pages, rows mapped to options, and selected values resolved by an

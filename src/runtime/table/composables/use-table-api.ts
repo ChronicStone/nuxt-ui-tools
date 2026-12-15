@@ -45,7 +45,11 @@ export function useTableApi<TSchema = TableSchemaView>(
 ): TableApi<TSchema> {
   const state: TableApi<TSchema>['state'] = {
     initialized: computed(() => params.queryContent.status.value.initialized),
-    isEmpty: computed(() => params.queryContent.data.value.rowCount === 0),
+    isEmpty: computed(() => {
+      const { rowCount, rows } = params.queryContent.data.value
+      // Without a count (`none`), the loaded rows are all there is to go by.
+      return rowCount === 0 || (rowCount === null && !rows.length)
+    }),
     isLoading: computed(() => params.queryContent.status.value.isPending),
     isRefreshing: computed(() => params.queryContent.status.value.isRefreshing),
     layout: params.layout.activeLayout,

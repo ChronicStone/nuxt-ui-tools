@@ -711,9 +711,12 @@ export default defineUiToolsLocale<Messages>({
           lte: 'at most',
         },
         options: {
+          countsSkipped: 'Too many results to show counts.',
           empty: 'No matching options.',
           loadError: 'Options could not be loaded.',
           retry: 'Retry',
+          skipped: 'Too many results to list the values.',
+          skippedHint: 'Filter on something else first.',
         },
         panel: {
           apply: 'Apply',
@@ -754,6 +757,10 @@ export default defineUiToolsLocale<Messages>({
           start: 'Start',
         },
       },
+      count: {
+        capped: '{count}+',
+        estimated: '~{count}',
+      },
       footer: {
         firstPage: 'First page',
         lastPage: 'Last page',
@@ -765,6 +772,7 @@ export default defineUiToolsLocale<Messages>({
         previousPage: 'Previous page',
         range: '{from} – {to} of {total}',
         rangeEmpty: '0 results',
+        rangeOpen: '{from} – {to}',
         rowsPerPage: 'Rows per page',
         rowsSelected: '{selected} of {total} row(s) selected.',
       },

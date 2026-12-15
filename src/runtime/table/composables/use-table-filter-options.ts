@@ -21,6 +21,7 @@ import type {
   TableBooleanFilterDefinition,
   TableFacetExecutionResult,
   TableFacetOptionResult,
+  TableFacetResult,
   TableFilterFacetConfig,
   TableFilterFacetSpec,
   TableFilterOptionEntry,
@@ -362,34 +363,35 @@ export function useTableFilterOptions(options: UseTableFilterOptionsParams) {
     }),
   )
 
-  const facetCounts = computed<TableFacetOptionResult[]>(() => {
-    if (!usesFacetCounts.value) {
-      return []
-    }
-    if (countsPagesRemotely.value) {
-      return pageFacetCounts.value
-    }
-
-    const facets =
-      isRemoteTable.value && hasPerFilterFacetQuery.value
-        ? (unref(perFilterFacetQuery.data)?.facets ?? [])
-        : options.queryContent.facets.value.facets
-
-    return (
-      facets.find((facet: { key: string }) => facet.key === options.definition.key)?.options ?? []
-    )
-  })
-
-  /** Rows where the field is empty (the facet's `missing`), shown on the none entry. */
-  const missingCount = computed<number | undefined>(() => {
-    if (!usesFacetCounts.value || !shouldDeriveCounts.value) return undefined
+  /** This filter's facet results, from wherever its counts come from. */
+  const countingFacets = computed<TableFacetResult[]>(() => {
+    if (!usesFacetCounts.value) return []
     const facets = countsPagesRemotely.value
       ? pageFacetQueries.value.flatMap((query) => query.data?.result.facets ?? [])
       : isRemoteTable.value && hasPerFilterFacetQuery.value
         ? (unref(perFilterFacetQuery.data)?.facets ?? [])
         : options.queryContent.facets.value.facets
-    const facet = facets.find((item: { key: string }) => item.key === options.definition.key)
-    return facet?.missing
+    return facets.filter((facet) => facet.key === options.definition.key)
+  })
+  /**
+   * The server did not count this facet (`status: 'skipped'`, past its count cap): options show
+   * without counts, instead of every option reading 0.
+   */
+  const countsSkipped = computed(
+    () =>
+      shouldDeriveCounts.value && countingFacets.value.some((facet) => facet.status === 'skipped'),
+  )
+
+  const facetCounts = computed<TableFacetOptionResult[]>(() => {
+    if (!usesFacetCounts.value || countsSkipped.value) return []
+    if (countsPagesRemotely.value) return pageFacetCounts.value
+    return countingFacets.value[0]?.options ?? []
+  })
+
+  /** Rows where the field is empty (the facet's `missing`), shown on the none entry. */
+  const missingCount = computed<number | undefined>(() => {
+    if (!usesFacetCounts.value || !shouldDeriveCounts.value || countsSkipped.value) return undefined
+    return countingFacets.value.find((facet) => facet.missing !== undefined)?.missing
   })
 
   const resolvedFacetCounts = computed(() =>
@@ -404,7 +406,10 @@ export function useTableFilterOptions(options: UseTableFilterOptionsParams) {
       facetCounts: resolvedFacetCounts.value,
       // Paged options without counts yet stay unknown (a placeholder) until their page is counted.
       missingCountFallback:
-        shouldResolveCounts.value && usesFacetCounts.value && !countsPagesRemotely.value
+        shouldResolveCounts.value &&
+        usesFacetCounts.value &&
+        !countsPagesRemotely.value &&
+        !countsSkipped.value
           ? 0
           : undefined,
       options: hasRemotePages.value
@@ -537,6 +542,7 @@ export function useTableFilterOptions(options: UseTableFilterOptionsParams) {
         (hasRemotePages.value ? remotePages.error.value : optionQuery.error.value) ??
         perFilterFacetQuery.error.value,
     ),
+    countsSkipped,
     facetCounts,
     filteredEntries,
     filteredTreeEntries: computed(() => filteredTreeState.value.entries),
@@ -564,7 +570,9 @@ export function useTableFilterOptions(options: UseTableFilterOptionsParams) {
       retry: remotePages.retry,
     },
     searchExpandedIds: computed(() => filteredTreeState.value.expandedIds),
-    showCounts: computed(() => shouldDeriveCounts.value && usesFacetCounts.value),
+    showCounts: computed(
+      () => shouldDeriveCounts.value && usesFacetCounts.value && !countsSkipped.value,
+    ),
     sourceEntries: selectableSourceEntries,
     sourceTreeEntries: resolvedSourceTreeEntries,
   }

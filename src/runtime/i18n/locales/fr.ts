@@ -718,9 +718,12 @@ export default defineUiToolsLocale<Messages>({
           lte: 'au plus',
         },
         options: {
+          countsSkipped: 'Trop de résultats pour afficher les nombres.',
           empty: 'Aucune option correspondante.',
           loadError: 'Impossible de charger les options.',
           retry: 'Réessayer',
+          skipped: 'Trop de résultats pour lister les valeurs.',
+          skippedHint: 'Filtrez d’abord sur un autre critère.',
         },
         panel: {
           apply: 'Appliquer',
@@ -761,6 +764,10 @@ export default defineUiToolsLocale<Messages>({
           start: 'Début',
         },
       },
+      count: {
+        capped: '{count}+',
+        estimated: 'env. {count}',
+      },
       footer: {
         firstPage: 'Première page',
         lastPage: 'Dernière page',
@@ -772,6 +779,7 @@ export default defineUiToolsLocale<Messages>({
         previousPage: 'Page précédente',
         range: '{from} – {to} sur {total}',
         rangeEmpty: '0 résultat',
+        rangeOpen: '{from} – {to}',
         rowsPerPage: 'Lignes par page',
         rowsSelected: '{selected} ligne(s) sélectionnée(s) sur {total}.',
       },

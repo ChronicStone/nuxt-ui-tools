@@ -9,7 +9,6 @@ import {
   createEnumCodec,
 } from '#ui-tools/query-state'
 
-import { isObject } from '../../shared/utils/predicate'
 import type {
   TableLayout,
   TableQueryStateFilterRule,
@@ -20,6 +19,7 @@ import {
   createTableFilterValueCodec,
   getDefaultPageSize,
   getDefaultSort,
+  getPaginationCountMode,
   getPaginationMode,
   normalizeFilterDefinition,
   parseTableFilterQueryState,
@@ -69,13 +69,7 @@ export function useQueryState(params: UseQueryStateParams) {
     }
     if (paginationMode === 'cursor') {
       return {
-        count:
-          params.schema.value.pagination &&
-          isObject(params.schema.value.pagination) &&
-          'mode' in params.schema.value.pagination &&
-          params.schema.value.pagination.mode === 'cursor'
-            ? (params.schema.value.pagination.count ?? 'none')
-            : 'none',
+        count: getPaginationCountMode(params.schema.value),
         cursor: null,
         mode: 'cursor',
         pageSize: defaultPageSize,
@@ -83,7 +77,7 @@ export function useQueryState(params: UseQueryStateParams) {
     }
 
     return {
-      count: 'exact',
+      count: getPaginationCountMode(params.schema.value),
       mode: 'offset',
       pageIndex: offsetPagination?.value.pageIndex ?? 1,
       pageSize: offsetPagination?.value.pageSize ?? defaultPageSize,
