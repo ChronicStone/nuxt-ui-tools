@@ -251,6 +251,53 @@ describe('select with rich options', () => {
     ])
   })
 
+  it('keeps a multiple selection on one line and folds what does not fit into « +N »', async () => {
+    const proto = HTMLElement.prototype
+    const clientWidth = Object.getOwnPropertyDescriptor(proto, 'clientWidth')
+    const offsetWidth = Object.getOwnPropertyDescriptor(proto, 'offsetWidth')
+    // A 150px line, 80px tokens and a 30px « +N »: one token fits beside the « +N ».
+    Object.defineProperty(proto, 'clientWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.hasAttribute('data-form-option-tokens') ? 150 : 0
+      },
+    })
+    Object.defineProperty(proto, 'offsetWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.hasAttribute('data-form-option-token-measure')) return 80
+        if (this.hasAttribute('data-form-option-token-more-measure')) return 30
+        return 0
+      },
+    })
+    try {
+      harness = await mountForm({
+        input: { statuses: ['active', 'pending', 'draft'] },
+        schema: defineFormSchema({
+          actions: [],
+          fields: [
+            { key: 'statuses', options: statuses, props: { multiple: true }, type: 'select' },
+          ],
+        }),
+      })
+      await harness.flush()
+
+      const control = harness.field('statuses').find('[data-ui-trigger]')
+      expect(control.findAll('[data-form-option-token]').map((token) => token.text())).toEqual([
+        'Actif',
+      ])
+      const more = control.find('[data-form-option-token-more]')
+      expect(more.text()).toBe('+2')
+      expect(more.attributes('title')).toBe('En attente, Brouillon')
+      // Assistive technology still reads every chosen option.
+      expect(control.text()).toContain('En attente')
+      expect(control.text()).toContain('Brouillon')
+    } finally {
+      if (clientWidth) Object.defineProperty(proto, 'clientWidth', clientWidth)
+      if (offsetWidth) Object.defineProperty(proto, 'offsetWidth', offsetWidth)
+    }
+  })
+
   it('hands renderOption the resolved option, the authored item, and the state of the option', async () => {
     const contexts: FormOptionRenderContext[] = []
     harness = await mountForm({
