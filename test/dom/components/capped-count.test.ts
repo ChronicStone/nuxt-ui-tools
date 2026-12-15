@@ -5,6 +5,7 @@ import DataListFilterTags from '#ui-tools/table/components/data-list/data-list-f
 import DataListPagination from '#ui-tools/table/components/data-list/data-list-pagination.vue'
 import DataListResultCount from '#ui-tools/table/components/data-list/data-list-result-count.vue'
 import DataListSelectionActions from '#ui-tools/table/components/data-list/data-list-selection-actions.vue'
+import TableRenderer from '#ui-tools/table/components/table/table-renderer.vue'
 import type { TableActionContext, TableRemoteSourceRequest } from '#ui-tools/table/types'
 
 import { must } from '../../helpers/must'
@@ -187,6 +188,35 @@ describe('capped counts in the API', () => {
     harness = await mountFooter({ rootRowCount: true })
     expect(harness.internals.pagination.countFlags.value).toMatchObject({ isCapped: true })
     expect(footer(harness).range).toBe('1 – 25 sur 10 000+')
+  })
+
+  it('never reads an estimated zero as empty while rows are loaded', async () => {
+    harness = await mountFooter({ answer: 'estimated', estimate: 0 })
+    expect(harness.internals.queryContent.data.value.rows.length).toBe(25)
+    expect(harness.table.state.isEmpty.value).toBe(false)
+  })
+
+  it('keeps the next page tied to the page that answered, after a failed request', async () => {
+    harness = await mountFooter({ failPages: [401] }, { page: 400 })
+    const api = harness.table.pagination
+    if (api.mode !== 'offset') throw new Error('expected offset pagination')
+    api.next()
+    const current = harness
+    await current.until(() => current.internals.queryContent.query.isError.value)
+    await settle(harness)
+    // Page 400's `hasNextPage` said 401 exists, nothing about 402.
+    expect(api.state.value).toMatchObject({ pageCount: 401, pageIndex: 401 })
+    expect(harness.internals.pagination.canNextPage.value).toBe(false)
+  })
+
+  it('marks a capped total on the summary row', async () => {
+    harness = await mountLoaded({
+      render: () => h(TableRenderer, { height: '400px' }),
+      schema: createCappedSchema({ summaries: true }),
+    })
+    const current = harness
+    await current.until(() => current.wrapper.find('tfoot .nut-dl-tf__count').exists())
+    expect(plain(harness.wrapper.find('tfoot .nut-dl-tf__count').text())).toBe('10 000+')
   })
 
   it('reads an uncounted empty result as empty', async () => {

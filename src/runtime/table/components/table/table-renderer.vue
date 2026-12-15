@@ -27,6 +27,7 @@ import {
   TREE_COLUMN_ID,
 } from '../../utils/columns/types'
 import { distributeSpareWidth } from '../../utils/columns/widths'
+import { formatRowCount } from '../../utils/row-count'
 import {
   TREE_CHECK_WIDTH,
   TREE_GAP,
@@ -597,6 +598,13 @@ const summaryLabel = computed(() => {
 const summaryUnit = computed(() =>
   t(summaries.count.value === 1 ? 'table.summaries.rowOne' : 'table.summaries.rowOther'),
 )
+/** `10,000+` or `~9,870` when the server only gave a floor or an estimate. */
+const summaryCount = computed(() =>
+  formatRowCount(summaries.count.value, summaries.countFlags.value, locale.value).replaceAll(
+    '\u202F',
+    '\u00A0',
+  ),
+)
 function formatNumber(value: TableSummaryValue) {
   return isNumber(value)
     ? new Intl.NumberFormat(locale.value.code).format(value).replaceAll(' ', '\u00A0')
@@ -1030,9 +1038,7 @@ defineExpose({ resetColumnSizing })
                   >
                     {{ summaryLabel }}
                   </span>
-                  <span class="nut-dl-tf__count tabular-nums">{{
-                    formatNumber(summaries.count.value)
-                  }}</span>
+                  <span class="nut-dl-tf__count tabular-nums">{{ summaryCount }}</span>
                   <span class="nut-dl-tf__unit -ml-1 font-normal text-muted">{{
                     summaryUnit
                   }}</span>

@@ -28,6 +28,10 @@ export interface CappedSchemaOptions {
   facet?: 'ok' | 'skipped'
   /** The country filter lists its own options; without them it lists the facet's values. */
   countryOptions?: boolean
+  /** Fails the request for these pages, as a flaky server would. */
+  failPages?: number[]
+  /** A filtered-scope summary row under the table. */
+  summaries?: boolean
   /** Also sends the total at the root, as `{ rows, rowCount }` backends do, next to the page info. */
   rootRowCount?: boolean
   onQuery?: (request: TableRemoteSourceRequest) => void
@@ -99,6 +103,7 @@ export function createCappedSchema(options: CappedSchemaOptions = {}) {
         queryFn: async () => {
           options.onQuery?.(request)
           const pageIndex = request.pagination?.mode === 'offset' ? request.pagination.pageIndex : 1
+          if (options.failPages?.includes(pageIndex)) throw new Error(`page ${pageIndex} failed`)
           const start = (pageIndex - 1) * PAGE_SIZE
           const country =
             options.facet === 'skipped'
@@ -132,7 +137,15 @@ export function createCappedSchema(options: CappedSchemaOptions = {}) {
         queryKey: ['capped', JSON.stringify(options), JSON.stringify(request)],
       }),
     }),
-    table: { columns: (column) => [column.field('name', { label: 'Nom' })] },
+    table: {
+      ...(options.summaries ? { summaries: { scope: 'filtered' as const } } : {}),
+      columns: (column) => [
+        column.field('name', { label: 'Nom' }),
+        ...(options.summaries
+          ? [column.field('country', { label: 'Pays', summary: 'count' })]
+          : []),
+      ],
+    },
     tableKey: 'capped-rows',
   })
 }

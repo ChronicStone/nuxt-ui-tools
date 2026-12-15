@@ -13,6 +13,7 @@ import type {
   TableSummaryValue,
 } from '../types'
 import type { TableRuntimeColumn } from '../utils/columns/types'
+import { exactTableCountState, resolveTableRowCountFlags } from '../utils/row-count'
 import type { useTableData } from './use-table-data'
 import type { useTableSelection } from './use-table-selection'
 
@@ -63,10 +64,23 @@ export function useTableSummaries(params: UseTableSummariesParams) {
     }
     return params.queryContent.selectableRows.value
   })
+  /** The server's total for a remote filtered scope, otherwise the rows at hand. */
+  const serverCounted = computed(
+    () =>
+      scope.value === 'filtered' &&
+      params.schema.value.source.mode !== 'client' &&
+      params.queryContent.data.value.rowCount !== null,
+  )
   const count = computed(() =>
-    scope.value === 'filtered' && params.schema.value.source.mode !== 'client'
+    serverCounted.value
       ? (params.queryContent.data.value.rowCount ?? rows.value.length)
       : rows.value.length,
+  )
+  /** How sure `count` is: a capped or estimated server total keeps its `+` or `~`. */
+  const countFlags = computed(() =>
+    resolveTableRowCountFlags(
+      serverCounted.value ? params.queryContent.data.value : exactTableCountState(count.value),
+    ),
   )
   const cells = shallowRef<Record<string, TableSummaryCell>>({})
   const loading = computed(() => Object.values(cells.value).some((cell) => cell.loading))
@@ -236,6 +250,7 @@ export function useTableSummaries(params: UseTableSummariesParams) {
     cells,
     columns,
     count,
+    countFlags,
     enabled,
     format,
     label: computed(() => config.value?.label),
