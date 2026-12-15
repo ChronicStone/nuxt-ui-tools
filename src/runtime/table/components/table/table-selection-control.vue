@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import UCheckbox from '@nuxt/ui/components/Checkbox.vue'
+import theme from '#build/ui/checkbox'
+import UIcon from '@nuxt/ui/components/Icon.vue'
+import { tv } from '@nuxt/ui/utils/tv'
+import { useAppConfig } from 'nuxt/app'
 import { computed } from 'vue'
 
 import { useDataListUi } from '../../composables/use-data-list-ui'
@@ -19,6 +22,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   toggle: [event: MouseEvent]
 }>()
+const appConfig = useAppConfig() as { ui?: { checkbox?: object; icons?: Record<string, string> } }
 const dataListUi = useDataListUi()
 const labels = useTableRowLabels()
 const areaClass = computed(() =>
@@ -41,6 +45,32 @@ const checkboxProps = computed(() =>
     dataListUi.ui.value.table?.props?.checkbox,
   ),
 )
+const state = computed(() =>
+  props.modelValue === 'indeterminate'
+    ? 'indeterminate'
+    : props.modelValue
+      ? 'checked'
+      : 'unchecked',
+)
+// The checkbox is drawn here with Nuxt UI's own checkbox theme instead of UCheckbox: its
+// indicator leaves through reka's Presence, which reads each row's computed style one after the
+// other, so unticking every row of a page blocked the page for about half a second.
+const ui = computed(() =>
+  tv({ extend: tv(theme), ...appConfig.ui?.checkbox })({
+    color: checkboxProps.value.color,
+    disabled: checkboxProps.value.disabled,
+    indicator: 'start',
+    size: checkboxProps.value.size,
+  }),
+)
+const slotClass = computed(
+  () => (checkboxProps.value.ui ?? {}) as Partial<Record<keyof typeof theme.slots, unknown>>,
+)
+const icon = computed(() =>
+  state.value === 'indeterminate'
+    ? (checkboxProps.value.indeterminateIcon ?? appConfig.ui?.icons?.minus ?? 'i-lucide-minus')
+    : (checkboxProps.value.icon ?? appConfig.ui?.icons?.check ?? 'i-lucide-check'),
+)
 
 function toggle(event: MouseEvent) {
   event.preventDefault()
@@ -51,11 +81,30 @@ function toggle(event: MouseEvent) {
 
 <template>
   <span :class="areaClass" @click="toggle">
-    <UCheckbox
-      v-bind="checkboxProps"
-      :model-value="props.modelValue"
-      :aria-label="ariaLabel"
-      class="nut-dl-check"
-    />
+    <span data-slot="root" :class="ui.root({ class: [slotClass.root, 'nut-dl-check'] })">
+      <span data-slot="container" :class="ui.container({ class: slotClass.container })">
+        <button
+          type="button"
+          role="checkbox"
+          data-slot="base"
+          :aria-checked="state === 'indeterminate' ? 'mixed' : state === 'checked'"
+          :aria-label="ariaLabel"
+          :data-state="state"
+          :disabled="checkboxProps.disabled || undefined"
+          :class="ui.base({ class: slotClass.base })"
+          @keydown.enter.prevent
+        >
+          <span
+            v-if="state !== 'unchecked'"
+            data-slot="indicator"
+            :data-state="state"
+            :class="ui.indicator({ class: slotClass.indicator })"
+            style="pointer-events: none"
+          >
+            <UIcon :name="icon" data-slot="icon" :class="ui.icon({ class: slotClass.icon })" />
+          </span>
+        </button>
+      </span>
+    </span>
   </span>
 </template>

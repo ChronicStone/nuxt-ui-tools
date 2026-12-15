@@ -51,12 +51,12 @@ describe('grid card selection', () => {
     expect(control.classes()).toEqual(
       expect.arrayContaining(['absolute', 'top-1', 'right-1', 'min-h-11', 'min-w-11']),
     )
-    const input = control.find('input')
+    const input = control.find('[role="checkbox"]')
     expect(input.attributes('aria-label')).toBe('Sélectionner Compte 001')
     expect(input.attributes('tabindex')).not.toBe('-1')
     expect(
       must(mounted.wrapper.findAll('.nut-dl-grid__select')[1])
-        .find('input')
+        .find('[role="checkbox"]')
         .attributes('aria-label'),
     ).toBe('Sélectionner Compte 002')
   })
@@ -65,7 +65,7 @@ describe('grid card selection', () => {
     const mounted = await mountGrid()
     expect(
       must(mounted.wrapper.findAll('.nut-dl-grid__select')[2])
-        .find('input')
+        .find('[role="checkbox"]')
         .attributes('aria-label'),
     ).toBe('Sélectionner la ligne 3')
   })
@@ -101,8 +101,8 @@ describe('grid card selection', () => {
     await must(harness.wrapper.findAll('.nut-dl-grid__select .nut-dl-select')[3]).trigger('click')
     await harness.flush()
     const tableRow = must(harness.wrapper.find('tbody tr[data-row-id="acc-4"]'))
-    expect(tableRow.find<HTMLInputElement>('td[data-col="__select"] input').element.checked).toBe(
-      true,
+    expect(tableRow.find('td[data-col="__select"] [role="checkbox"]').attributes('aria-checked')).toBe(
+      'true',
     )
   })
 
@@ -110,7 +110,7 @@ describe('grid card selection', () => {
     const mounted = await mountGrid()
     const { selection } = mounted.internals
     const selectAll = mounted.wrapper.find('.nut-dl-grid__select-all')
-    expect(selectAll.find('input').attributes('aria-label')).toBe('Sélectionner toutes les lignes')
+    expect(selectAll.find('[role="checkbox"]').attributes('aria-label')).toBe('Sélectionner toutes les lignes')
 
     await selectAll.find('.nut-dl-select').trigger('click')
     await mounted.flush()
@@ -128,8 +128,8 @@ describe('grid card selection', () => {
     await must(mounted.wrapper.findAll('.nut-dl-grid__select .nut-dl-select')[0]).trigger('click')
     await mounted.flush()
     expect(
-      mounted.wrapper.find('.nut-dl-grid__select-all input').attributes('data-indeterminate'),
-    ).toBe('true')
+      mounted.wrapper.find('.nut-dl-grid__select-all [role="checkbox"]').attributes('aria-checked'),
+    ).toBe('mixed')
   })
 
   it('hands a custom card the selection, and its own checkbox to place', async () => {
@@ -169,6 +169,6 @@ describe('grid card selection', () => {
     await harness.until(() => must(harness).wrapper.findAll('.custom-card').length > 0)
     const item = must(harness.wrapper.findAll('.nut-dl-grid__item')[0])
     expect(item.find('.nut-dl-grid__select').exists()).toBeTruthy()
-    expect(item.find('.custom-card').find('input').exists()).toBeFalsy()
+    expect(item.find('.custom-card').find('[role="checkbox"]').exists()).toBeFalsy()
   })
 })
