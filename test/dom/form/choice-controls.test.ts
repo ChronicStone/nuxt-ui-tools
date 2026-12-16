@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { defineFormPageSchema, defineFormPageSection, defineFormSchema } from '#ui-tools/form'
+import type { FormControlSize } from '#ui-tools/form/types'
 
 import { mountForm } from './harness'
 import { mountPage, unmountPage } from './page-harness'
@@ -83,6 +84,73 @@ describe('segmented field', () => {
     expect(track.attributes('data-size')).toBe('sm')
     expect(track.classes()).toContain('h-7')
     expect(track.find('[data-form-segmented-item]').attributes('data-size')).toBe('sm')
+    harness.unmount()
+  })
+})
+
+const FAMILIES = [
+  { label: 'Academic', value: 'academic' },
+  { label: 'General', value: 'general' },
+]
+
+describe('chip choices', () => {
+  const HEIGHTS: readonly (readonly [FormControlSize, string])[] = [
+    ['xs', 'h-6'],
+    ['sm', 'h-7'],
+    ['md', 'h-8'],
+    ['lg', 'h-9'],
+    ['xl', 'h-10'],
+  ]
+
+  it('are as tall as an input of the form control size, in every size', async () => {
+    for (const [size, height] of HEIGHTS) {
+      // oxlint-disable-next-line no-await-in-loop -- one form per size, mounted one after the other
+      const harness = await mountForm({
+        input: { family: 'general', skills: ['general'] },
+        schema: defineFormSchema({
+          actions: [],
+          ui: { control: { size } },
+          fields: [
+            { key: 'family', options: FAMILIES, props: { variant: 'chip' }, type: 'radio' },
+            {
+              key: 'skills',
+              options: FAMILIES,
+              props: { variant: 'chip' },
+              type: 'checkbox-group',
+            },
+          ],
+        }),
+      })
+      for (const key of ['family', 'skills']) {
+        const group = harness.field(key).find('[data-form-choice-chips]')
+        expect(group.attributes('data-size')).toBe(size)
+        for (const chip of group.findAll('[data-form-choice-chip]')) {
+          expect(chip.attributes('data-size')).toBe(size)
+          expect(chip.classes()).toContain(height)
+        }
+      }
+      harness.unmount()
+    }
+  })
+
+  it('follow the compact density, and a field size wins over the form size', async () => {
+    const harness = await mountForm({
+      schema: defineFormSchema({
+        actions: [],
+        ui: { density: 'compact' },
+        fields: [
+          { key: 'family', options: FAMILIES, props: { variant: 'chip' }, type: 'radio' },
+          {
+            key: 'skills',
+            options: FAMILIES,
+            props: { size: 'lg', variant: 'chip' },
+            type: 'checkbox-group',
+          },
+        ],
+      }),
+    })
+    expect(harness.field('family').find('[data-form-choice-chip]').classes()).toContain('h-7')
+    expect(harness.field('skills').find('[data-form-choice-chip]').classes()).toContain('h-9')
     harness.unmount()
   })
 })

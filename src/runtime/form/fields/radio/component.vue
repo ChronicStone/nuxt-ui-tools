@@ -20,10 +20,11 @@ const props = defineProps<{
   path: readonly string[]
 }>()
 
-const { fieldProps, form, controlProps, disabled, handleBlur, options } = useFieldControl(
-  () => props.field,
-  () => props.path,
-)
+const { fieldProps, form, controlProps, controlSize, disabled, handleBlur, options } =
+  useFieldControl(
+    () => props.field,
+    () => props.path,
+  )
 const model = computed<string | number | boolean | undefined>({
   get: () => {
     const value = form.getValue(props.path)
@@ -76,6 +77,7 @@ const groupUi = computed(() => ({
       :multiple="false"
       :disabled="disabled"
       :labelledby="labelId"
+      :size="controlSize"
       :ui="chipsUi"
       @toggle="(option) => (model = option.value)"
       @blur="handleBlur"

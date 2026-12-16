@@ -1147,7 +1147,10 @@ Options take `label`, `icon` and `disabled`.
 `radio` and `checkbox-group` take `variant: 'chip'`: each option is a chip of the control height
 on one wrapping line. An option's `tone` (a Nuxt UI color or a tone registered in
 `appConfig.nuxtUiTools.display.tones`) draws a square mark before its label; a chosen radio chip
-is raised with a ring, a chosen checkbox chip is tinted and starts with a check.
+is raised with a ring, a chosen checkbox chip is tinted and starts with a check. `props.size`
+(`xs` to `xl`, the form's control size by default) makes each chip as tall as an input of that
+size; an app that re-heights its inputs sets the same heights on `nuxtUiTools.form.chips.ui.chip`
+with `data-[size=…]:h-…`, as it does for the segmented track.
 
 ```ts
 { key: 'family', type: 'radio', props: { variant: 'chip' }, options: [

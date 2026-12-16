@@ -25,10 +25,11 @@ const props = defineProps<{
   path: readonly string[]
 }>()
 
-const { fieldProps, form, controlProps, disabled, handleBlur, options } = useFieldControl(
-  () => props.field,
-  () => props.path,
-)
+const { fieldProps, form, controlProps, controlSize, disabled, handleBlur, options } =
+  useFieldControl(
+    () => props.field,
+    () => props.path,
+  )
 const valueByKey = computed<Map<string, FormOptionValue>>(
   () => new Map(options.items.value.map((item) => [formOptionKey(item.value), item.value])),
 )
@@ -99,6 +100,7 @@ function isOptionValue(value: FormValue): value is FormOptionValue {
       :multiple="true"
       :disabled="disabled"
       :labelledby="labelId"
+      :size="controlSize"
       :ui="chipsUi"
       @toggle="toggleChip"
       @blur="handleBlur"

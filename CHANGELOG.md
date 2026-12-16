@@ -1,3 +1,16 @@
+## v1.48.1
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.48.0...v1.48.1)
+
+### 🩹 Fixes
+
+- **form:** Chip choices (`radio` and `checkbox-group` with `variant: 'chip'`) take a control size like `segmented`: `props.size` (`xs` to `xl`), the form's control size by default, makes each chip exactly as tall as an input of that size (24 / 28 / 32 / 36 / 40px), so chips stay level with the fields of their form. The group and each chip carry `data-size`, so an app that re-heights its inputs gives the chips the same height through `nuxtUiTools.form.chips.ui.chip` (`data-[size=md]:h-…`)
+- **form:** Tests: Tab focus that opens « +N », then Enter, keeps the list open
+
+### ⚠️ Behaviour changes
+
+- **form:** Chips are no longer a fixed 30px: at the default `md` control size they are 32px, like the inputs beside them
+
 ## v1.48.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.47.1...v1.48.0)

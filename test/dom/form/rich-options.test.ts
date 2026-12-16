@@ -389,6 +389,15 @@ describe('select with rich options', () => {
       expect(more.attributes('aria-expanded')).toBe('true')
       await more.trigger('keydown', { key: 'Escape' })
       expect(more.attributes('aria-expanded')).toBe('false')
+      // Tab onto « +N » opens it; an Enter right after keeps it open instead of toggling it shut.
+      await more.trigger('focusin')
+      expect(more.attributes('aria-expanded')).toBe('true')
+      await more.trigger('keydown', { key: 'Enter' })
+      expect(more.attributes('aria-expanded')).toBe('true')
+      await more.trigger('keydown', { key: 'Enter' })
+      expect(more.attributes('aria-expanded')).toBe('true')
+      await more.trigger('focusout')
+      expect(more.attributes('aria-expanded')).toBe('false')
       // The line clips instead of scrolling, so focusing « +N » never shifts the tokens.
       expect(control.find('[data-form-option-tokens]').classes()).toContain('overflow-clip')
       // Whole tokens only: the one shown keeps its full label instead of shrinking.
