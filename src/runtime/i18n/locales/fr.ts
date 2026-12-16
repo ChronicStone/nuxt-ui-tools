@@ -746,6 +746,8 @@ export default defineUiToolsLocale<Messages>({
           sortBy: 'Trier par',
         },
         date: {
+          from: 'à partir du {date}',
+          until: 'jusqu’au {date}',
           custom: 'Période personnalisée',
           end: 'Fin',
           presets: {

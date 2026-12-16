@@ -2,6 +2,7 @@
 import { CalendarDate, getLocalTimeZone } from '@internationalized/date'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UCalendar from '@nuxt/ui/components/Calendar.vue'
+import UIcon from '@nuxt/ui/components/Icon.vue'
 import UInputDate from '@nuxt/ui/components/InputDate.vue'
 import { useMediaQuery } from '@vueuse/core'
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -23,18 +24,14 @@ import { useTableInternals } from '../../../composables/use-table-internals'
 import type { TableDateFilterOperator, TableFilterOperator } from '../../../types'
 import type { TableDateFilterDefinition } from '../../../types/filters'
 import {
-  formatFilterDate,
   getDateRangeValue,
   mergeDataListUiClass,
-  resolveDataListControlGeometry,
-  resolveFilterEditorSizeClasses,
   resolveFilterTriggerIcon,
   resolveDateFilterRangeCalendarPanels,
   resolveDateFilterRangePresets,
   resolveDateFilterScalarPresets,
   resolveDateFilterUi,
 } from '../../../utils'
-import FilterEditorHeader from '../shared/filter-editor-header.vue'
 import FilterMatchModePanel from '../shared/filter-match-mode-panel.vue'
 import FilterPopoverShell from '../shared/filter-popover-shell.vue'
 import FilterStageTransition from '../shared/filter-stage-transition.vue'
@@ -65,8 +62,6 @@ const internals = useTableInternals()
 const dataListUi = useDataListUi()
 const dataListFilterUi = computed(() => dataListUi.ui.value.filterTags?.ui)
 const size = computed(() => dataListUi.ui.value.filterTags?.size ?? dataListUi.controlSize.value)
-const sizeClasses = computed(() => resolveFilterEditorSizeClasses(size.value))
-const geometry = computed(() => resolveDataListControlGeometry(size.value))
 const showHeader = computed(
   () => props.header && dataListUi.ui.value.filterTags?.props?.editorHeader !== false,
 )
@@ -141,27 +136,68 @@ const rangeCalendarPanels = computed(() =>
     mobile: isMobile.value,
   }),
 )
-const editorWidthClass = computed(() =>
-  operator.value === 'between' &&
-  filterUi.value.range.display !== 'inputs' &&
-  (rangeCalendarPanels.value > 1 || filterUi.value.range.presetsPlacement === 'side')
-    ? sizeClasses.value.wideEditor
-    : sizeClasses.value.editor,
+
+/** A phone: one column, the shortcuts as a row of chips you scroll. */
+const compact = computed(() => isMobile.value)
+/** « Effacer », not the panel's « Tout effacer »: this popover clears one filter. */
+const clearLabel = computed(() =>
+  props.definition.actions?.clear ? filterUi.value.actions.clear : t('table.filters.editor.clear'),
 )
-const rangePresetColumnClass = computed(() => {
-  if (size.value === 'xs') {
-    return 'lg:grid-cols-[10rem_minmax(0,1fr)]'
+const isRange = computed(() => operator.value === 'between')
+const showRangeInput = computed(() => isRange.value && filterUi.value.range.display !== 'calendar')
+const showRangeCalendar = computed(() => isRange.value && filterUi.value.range.display !== 'inputs')
+const showScalarInput = computed(
+  () =>
+    !isRange.value &&
+    (filterUi.value.scalar.display === 'input' ||
+      filterUi.value.scalar.display === 'input-calendar'),
+)
+const showScalarCalendar = computed(
+  () =>
+    !isRange.value &&
+    (filterUi.value.scalar.display === 'calendar' ||
+      filterUi.value.scalar.display === 'input-calendar'),
+)
+/** Range shortcuts stand in a column beside the calendar on a desktop; everywhere else they are chips. */
+const showPresetColumn = computed(
+  () =>
+    isRange.value &&
+    !compact.value &&
+    rangePresets.value.length > 0 &&
+    filterUi.value.range.presetsPlacement === 'side',
+)
+const chipPresets = computed(() => {
+  if (!isRange.value) {
+    return scalarPresets.value.map((preset) => ({
+      active: areSameCalendarDay(localDate.value, toCalendarDate(preset.value)),
+      label: preset.label,
+      pick: () => applyScalarPreset(preset.value),
+    }))
   }
-  if (size.value === 'sm') {
-    return 'lg:grid-cols-[11rem_minmax(0,1fr)]'
+  if (showPresetColumn.value) {
+    return []
   }
-  if (size.value === 'md') {
-    return 'lg:grid-cols-[12rem_minmax(0,1fr)]'
+  return rangePresets.value.map((preset) => ({
+    active: isRangePresetActive(preset.value),
+    label: preset.label,
+    pick: () => applyRangePreset(preset.value),
+  }))
+})
+const canChangeOperator = computed(() => operatorItems.value.length > 1)
+const showBack = computed(() => Boolean(props.embedded) || canChangeOperator.value)
+const filterLabel = computed(() =>
+  internals.filters.getFilterLabelText({ label: props.definition.label }),
+)
+const editorWidthClass = computed(() => {
+  if (compact.value) {
+    return 'w-[min(22rem,calc(100vw-1rem))]'
   }
-  if (size.value === 'lg') {
-    return 'lg:grid-cols-[13rem_minmax(0,1fr)]'
+  // Literal classes, so Tailwind finds them: the calendar column is 17rem a month, the shortcut column 12.5rem.
+  const twoMonths = showRangeCalendar.value && rangeCalendarPanels.value > 1
+  if (showPresetColumn.value) {
+    return twoMonths ? 'w-[46.5rem]' : 'w-[29.5rem]'
   }
-  return 'lg:grid-cols-[14rem_minmax(0,1fr)]'
+  return twoMonths ? 'w-[34rem]' : 'w-[17rem]'
 })
 
 const calendarRange = computed<
@@ -181,20 +217,12 @@ const calendarRange = computed<
   }
 })
 
-const rangeSummary = computed(() => {
-  const from = localRangeStart.value ? toJsDate(localRangeStart.value) : undefined
-  const to = localRangeEnd.value ? toJsDate(localRangeEnd.value) : undefined
-
-  if (from && to) {
-    return `${formatFilterDate({ value: from })} - ${formatFilterDate({ value: to })}`
+/** The one field of a range: both days, typed or picked, `start → end`. */
+const inputRange = computed(() => {
+  if (!localRangeStart.value && !localRangeEnd.value) {
+    return undefined
   }
-  if (from) {
-    return `${t('table.filters.operators.after')} ${formatFilterDate({ value: from })}`
-  }
-  if (to) {
-    return `${t('table.filters.operators.before')} ${formatFilterDate({ value: to })}`
-  }
-  return t('table.filters.preview.empty')
+  return { end: localRangeEnd.value, start: localRangeStart.value }
 })
 
 const session = useFilterTagSession({
@@ -359,14 +387,23 @@ function typeSingleDate<TValue>(value: TValue) {
   scheduleCommit()
 }
 
-function setRangeStart<TValue>(value: TValue) {
-  localRangeStart.value = coerceCalendarDate(value)
+function setInputRange<TValue>(value: TValue) {
+  if (!isObject(value) || isArray(value)) {
+    localRangeStart.value = undefined
+    localRangeEnd.value = undefined
+  } else {
+    localRangeStart.value = 'start' in value ? coerceCalendarDate(value.start) : undefined
+    localRangeEnd.value = 'end' in value ? coerceCalendarDate(value.end) : undefined
+  }
   scheduleCommit()
 }
 
-function setRangeEnd<TValue>(value: TValue) {
-  localRangeEnd.value = coerceCalendarDate(value)
-  scheduleCommit()
+function goBack() {
+  if (props.embedded) {
+    emit('back')
+    return
+  }
+  handleRequestMatchMode()
 }
 
 function setCalendarRange<TValue>(value: TValue) {
@@ -439,7 +476,7 @@ function areSameCalendarDay(left: CalendarDate | undefined, right: CalendarDate 
     :transitioning="stageTransitioning"
     :content-class="
       mergeDataListUiClass(
-        `${editorWidthClass} overflow-hidden p-0`,
+        `${editorWidthClass} max-w-[calc(100vw-1rem)] overflow-hidden p-0`,
         undefined,
         dataListFilterUi?.popoverContent,
       )
@@ -486,86 +523,179 @@ function areSameCalendarDay(left: CalendarDate | undefined, right: CalendarDate 
           :ui="dataListFilterUi"
           @select="handleOperatorChange"
         />
-        <div
-          v-else
-          :class="
-            mergeDataListUiClass(
-              `${editorWidthClass} w-full min-w-0 max-w-full bg-default`,
-              undefined,
-              dataListFilterUi?.editor,
-            )
-          "
-        >
-          <FilterEditorHeader
-            v-if="showHeader"
-            :label="internals.filters.getFilterLabelText({ label: definition.label })"
-            :active="preview.active"
-            :embedded="embedded"
-            :ui="dataListFilterUi"
-            @back="emit('back')"
-            @clear="clearFilter"
-          />
-          <div v-if="operator === 'between'">
+        <div v-else class="nut-dl-date min-w-0 max-w-full bg-default">
+          <!-- The width lives one level down: a host popover (the « add filter » picker) stretches
+          its direct children to its own width. -->
+          <div
+            :class="
+              mergeDataListUiClass(
+                `${editorWidthClass} flex max-h-[var(--reka-popover-content-available-height,100dvh)] max-w-full flex-col`,
+                undefined,
+                dataListFilterUi?.editor,
+              )
+            "
+          >
             <div
-              class="grid gap-0"
+              v-if="showHeader"
               :class="
-                filterUi.range.presetsPlacement === 'side' ? rangePresetColumnClass : 'grid-cols-1'
+                mergeDataListUiClass(
+                  'nut-dl-date__head flex h-10 shrink-0 items-center gap-1 border-b border-default pr-3',
+                  showBack ? 'pl-1.5' : 'pl-3',
+                  dataListFilterUi?.editorHeader,
+                )
               "
             >
+              <button
+                v-if="showBack"
+                type="button"
+                class="flex size-7 shrink-0 items-center justify-center rounded-md text-muted outline-none hover:bg-elevated hover:text-default focus-visible:ring-2 focus-visible:ring-primary/40"
+                :aria-label="t('table.filters.sheet.back')"
+                @click="goBack"
+              >
+                <UIcon name="i-lucide-chevron-left" class="size-4" />
+              </button>
+              <span class="min-w-0 truncate text-[13px] font-semibold text-highlighted">
+                {{ filterLabel }}
+              </span>
+              <button
+                v-if="canChangeOperator"
+                type="button"
+                class="shrink-0 rounded px-0.5 text-[13px] text-muted outline-none hover:text-default focus-visible:ring-2 focus-visible:ring-primary/40"
+                @click="handleRequestMatchMode"
+              >
+                {{ operatorLabel }}
+              </button>
+              <span v-else class="shrink-0 text-[13px] text-muted">{{ operatorLabel }}</span>
+            </div>
+
+            <div class="flex min-h-0 min-w-0 flex-1 overflow-y-auto">
               <div
-                v-if="rangePresets.length"
+                v-if="showPresetColumn"
                 :class="
                   mergeDataListUiClass(
-                    `border-b border-default ${sizeClasses.searchHeader} ${filterUi.range.presetsPlacement === 'side' ? 'lg:border-r lg:border-b-0' : ''}`,
+                    'nut-dl-date__presets flex w-50 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-default p-1.5',
                     undefined,
                     dataListFilterUi?.presets,
                   )
                 "
+                class="max-h-[22rem]"
               >
-                <div
-                  :class="[geometry.caption, 'font-medium uppercase tracking-[0.14em] text-muted']"
+                <button
+                  v-for="preset in rangePresets"
+                  :key="preset.label"
+                  type="button"
+                  :aria-pressed="isRangePresetActive(preset.value)"
+                  :class="
+                    mergeDataListUiClass(
+                      'flex h-8 shrink-0 items-center truncate rounded-md px-2.5 text-left text-[13px] text-default outline-none hover:bg-elevated focus-visible:ring-2 focus-visible:ring-primary/40',
+                      isRangePresetActive(preset.value)
+                        ? 'bg-primary/10 font-semibold text-highlighted hover:bg-primary/10'
+                        : undefined,
+                      dataListFilterUi?.preset,
+                    )
+                  "
+                  @click="applyRangePreset(preset.value)"
                 >
-                  {{ t('table.filters.date.range') }}
-                </div>
-
-                <div
-                  :class="[
-                    'mt-2 flex',
-                    geometry.toolbarGap,
-                    filterUi.range.presetsPlacement === 'side' ? 'flex-col' : 'flex-wrap',
-                  ]"
-                >
-                  <UButton
-                    v-for="preset in rangePresets"
-                    :key="preset.label"
-                    :variant="isRangePresetActive(preset.value) ? 'subtle' : 'ghost'"
-                    :size="size"
-                    :class="
-                      mergeDataListUiClass('justify-start', undefined, dataListFilterUi?.preset)
-                    "
-                    @click="applyRangePreset(preset.value)"
-                  >
-                    {{ preset.label }}
-                  </UButton>
-                </div>
+                  {{ preset.label }}
+                </button>
               </div>
 
               <div
-                v-if="filterUi.range.display !== 'inputs'"
                 :class="
                   mergeDataListUiClass(
-                    sizeClasses.searchHeader,
+                    'nut-dl-date__body flex min-w-0 flex-1 flex-col gap-3 p-3.5 sm:px-4',
                     undefined,
-                    dataListFilterUi?.calendar,
+                    dataListFilterUi?.inputs,
                   )
                 "
               >
+                <div
+                  v-if="isRange && chipPresets.length"
+                  :class="[
+                    'nut-dl-date__chips flex gap-1',
+                    compact
+                      ? '-mx-3.5 overflow-x-auto px-3.5 [scrollbar-width:none] sm:-mx-4 sm:px-4'
+                      : 'flex-wrap',
+                  ]"
+                >
+                  <button
+                    v-for="chip in chipPresets"
+                    :key="chip.label"
+                    type="button"
+                    :aria-pressed="chip.active"
+                    :class="
+                      mergeDataListUiClass(
+                        'flex h-7 shrink-0 items-center whitespace-nowrap rounded-md bg-elevated px-2.5 text-[12.5px] font-medium text-default outline-none hover:bg-accented/60 focus-visible:ring-2 focus-visible:ring-primary/40',
+                        chip.active ? 'bg-primary/10 font-semibold text-highlighted' : undefined,
+                        dataListFilterUi?.preset,
+                      )
+                    "
+                    @click="chip.pick"
+                  >
+                    {{ chip.label }}
+                  </button>
+                </div>
+
+                <UInputDate
+                  v-if="showRangeInput"
+                  :model-value="inputRange"
+                  range
+                  :fixed="filterUi.range.input.fixed"
+                  :highlight="filterUi.range.input.highlight"
+                  :granularity="filterUi.range.input.granularity"
+                  :hide-time-zone="filterUi.range.input.hideTimeZone"
+                  :hour-cycle="filterUi.range.input.hourCycle"
+                  leading-icon="i-lucide-calendar"
+                  separator-icon="i-lucide-arrow-right"
+                  :size="size"
+                  class="w-full"
+                  @update:model-value="setInputRange"
+                />
+
+                <UInputDate
+                  v-if="showScalarInput"
+                  :model-value="localDate"
+                  :fixed="filterUi.scalar.input.fixed"
+                  :highlight="filterUi.scalar.input.highlight"
+                  :granularity="filterUi.scalar.input.granularity"
+                  :hide-time-zone="filterUi.scalar.input.hideTimeZone"
+                  :hour-cycle="filterUi.scalar.input.hourCycle"
+                  leading-icon="i-lucide-calendar"
+                  :size="size"
+                  class="w-full"
+                  @update:model-value="typeSingleDate"
+                />
+
+                <div
+                  v-if="!isRange && chipPresets.length"
+                  :class="[
+                    'nut-dl-date__chips flex gap-1',
+                    compact ? '-mx-3.5 overflow-x-auto px-3.5 [scrollbar-width:none]' : 'flex-wrap',
+                  ]"
+                >
+                  <button
+                    v-for="chip in chipPresets"
+                    :key="chip.label"
+                    type="button"
+                    :aria-pressed="chip.active"
+                    :class="
+                      mergeDataListUiClass(
+                        'flex h-7 shrink-0 items-center whitespace-nowrap rounded-md bg-elevated px-2.5 text-[12.5px] font-medium text-default outline-none hover:bg-accented/60 focus-visible:ring-2 focus-visible:ring-primary/40',
+                        chip.active ? 'bg-primary/10 font-semibold text-highlighted' : undefined,
+                        dataListFilterUi?.preset,
+                      )
+                    "
+                    @click="chip.pick"
+                  >
+                    {{ chip.label }}
+                  </button>
+                </div>
+
                 <UCalendar
+                  v-if="showRangeCalendar"
                   :model-value="calendarRange"
                   :size="size"
-                  :calendar-label="
-                    internals.filters.getFilterLabelText({ label: definition.label })
-                  "
+                  :calendar-label="filterLabel"
                   range
                   :number-of-months="rangeCalendarPanels"
                   :paged-navigation="
@@ -583,176 +713,50 @@ function areSameCalendarDay(left: CalendarDate | undefined, right: CalendarDate 
                   }"
                   @update:model-value="setCalendarRange"
                 />
+
+                <UCalendar
+                  v-if="showScalarCalendar"
+                  :model-value="localDate"
+                  :size="size"
+                  :calendar-label="filterLabel"
+                  :fixed-weeks="filterUi.scalar.calendar.fixedWeeks"
+                  :ui="{
+                    cellTrigger: 'rounded-md',
+                    root: mergeDataListUiClass(
+                      'border-0 bg-transparent p-0',
+                      undefined,
+                      dataListFilterUi?.calendar,
+                    ),
+                  }"
+                  @update:model-value="pickSingleDate"
+                />
               </div>
             </div>
 
             <div
-              v-if="filterUi.range.display !== 'calendar'"
               :class="
                 mergeDataListUiClass(
-                  `border-t border-default ${sizeClasses.searchHeader}`,
-                  undefined,
-                  dataListFilterUi?.inputs,
-                )
-              "
-            >
-              <div :class="['flex items-center justify-between', geometry.toolbarGap]">
-                <div
-                  :class="[geometry.caption, 'font-medium uppercase tracking-[0.14em] text-muted']"
-                >
-                  {{ t('table.filters.date.custom') }}
-                </div>
-                <div :class="[geometry.caption, 'truncate text-muted']">
-                  {{ rangeSummary }}
-                </div>
-              </div>
-
-              <div :class="['mt-2 grid sm:grid-cols-2', geometry.toolbarGap]">
-                <div class="space-y-1">
-                  <span :class="[geometry.caption, 'px-1 text-muted']">{{
-                    t('table.filters.date.start')
-                  }}</span>
-                  <UInputDate
-                    :model-value="localRangeStart"
-                    leading
-                    :fixed="filterUi.range.input.fixed"
-                    :highlight="filterUi.range.input.highlight"
-                    :granularity="filterUi.range.input.granularity"
-                    :hide-time-zone="filterUi.range.input.hideTimeZone"
-                    :hour-cycle="filterUi.range.input.hourCycle"
-                    leading-icon="i-lucide-arrow-right"
-                    :size="size"
-                    class="w-full"
-                    @update:model-value="setRangeStart"
-                  />
-                </div>
-
-                <div class="space-y-1">
-                  <span :class="[geometry.caption, 'px-1 text-muted']">{{
-                    t('table.filters.date.end')
-                  }}</span>
-                  <UInputDate
-                    :model-value="localRangeEnd"
-                    leading
-                    :fixed="filterUi.range.input.fixed"
-                    :highlight="filterUi.range.input.highlight"
-                    :granularity="filterUi.range.input.granularity"
-                    :hide-time-zone="filterUi.range.input.hideTimeZone"
-                    :hour-cycle="filterUi.range.input.hourCycle"
-                    leading-icon="i-lucide-arrow-left"
-                    :size="size"
-                    class="w-full"
-                    @update:model-value="setRangeEnd"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div
-            v-else
-            :class="
-              mergeDataListUiClass(
-                `grid ${geometry.toolbarGap} ${sizeClasses.searchHeader}`,
-                undefined,
-                dataListFilterUi?.inputs,
-              )
-            "
-          >
-            <div
-              v-if="scalarPresets.length"
-              :class="
-                mergeDataListUiClass(
-                  `flex flex-wrap ${geometry.toolbarGap}`,
-                  undefined,
-                  dataListFilterUi?.presets,
+                  'nut-dl-date__foot flex items-center justify-between gap-2 border-t border-default px-2.5 py-2',
+                  compact ? 'px-3.5 py-3' : undefined,
+                  dataListFilterUi?.footer,
                 )
               "
             >
               <UButton
-                v-for="preset in scalarPresets"
-                :key="preset.label"
-                variant="ghost"
-                :size="size"
-                :class="mergeDataListUiClass(undefined, undefined, dataListFilterUi?.preset)"
-                @click="applyScalarPreset(preset.value)"
-              >
-                {{ preset.label }}
-              </UButton>
-            </div>
-
-            <UInputDate
-              v-if="
-                filterUi.scalar.display === 'input' || filterUi.scalar.display === 'input-calendar'
-              "
-              :model-value="localDate"
-              leading
-              :fixed="filterUi.scalar.input.fixed"
-              :highlight="filterUi.scalar.input.highlight"
-              :granularity="filterUi.scalar.input.granularity"
-              :hide-time-zone="filterUi.scalar.input.hideTimeZone"
-              :hour-cycle="filterUi.scalar.input.hourCycle"
-              leading-icon="i-lucide-calendar-days"
-              :size="size"
-              class="w-full"
-              @update:model-value="typeSingleDate"
-            />
-
-            <UCalendar
-              v-if="
-                filterUi.scalar.display === 'calendar' ||
-                filterUi.scalar.display === 'input-calendar'
-              "
-              :model-value="localDate"
-              :size="size"
-              :calendar-label="internals.filters.getFilterLabelText({ label: definition.label })"
-              :fixed-weeks="filterUi.scalar.calendar.fixedWeeks"
-              :ui="{
-                root: mergeDataListUiClass(
-                  'border-0 bg-transparent p-0',
-                  undefined,
-                  dataListFilterUi?.calendar,
-                ),
-                cellTrigger: 'rounded-md',
-              }"
-              @update:model-value="pickSingleDate"
-            />
-          </div>
-
-          <div
-            v-if="!autoCommit"
-            :class="
-              mergeDataListUiClass(
-                `flex items-center border-t border-default ${sizeClasses.footer} ${operator === 'between' ? 'justify-between' : 'justify-end'}`,
-                undefined,
-                dataListFilterUi?.footer,
-              )
-            "
-          >
-            <UButton
-              v-if="operator === 'between'"
-              color="neutral"
-              variant="ghost"
-              :size="size"
-              :label="filterUi.actions.clear"
-              :ui="{ base: dataListFilterUi?.clear }"
-              @click="clearFilter"
-            />
-            <div :class="['flex items-center', geometry.toolbarGap]">
-              <UButton
-                v-if="operator !== 'between'"
                 color="neutral"
                 variant="ghost"
                 :size="size"
-                :label="filterUi.actions.clear"
+                :label="clearLabel"
+                :class="compact ? 'flex-1 justify-center' : undefined"
                 :ui="{ base: dataListFilterUi?.clear }"
                 @click="clearFilter"
               />
               <UButton
                 color="neutral"
-                variant="subtle"
+                variant="solid"
                 :size="size"
                 :label="filterUi.actions.apply"
+                :class="compact ? 'flex-1 justify-center' : undefined"
                 :ui="{ base: dataListFilterUi?.apply }"
                 @click="applyFilter"
               />

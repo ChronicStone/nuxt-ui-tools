@@ -81,6 +81,11 @@ const selectedDefinition = computed(() => {
   return props.definitions.find((definition) => definition.key === selectedKey.value)
 })
 
+/** The date editor sizes itself (a shortcut column beside a month); the popover follows it. */
+const editorFitsContent = computed(
+  () => stage.value === 'editor' && selectedDefinition.value?.kind === 'date',
+)
+
 const operatorItems = computed(() =>
   isNullish(selectedKey.value)
     ? []
@@ -211,7 +216,7 @@ function toggle() {
         content: resolveDataListPopoverContentClass(
           'fit',
           mergeDataListUiClass(
-            `${sizeClasses.editor} overflow-hidden p-0`,
+            `${editorFitsContent ? '' : sizeClasses.editor} overflow-hidden p-0`,
             undefined,
             ui?.popoverContent,
           ),

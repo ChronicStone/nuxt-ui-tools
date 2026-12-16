@@ -123,6 +123,10 @@ export interface UiToolsTableMessages {
       custom: string
       start: string
       end: string
+      /** Tag text of a range with only a start, `{date}` is the formatted day. */
+      from: string
+      /** Tag text of a range with only an end, `{date}` is the formatted day. */
+      until: string
       presets: {
         today: string
         yesterday: string

@@ -1,3 +1,22 @@
+## v1.47.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.46.0...v1.47.0)
+
+### 🚀 Enhancements
+
+- **table:** The date filter popover is rebuilt as two lean variants. The operator is picked in the step before; the header reads « label · operator » (« Date de facture entre »), and the operator word, or the ← before it, goes back to that step
+- **table:** Range (`between`): the shortcuts stand in one column beside a single month, above which one field holds both days (`01/11/2026 → 30/11/2026`, Nuxt UI `UInputDate` in range mode). `presetsPlacement: 'top'` turns the shortcuts into chips above the field
+- **table:** Single date (`is`, `isNot`, `before`, `after`): a 17rem popover with the field, the shortcuts as chips, and the calendar
+- **table:** Effacer / Appliquer always close the popover, whatever the commit mode; the clear button reads « Effacer » (one filter), not « Tout effacer », unless `actions.clear` says otherwise
+- **table:** On a phone the shortcuts become one row of chips that scrolls sideways, the buttons run full width, and the popover never grows past the room under (or over) its tag: the middle scrolls
+- **table:** A range tag reads as short as the range allows: a whole month « nov. 2026 », a whole year « 2025 », « 1 – 16 déc. 2026 », « 17 nov. – 16 déc. 2026 »; a range open on one side « à partir du 1 déc. 2026 » / « jusqu’au 30 nov. 2026 » (new messages `table.filters.date.from` / `until`). A `preview.rangeFormatter` still wins
+
+### ⚠️ Behaviour changes
+
+- **table:** `editor.scalar.display` defaults to `'input-calendar'` (was `'calendar'`)
+- **table:** The default range summary changed from « a - b » to the forms above
+- **table:** The « Filtre » picker sizes its popover to the date editor instead of the fixed editor width
+
 ## v1.46.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.45.0...v1.46.0)
