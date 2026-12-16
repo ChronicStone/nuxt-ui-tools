@@ -111,6 +111,14 @@ export interface FormPageNavigationConfig {
   minSections?: number
 }
 
+/** Widths of the main and side columns of a page with `aside` sections, as CSS lengths. */
+export interface FormPageAsideColumnConfig {
+  /** Width of the side column. Defaults to `--nut-form-page-aside-width`, else 372px. */
+  width?: string
+  /** Narrowest the main sections may get beside the side column. Defaults to 48rem. */
+  mainMin?: string
+}
+
 /**
  * Schema accepted by `defineFormPageSchema`: a form schema whose `sections` replace `fields`.
  */
@@ -148,6 +156,19 @@ export interface FormPageSchemaInput<
   }) => Promise<void> | void
   /** Side navigation of the page. */
   navigation?: FormPageNavigationConfig
+  /**
+   * Widths of the two columns of a page with `aside` sections. Set, the side column is `width`
+   * wide and stands beside the main sections as long as they keep at least `mainMin`; narrower,
+   * it moves under them, both full width. It replaces the default switch at 48rem of sections
+   * area, so the breakpoint follows the widths instead of a fixed size.
+   *
+   * @example
+   * ```ts
+   * // A 340px side column, beside sections at least 780px wide (from 1132px of sections area).
+   * asideColumn: { width: '340px', mainMin: '780px' }
+   * ```
+   */
+  asideColumn?: FormPageAsideColumnConfig
   /** Sections of the page, in navigation order. */
   sections: TSections
 }

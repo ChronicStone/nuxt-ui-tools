@@ -14,8 +14,10 @@ import FormOptionToken from './form-option-token.vue'
  * The chosen options of a multiple selection as its closed control shows them: one token each,
  * with the option's icon, avatar or chip before its label, on a single line. A token always shows
  * its whole label: the tokens that do not fit fold into a « +N » token whose tooltip names them, so
- * the control never grows past the height of the inputs beside it. Only a lone choice wider than
- * the control is cut, since nothing could take its place. The tokens ignore the pointer, so a click still opens the control. They look
+ * the control never grows past the height of the inputs beside it. A lone choice always shows,
+ * cut only when it alone is wider than the control, since nothing could take its place. The
+ * tokens ignore the pointer, so a click still opens the control; the « +N » takes a tap, a hover
+ * or keyboard focus to show its list. They look
  * like the tags of a multiple auto-complete, so both read alike. A visually hidden comma between
  * them keeps the value reading as a list ("Euro, Dollar") for assistive technology.
  */
@@ -41,7 +43,15 @@ const laidOut = ref(false)
 
 const hidden = computed(() => props.options.slice(shown.value))
 const hiddenLabels = computed(() =>
-  hidden.value.map((option) => props.labelOf?.(option) ?? option.label),
+  hidden.value.map((option) => ({
+    key: formOptionKey(option.value),
+    label: props.labelOf?.(option) ?? option.label,
+  })),
+)
+/** The « +N » tooltip, also opened by a tap and by keyboard focus, not only by hovering. */
+const moreOpen = ref(false)
+const moreName = computed(
+  () => `+${hidden.value.length}: ${hiddenLabels.value.map((entry) => entry.label).join(', ')}`,
 )
 /** A lone choice is the one token that may be cut: it has nothing to fold into. */
 const lone = computed(() => props.options.length === 1)
@@ -68,6 +78,11 @@ function measure() {
   const total = widths.reduce((sum, width) => sum + width, 0) + GAP * Math.max(widths.length - 1, 0)
   if (total <= available) {
     shown.value = widths.length
+    return
+  }
+  // A lone choice always shows, cut with an ellipsis when it alone is wider than the line.
+  if (lone.value) {
+    shown.value = 1
     return
   }
   let used = more
@@ -109,9 +124,11 @@ const TOKEN =
 </script>
 
 <template>
+  <!-- Clipped, not hidden: a hidden overflow is a scroll box, which focusing « +N » would scroll,
+       shifting the tokens and closing its tooltip. -->
   <span
     ref="root"
-    class="pointer-events-none relative flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-hidden text-start"
+    class="pointer-events-none relative flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-clip text-start"
     data-form-option-tokens
   >
     <span
@@ -163,18 +180,35 @@ const TOKEN =
       </span>
       <span v-if="index < options.length - 1" class="sr-only">, </span>
     </template>
-    <UTooltip v-if="hidden.length > 0" :content="{ side: 'top' }">
+    <!-- A span with a button role, since the tokens sit inside the control's trigger button: a tap
+         toggles the list without opening the control, Enter or Space opens it, Escape closes it,
+         focus and hover show it too. -->
+    <UTooltip
+      v-if="hidden.length > 0"
+      v-model:open="moreOpen"
+      :content="{ side: 'top' }"
+      disable-closing-trigger
+    >
       <span
+        role="button"
+        tabindex="0"
+        :aria-label="moreName"
+        :aria-expanded="moreOpen"
         :class="mergeFormUiClass(TOKEN, tokenClass)"
-        class="pointer-events-auto shrink-0 pe-2 text-muted"
-        aria-hidden="true"
+        class="pointer-events-auto shrink-0 cursor-default pe-2 text-muted outline-none focus-visible:ring-2 focus-visible:ring-primary"
         data-form-option-token-more
+        @pointerdown.stop.prevent
+        @mousedown.stop.prevent
+        @click.stop.prevent="moreOpen = !moreOpen"
+        @keydown.enter.stop.prevent="moreOpen = true"
+        @keydown.space.stop.prevent="moreOpen = true"
+        @keydown.esc="moreOpen = false"
       >
         +{{ hidden.length }}
       </span>
       <template #content>
         <span class="flex flex-col gap-0.5 py-0.5" data-form-option-token-more-list>
-          <span v-for="label in hiddenLabels" :key="label">{{ label }}</span>
+          <span v-for="entry in hiddenLabels" :key="entry.key">{{ entry.label }}</span>
         </span>
       </template>
     </UTooltip>

@@ -1027,6 +1027,41 @@ describe('a form page side column', () => {
     ).toEqual(['identity', 'address', 'contacts', 'type', 'billing'])
   })
 
+  it('sizes the side column by asideColumn and moves it under the main one by width', async () => {
+    const harness = await mountPage({
+      schema: defineFormPageSchema({
+        ...asideSchema(),
+        asideColumn: { mainMin: '780px', width: '340px' },
+      }),
+    })
+    const grid = harness.wrapper.find('[data-form-page-columns]')
+    const main = harness.wrapper.find('[data-form-page-column="main"]')
+    const aside = harness.wrapper.find('[data-form-page-column="aside"]')
+
+    // The columns wrap instead of switching at the fixed 48rem of sections area.
+    expect(grid.attributes('data-form-page-columns-flow')).toBe('wrap')
+    expect(grid.classes()).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'items-start']))
+    expect(grid.classes()).not.toContain(TWO_TRACKS)
+    expect(grid.attributes('style')).toContain('--nut-form-page-main-min: 780px')
+    expect(grid.attributes('style')).toContain('--nut-form-page-aside-width: 340px')
+    // The main column keeps its minimum and takes the free width; the side one starts at its own.
+    expect(main.classes()).toEqual(
+      expect.arrayContaining(['min-w-[min(100%,var(--nut-form-page-main-min))]', 'grow-[999]']),
+    )
+    expect(aside.classes()).toEqual(
+      expect.arrayContaining(['grow', 'basis-(--nut-form-page-aside-width,372px)']),
+    )
+    expect(columnKeys(harness, 'aside')).toEqual(['type', 'billing'])
+  })
+
+  it('keeps the default two tracks without asideColumn', async () => {
+    const harness = await mountPage({ schema: asideSchema() })
+    const grid = harness.wrapper.find('[data-form-page-columns]')
+
+    expect(grid.attributes('data-form-page-columns-flow')).toBeUndefined()
+    expect(grid.classes()).toContain(TWO_TRACKS)
+  })
+
   it('ignores a span while the page has a side column', async () => {
     const harness = await mountPage({
       schema: defineFormPageSchema({

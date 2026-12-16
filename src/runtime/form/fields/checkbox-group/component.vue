@@ -90,7 +90,7 @@ function isOptionValue(value: FormValue): value is FormOptionValue {
 </script>
 
 <template>
-  <FormFieldShell :field="field" :path="path">
+  <FormFieldShell v-slot="{ labelId }" :field="field" :path="path">
     <FormChoiceChips
       v-if="fieldProps.variant === 'chip'"
       v-bind="controlProps.id ? { id: controlProps.id } : {}"
@@ -98,6 +98,7 @@ function isOptionValue(value: FormValue): value is FormOptionValue {
       :selected="model"
       :multiple="true"
       :disabled="disabled"
+      :labelledby="labelId"
       :ui="chipsUi"
       @toggle="toggleChip"
       @blur="handleBlur"

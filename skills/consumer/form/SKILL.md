@@ -664,6 +664,16 @@ carries `aside: boolean`.
 defineFormPageSection({ key: 'billing', label: 'Billing', aside: true, fields: [...] })
 ```
 
+When the side column must stay beside the main sections up to a set width, give the page schema
+`asideColumn: { width, mainMin }` instead of styling `[data-form-page-columns]`: the side column is
+`width` wide and stands beside the main sections as long as they keep `mainMin` (default 48rem),
+else it moves under them. The switch follows the widths, whatever the page or screen size.
+
+```ts
+// A 340px side column beside sections at least 780px wide: two columns from 1132px.
+defineFormPageSchema({ asideColumn: { width: '340px', mainMin: '780px' }, sections: [...] })
+```
+
 `page.status: true` shows where each section stands at the end of its heading: "2 sur 3" while
 required fields are missing, "Complété", or "À corriger" once a field shows an error. An optional
 section with nothing entered shows its "Facultatif" tag in that same place. Style it with `ui.page.ui.sectionStatus`

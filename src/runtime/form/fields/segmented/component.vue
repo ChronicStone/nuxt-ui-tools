@@ -40,7 +40,7 @@ const items = computed(() =>
 </script>
 
 <template>
-  <FormFieldShell :field="field" :path="path">
+  <FormFieldShell v-slot="{ labelId }" :field="field" :path="path">
     <FormSegmentedControl
       v-model="model"
       v-bind="controlProps"
@@ -48,6 +48,7 @@ const items = computed(() =>
       :width="fieldProps.width"
       :size="fieldProps.size ?? controlSize"
       :disabled="disabled"
+      :labelledby="labelId"
       :ui="ui"
       @blur="handleBlur"
     />

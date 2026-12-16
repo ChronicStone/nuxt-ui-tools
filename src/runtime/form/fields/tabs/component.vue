@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import UTabs from '@nuxt/ui/components/Tabs.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 
 import FormFieldRenderer from '../../components/renderer/form-field-renderer.vue'
 import FormSegmentedControl from '../../components/utils/form-segmented-control.vue'
@@ -92,9 +92,17 @@ function tabHasError(tab: FormTab | undefined) {
     : false
 }
 
+/** Ties each segmented tab to its panel: the tab controls the panel, the panel is named by it. */
+const baseId = useId()
+const tabId = (key: string) => `${baseId}-tab-${key}`
+const panelId = (key: string) => `${baseId}-panel-${key}`
+const segmented = computed(() => fieldProps.value.variant === 'segmented')
+
 const segments = computed(() =>
   items.value.map((item) => ({
     ...item,
+    controls: panelId(item.value),
+    id: tabId(item.value),
     invalid: tabHasError(visibleTabs.value.find((tab) => tab.key === item.value)),
   })),
 )
@@ -145,6 +153,9 @@ function tabDescription(tab: FormTab | undefined) {
     <template v-for="tab in visibleTabs" :key="tab.key">
       <div
         v-if="tab.key === active"
+        :id="segmented ? panelId(tab.key) : undefined"
+        :role="segmented ? 'tabpanel' : undefined"
+        :aria-labelledby="segmented ? tabId(tab.key) : undefined"
         :class="mergeFormUiClass('grid gap-4', ui?.content)"
         :data-form-tab="tab.key"
       >

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import UIcon from '@nuxt/ui/components/Icon.vue'
+import { useFormField } from '@nuxt/ui/composables/useFormField'
 import { computed, nextTick, useTemplateRef } from 'vue'
 
 import { displayToneClass } from '../../../display/utils/tone'
@@ -22,6 +23,8 @@ const props = defineProps<{
   selected: readonly string[]
   multiple: boolean
   disabled?: boolean
+  /** Id of the visible label that names the group. */
+  labelledby?: string
   ui?: FormChoiceChipsUi
 }>()
 
@@ -44,6 +47,10 @@ const CHECKED = {
     'data-[state=checked]:bg-default data-[state=checked]:shadow-[0_0_0_3px_color-mix(in_oklab,var(--ui-primary)_16%,transparent)] data-[state=checked]:ring-primary data-[state=checked]:hover:bg-default',
 } as const
 
+/** Inside a form field: its hint and error describe the group, and an error marks it invalid. */
+const { ariaAttrs } = useFormField()
+const groupAttrs = computed(() => ({ ...ariaAttrs.value, 'aria-labelledby': props.labelledby }))
+
 function toggle(option: ResolvedFormOption) {
   if (props.disabled || option.disabled) return
   if (!props.multiple && chosen(option)) return
@@ -52,7 +59,14 @@ function toggle(option: ResolvedFormOption) {
 
 function move(event: KeyboardEvent) {
   if (props.multiple) return
-  const steps: Record<string, number> = { ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1 }
+  // Right to left, the left arrow goes on to the next chip, as in Nuxt UI's radio group.
+  const forward = root.value && getComputedStyle(root.value).direction === 'rtl' ? -1 : 1
+  const steps: Record<string, number> = {
+    ArrowDown: 1,
+    ArrowLeft: -forward,
+    ArrowRight: forward,
+    ArrowUp: -1,
+  }
   const step = steps[event.key]
   const list = enabled.value
   if (step === undefined || !list.length) return
@@ -73,6 +87,7 @@ function move(event: KeyboardEvent) {
   <div
     ref="root"
     :role="multiple ? 'group' : 'radiogroup'"
+    v-bind="groupAttrs"
     :class="mergeFormUiClass('flex flex-wrap gap-1.5', ui?.root)"
     data-form-choice-chips
     @keydown="move"

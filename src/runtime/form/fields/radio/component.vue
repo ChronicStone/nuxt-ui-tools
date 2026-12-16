@@ -67,7 +67,7 @@ const groupUi = computed(() => ({
 </script>
 
 <template>
-  <FormFieldShell :field="field" :path="path">
+  <FormFieldShell v-slot="{ labelId }" :field="field" :path="path">
     <FormChoiceChips
       v-if="fieldProps.variant === 'chip'"
       v-bind="controlProps.id ? { id: controlProps.id } : {}"
@@ -75,6 +75,7 @@ const groupUi = computed(() => ({
       :selected="chosenKeys"
       :multiple="false"
       :disabled="disabled"
+      :labelledby="labelId"
       :ui="chipsUi"
       @toggle="(option) => (model = option.value)"
       @blur="handleBlur"

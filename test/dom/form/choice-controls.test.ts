@@ -87,6 +87,104 @@ describe('segmented field', () => {
   })
 })
 
+describe('segmented and chip groups for assistive technology', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('names the segmented group by its label and describes it by its help', async () => {
+    const harness = await mountForm({
+      input: { buyer: 'INDIVIDUAL' },
+      schema: defineFormSchema({
+        actions: [],
+        fields: [
+          {
+            help: 'Le prix dépend de l’acheteur.',
+            key: 'buyer',
+            label: 'Acheteur',
+            options: BUYERS,
+            type: 'segmented',
+          },
+        ],
+      }),
+    })
+    const track = harness.field('buyer').find('[data-form-segmented]')
+    const labelId = track.attributes('aria-labelledby')
+    expect(labelId).toBeTruthy()
+    expect(harness.field('buyer').find(`[id="${labelId}"]`).text()).toBe('Acheteur')
+    const describedBy = track.attributes('aria-describedby')
+    expect(describedBy).toBeTruthy()
+    expect(harness.field('buyer').find(`[id="${describedBy}"]`).text()).toContain('Le prix dépend')
+    expect(track.attributes('aria-invalid')).toBe('false')
+    harness.unmount()
+  })
+
+  it('names a chip group by its label', async () => {
+    const harness = await mountForm({
+      input: { family: 'general' },
+      schema: defineFormSchema({
+        actions: [],
+        fields: [
+          {
+            key: 'family',
+            label: 'Famille de test',
+            options: [
+              { label: 'Academic', value: 'academic' },
+              { label: 'General', value: 'general' },
+            ],
+            props: { variant: 'chip' },
+            type: 'radio',
+          },
+        ],
+      }),
+    })
+    const group = harness.field('family').find('[data-form-choice-chips]')
+    const labelId = group.attributes('aria-labelledby')
+    expect(harness.field('family').find(`[id="${labelId}"]`).text()).toBe('Famille de test')
+    harness.unmount()
+  })
+
+  it('swaps the left and right arrows right to left', async () => {
+    const real = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+      const style = real(element)
+      return new Proxy(style, {
+        get: (target, key) => (key === 'direction' ? 'rtl' : Reflect.get(target, key)),
+      })
+    })
+    const harness = await mountForm({
+      input: { buyer: 'INDIVIDUAL', family: 'academic' },
+      schema: defineFormSchema({
+        actions: [],
+        fields: [
+          { key: 'buyer', options: BUYERS, type: 'segmented' },
+          {
+            key: 'family',
+            options: [
+              { label: 'Academic', value: 'academic' },
+              { label: 'General', value: 'general' },
+            ],
+            props: { variant: 'chip' },
+            type: 'radio',
+          },
+        ],
+      }),
+    })
+    // Right to left, the next choice sits on the left.
+    await harness
+      .field('buyer')
+      .find('[data-form-segmented]')
+      .trigger('keydown', { key: 'ArrowLeft' })
+    await harness.flush()
+    expect(harness.form.state.get('buyer')).toBe('ORGANISATION')
+    await harness
+      .field('family')
+      .find('[data-form-choice-chips]')
+      .trigger('keydown', { key: 'ArrowLeft' })
+    await harness.flush()
+    expect(harness.form.state.get('family')).toBe('general')
+    harness.unmount()
+  })
+})
+
 describe('chip variant', () => {
   it('draws radio options as chips, the tone as a square mark', async () => {
     const harness = await mountForm({
@@ -203,6 +301,13 @@ describe('tabs as a segmented switch', () => {
       section.querySelector('header [data-form-page-section-outlet]')?.parentElement?.className,
     ).toContain('has-[>[data-form-page-section-outlet]:not(:empty)]:ms-auto')
     expect(section.querySelector('[data-form-tab]')?.getAttribute('data-form-tab')).toBe('fr')
+
+    // Each tab controls its panel, and the panel is named by its tab.
+    const first = track?.querySelector('[data-form-segmented-item]')
+    const panel = section.querySelector('[data-form-tab]')
+    expect(panel?.getAttribute('role')).toBe('tabpanel')
+    expect(first?.getAttribute('aria-controls')).toBe(panel?.id)
+    expect(panel?.getAttribute('aria-labelledby')).toBe(first?.id)
 
     track?.querySelectorAll<HTMLElement>('[data-form-segmented-item]')[1]?.click()
     await harness.flush()

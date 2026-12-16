@@ -52,20 +52,35 @@ const columns = computed(() =>
   ].filter((column) => column.items.length > 0),
 )
 /**
- * The two columns sit side by side from 48rem of sections area, the aside one at its set width.
- * A page showing only one of them gives it the whole row, as a page without an aside would.
+ * The two columns sit side by side from 48rem of sections area, the aside one at its set width,
+ * or, with `asideColumn`, as long as the main one keeps its minimum. A page showing only one of
+ * them gives it the whole row, as a page without an aside would.
  */
-const columnsGrid = computed(() =>
-  columns.value.length > 1
-    ? 'grid min-w-0 grid-cols-1 [gap:inherit] @3xl/form-sections:grid-cols-[minmax(0,1fr)_var(--nut-form-page-aside-width,372px)] @3xl/form-sections:items-start'
-    : 'grid min-w-0 grid-cols-1 [gap:inherit]',
-)
+const columnsGrid = computed(() => {
+  if (columns.value.length < 2) return 'grid min-w-0 grid-cols-1 [gap:inherit]'
+  // `asideColumn`: the side column wraps under the main one once that would get narrower than
+  // its minimum, whatever the page width, so the switch follows the widths (CSS only).
+  if (page.asideColumn.value) return 'flex min-w-0 flex-wrap items-start [gap:inherit]'
+  return 'grid min-w-0 grid-cols-1 [gap:inherit] @3xl/form-sections:grid-cols-[minmax(0,1fr)_var(--nut-form-page-aside-width,372px)] @3xl/form-sections:items-start'
+})
+const columnsStyle = computed(() => {
+  const config = page.asideColumn.value
+  if (!config || columns.value.length < 2) return undefined
+  return {
+    '--nut-form-page-main-min': config.mainMin ?? '48rem',
+    ...(config.width ? { '--nut-form-page-aside-width': config.width } : {}),
+  }
+})
+const wrapping = computed(() => columnsStyle.value !== undefined)
 const columnClasses = computed(() => ({
   aside: mergeFormUiClass(
-    `flex min-w-0 flex-col [gap:inherit] ${columns.value.length > 1 ? page.surfaceClasses.value.sectionsAside : ''}`,
+    `flex min-w-0 flex-col [gap:inherit] ${wrapping.value ? 'grow basis-(--nut-form-page-aside-width,372px)' : ''} ${columns.value.length > 1 ? page.surfaceClasses.value.sectionsAside : ''}`,
     pageUi.value?.sectionsAside,
   ),
-  main: mergeFormUiClass('flex min-w-0 flex-col [gap:inherit]', pageUi.value?.sectionsMain),
+  main: mergeFormUiClass(
+    `flex min-w-0 flex-col [gap:inherit] ${wrapping.value ? 'min-w-[min(100%,var(--nut-form-page-main-min))] grow-[999] basis-0' : ''}`,
+    pageUi.value?.sectionsMain,
+  ),
 }))
 </script>
 
@@ -101,6 +116,8 @@ const columnClasses = computed(() => ({
     <div
       v-if="page.asided.value"
       :class="mergeFormUiClass(columnsGrid, page.surfaceClasses.value.sectionsColumns)"
+      :style="columnsStyle"
+      :data-form-page-columns-flow="wrapping ? 'wrap' : undefined"
       data-form-page-columns
     >
       <div

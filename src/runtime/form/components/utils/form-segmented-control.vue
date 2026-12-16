@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import UIcon from '@nuxt/ui/components/Icon.vue'
+import { useFormField } from '@nuxt/ui/composables/useFormField'
 import { computed, nextTick, useTemplateRef } from 'vue'
 
 import type { FormControlSize, FormOptionValue, FormSegmentedUi } from '../../types'
@@ -14,6 +15,10 @@ export interface FormSegmentedItem {
   disabled?: boolean
   /** Draws the label in the error color, such as a tab whose fields hold an error. */
   invalid?: boolean
+  /** Id of the item, so a panel can point back at it (`aria-labelledby`). */
+  id?: string
+  /** Id of the panel the item shows, as a tab (`aria-controls`). */
+  controls?: string
 }
 
 /**
@@ -35,9 +40,18 @@ const props = withDefaults(
     size?: FormControlSize
     disabled?: boolean
     role?: 'radiogroup' | 'tablist'
+    /** Id of the visible label that names the group. */
+    labelledby?: string
     ui?: FormSegmentedUi
   }>(),
-  { disabled: false, role: 'radiogroup', size: 'md', ui: undefined, width: 'fit' },
+  {
+    disabled: false,
+    labelledby: undefined,
+    role: 'radiogroup',
+    size: 'md',
+    ui: undefined,
+    width: 'fit',
+  },
 )
 
 const emit = defineEmits<{
@@ -76,6 +90,12 @@ const ICON = {
   xl: 'size-5',
 } satisfies Record<FormControlSize, string>
 
+/** Inside a form field: its hint and error describe the group, and an error marks it invalid. */
+const { ariaAttrs } = useFormField()
+const groupAttrs = computed(() =>
+  props.role === 'radiogroup' ? { ...ariaAttrs.value, 'aria-labelledby': props.labelledby } : {},
+)
+
 function choose(item: FormSegmentedItem) {
   if (props.disabled || item.disabled || item.value === props.modelValue) return
   emit('update:modelValue', item.value)
@@ -85,10 +105,12 @@ function move(event: KeyboardEvent) {
   const values = enabled.value
   if (!values.length) return
   const index = values.findIndex((item) => item.value === props.modelValue)
+  // Right to left, the left arrow goes on to the next item, as in Nuxt UI's radio group.
+  const forward = track.value && getComputedStyle(track.value).direction === 'rtl' ? -1 : 1
   const step: Record<string, number | 'first' | 'last' | undefined> = {
     ArrowDown: 1,
-    ArrowLeft: -1,
-    ArrowRight: 1,
+    ArrowLeft: -forward,
+    ArrowRight: forward,
     ArrowUp: -1,
     End: 'last',
     Home: 'first',
@@ -116,6 +138,7 @@ function move(event: KeyboardEvent) {
   <div
     ref="track"
     :role="role"
+    v-bind="groupAttrs"
     :aria-disabled="disabled || undefined"
     :class="
       mergeFormUiClass(
@@ -141,6 +164,8 @@ function move(event: KeyboardEvent) {
       :data-value="formOptionKey(item.value)"
       :data-invalid="item.invalid || undefined"
       :data-size="size"
+      :id="item.id"
+      :aria-controls="item.controls"
       :class="
         mergeFormUiClass(
           `inline-flex min-w-0 items-center justify-center gap-1.5 rounded-sm leading-none font-medium whitespace-nowrap text-muted transition-[background-color,color,box-shadow] duration-150 outline-none hover:text-highlighted focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-muted data-[invalid]:text-error data-[state=checked]:bg-default data-[state=checked]:font-semibold data-[state=checked]:text-highlighted data-[state=checked]:shadow-[0_1px_2px_rgb(0_0_0/0.12)] dark:data-[state=checked]:bg-accented ${ITEM[size]} ${width === 'fill' ? 'flex-1 basis-0' : 'shrink-0'}`,
