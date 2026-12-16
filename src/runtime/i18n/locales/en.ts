@@ -739,6 +739,8 @@ export default defineUiToolsLocale<Messages>({
           sortBy: 'Sort by',
         },
         date: {
+          from: 'from {date}',
+          until: 'until {date}',
           custom: 'Custom range',
           end: 'End',
           presets: {

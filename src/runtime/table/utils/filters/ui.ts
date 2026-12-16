@@ -353,7 +353,7 @@ export function resolveDateFilterUi(
         months: scalar.calendar?.months,
         pagedNavigation: scalar.calendar?.pagedNavigation,
       },
-      display: scalar.display ?? 'calendar',
+      display: scalar.display ?? 'input-calendar',
       input: {
         fixed: scalar.input?.fixed ?? true,
         granularity: scalar.input?.granularity ?? 'day',
