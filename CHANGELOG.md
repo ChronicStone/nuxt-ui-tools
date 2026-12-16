@@ -1,3 +1,14 @@
+## v1.47.1
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.47.0...v1.47.1)
+
+### 🩹 Fixes
+
+- **table:** The date filter behaves like the other filters: « Effacer » sits in the header (dimmed while nothing is set), and Effacer / Appliquer show at the bottom only when `behavior.commitMode` is `'manual'`. In the default auto mode a shortcut or a picked day applies at once, as before 1.47.0
+- **table:** The calendar column is 18rem and the calendars drop their year arrows, so the month name is never cut (« décembre 2026 », not « décemb… »), both days of the range field fit, and the three single-date shortcuts stay on one line
+- **table:** The range field has no leading icon, so `jj / mm / aaaa → jj / mm / aaaa` fits in its column
+- **table:** The shortcut column's divider runs to the bottom of the popover
+
 ## v1.47.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.46.0...v1.47.0)
