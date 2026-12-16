@@ -26,6 +26,7 @@ import type { TableDateFilterDefinition } from '../../../types/filters'
 import {
   getDateRangeValue,
   mergeDataListUiClass,
+  resolveFilterEditorSizeClasses,
   resolveFilterTriggerIcon,
   resolveDateFilterRangeCalendarPanels,
   resolveDateFilterRangePresets,
@@ -139,10 +140,8 @@ const rangeCalendarPanels = computed(() =>
 
 /** A phone: one column, the shortcuts as a row of chips you scroll. */
 const compact = computed(() => isMobile.value)
-/** « Effacer », not the panel's « Tout effacer »: this popover clears one filter. */
-const clearLabel = computed(() =>
-  props.definition.actions?.clear ? filterUi.value.actions.clear : t('table.filters.editor.clear'),
-)
+/** The footer geometry every filter popover shares. */
+const sizeClasses = computed(() => resolveFilterEditorSizeClasses(size.value))
 const isRange = computed(() => operator.value === 'between')
 const showRangeInput = computed(() => isRange.value && filterUi.value.range.display !== 'calendar')
 const showRangeCalendar = computed(() => isRange.value && filterUi.value.range.display !== 'inputs')
@@ -192,12 +191,12 @@ const editorWidthClass = computed(() => {
   if (compact.value) {
     return 'w-[min(22rem,calc(100vw-1rem))]'
   }
-  // Literal classes, so Tailwind finds them: the calendar column is 17rem a month, the shortcut column 12.5rem.
+  // Literal classes, so Tailwind finds them: the calendar column is 18rem a month, the shortcut column 12.5rem.
   const twoMonths = showRangeCalendar.value && rangeCalendarPanels.value > 1
   if (showPresetColumn.value) {
-    return twoMonths ? 'w-[46.5rem]' : 'w-[29.5rem]'
+    return twoMonths ? 'w-[48.5rem]' : 'w-[30.5rem]'
   }
-  return twoMonths ? 'w-[34rem]' : 'w-[17rem]'
+  return twoMonths ? 'w-[36rem]' : 'w-[18rem]'
 })
 
 const calendarRange = computed<
@@ -539,7 +538,7 @@ function areSameCalendarDay(left: CalendarDate | undefined, right: CalendarDate 
               v-if="showHeader"
               :class="
                 mergeDataListUiClass(
-                  'nut-dl-date__head flex h-10 shrink-0 items-center gap-1 border-b border-default pr-3',
+                  'nut-dl-editor__head flex shrink-0 items-center gap-2 border-b border-default py-2 pr-3',
                   showBack ? 'pl-1.5' : 'pl-3',
                   dataListFilterUi?.editorHeader,
                 )
@@ -548,24 +547,34 @@ function areSameCalendarDay(left: CalendarDate | undefined, right: CalendarDate 
               <button
                 v-if="showBack"
                 type="button"
-                class="flex size-7 shrink-0 items-center justify-center rounded-md text-muted outline-none hover:bg-elevated hover:text-default focus-visible:ring-2 focus-visible:ring-primary/40"
+                class="nut-dl-editor__back flex size-6 items-center justify-center rounded-md text-muted outline-none hover:bg-elevated hover:text-default focus-visible:ring-2 focus-visible:ring-primary/40"
                 :aria-label="t('table.filters.sheet.back')"
                 @click="goBack"
               >
-                <UIcon name="i-lucide-chevron-left" class="size-4" />
+                <UIcon name="i-lucide-arrow-left" class="size-4" />
               </button>
-              <span class="min-w-0 truncate text-[13px] font-semibold text-highlighted">
-                {{ filterLabel }}
-              </span>
+              <div class="flex min-w-0 flex-1 items-baseline gap-1 text-[12.5px]">
+                <span class="min-w-0 truncate font-semibold text-highlighted">{{
+                  filterLabel
+                }}</span>
+                <button
+                  v-if="canChangeOperator"
+                  type="button"
+                  class="shrink-0 rounded text-muted outline-none hover:text-default focus-visible:ring-2 focus-visible:ring-primary/40"
+                  @click="handleRequestMatchMode"
+                >
+                  {{ operatorLabel }}
+                </button>
+                <span v-else class="shrink-0 text-muted">{{ operatorLabel }}</span>
+              </div>
               <button
-                v-if="canChangeOperator"
                 type="button"
-                class="shrink-0 rounded px-0.5 text-[13px] text-muted outline-none hover:text-default focus-visible:ring-2 focus-visible:ring-primary/40"
-                @click="handleRequestMatchMode"
+                class="nut-dl-editor__clear rounded text-[12.5px] font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-40"
+                :disabled="!preview.active"
+                @click="clearFilter"
               >
-                {{ operatorLabel }}
+                {{ t('table.filters.editor.clear') }}
               </button>
-              <span v-else class="shrink-0 text-[13px] text-muted">{{ operatorLabel }}</span>
             </div>
 
             <div class="flex min-h-0 min-w-0 flex-1 overflow-y-auto">
@@ -573,12 +582,11 @@ function areSameCalendarDay(left: CalendarDate | undefined, right: CalendarDate 
                 v-if="showPresetColumn"
                 :class="
                   mergeDataListUiClass(
-                    'nut-dl-date__presets flex w-50 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-default p-1.5',
+                    'nut-dl-date__presets flex w-50 shrink-0 flex-col gap-0.5 border-r border-default p-1.5',
                     undefined,
                     dataListFilterUi?.presets,
                   )
                 "
-                class="max-h-[22rem]"
               >
                 <button
                   v-for="preset in rangePresets"
@@ -645,7 +653,6 @@ function areSameCalendarDay(left: CalendarDate | undefined, right: CalendarDate 
                   :granularity="filterUi.range.input.granularity"
                   :hide-time-zone="filterUi.range.input.hideTimeZone"
                   :hour-cycle="filterUi.range.input.hourCycle"
-                  leading-icon="i-lucide-calendar"
                   separator-icon="i-lucide-arrow-right"
                   :size="size"
                   class="w-full"
@@ -696,6 +703,7 @@ function areSameCalendarDay(left: CalendarDate | undefined, right: CalendarDate 
                   :model-value="calendarRange"
                   :size="size"
                   :calendar-label="filterLabel"
+                  :year-controls="false"
                   range
                   :number-of-months="rangeCalendarPanels"
                   :paged-navigation="
@@ -719,6 +727,7 @@ function areSameCalendarDay(left: CalendarDate | undefined, right: CalendarDate 
                   :model-value="localDate"
                   :size="size"
                   :calendar-label="filterLabel"
+                  :year-controls="false"
                   :fixed-weeks="filterUi.scalar.calendar.fixedWeeks"
                   :ui="{
                     cellTrigger: 'rounded-md',
@@ -734,10 +743,11 @@ function areSameCalendarDay(left: CalendarDate | undefined, right: CalendarDate 
             </div>
 
             <div
+              v-if="!autoCommit"
               :class="
                 mergeDataListUiClass(
-                  'nut-dl-date__foot flex items-center justify-between gap-2 border-t border-default px-2.5 py-2',
-                  compact ? 'px-3.5 py-3' : undefined,
+                  `flex items-center justify-between border-t border-default ${sizeClasses.footer}`,
+                  undefined,
                   dataListFilterUi?.footer,
                 )
               "
@@ -746,17 +756,15 @@ function areSameCalendarDay(left: CalendarDate | undefined, right: CalendarDate 
                 color="neutral"
                 variant="ghost"
                 :size="size"
-                :label="clearLabel"
-                :class="compact ? 'flex-1 justify-center' : undefined"
+                :label="filterUi.actions.clear"
                 :ui="{ base: dataListFilterUi?.clear }"
                 @click="clearFilter"
               />
               <UButton
                 color="neutral"
-                variant="solid"
+                variant="subtle"
                 :size="size"
                 :label="filterUi.actions.apply"
-                :class="compact ? 'flex-1 justify-center' : undefined"
                 :ui="{ base: dataListFilterUi?.apply }"
                 @click="applyFilter"
               />
