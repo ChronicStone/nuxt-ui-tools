@@ -64,6 +64,18 @@ export function getFormPageNavigationTitle(schema: FormValue) {
   return isFormText(title) ? resolveFormText(title) : undefined
 }
 
+/** The `asideColumn` widths of a page schema, or undefined when it sets none. */
+export function getFormPageAsideColumn(schema: FormValue) {
+  if (!isRecord(schema) || !isRecord(schema.asideColumn)) {
+    return undefined
+  }
+  const { mainMin, width } = schema.asideColumn
+  return {
+    mainMin: isString(mainMin) ? mainMin : undefined,
+    width: isString(width) ? width : undefined,
+  }
+}
+
 /**
  * Number of visible sections the navigation needs to show. Zero, the default, shows it whatever
  * the number of sections; anything that is not a count above one means the same.

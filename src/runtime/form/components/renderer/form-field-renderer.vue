@@ -33,6 +33,7 @@ import RadioCardField from '../../fields/radio-card/component.vue'
 import RadioField from '../../fields/radio/component.vue'
 import RatingField from '../../fields/rating/component.vue'
 import SectionField from '../../fields/section/component.vue'
+import SegmentedField from '../../fields/segmented/component.vue'
 import SelectField from '../../fields/select/component.vue'
 import SliderField from '../../fields/slider/component.vue'
 import SwitchGroupField from '../../fields/switch-group/component.vue'
@@ -93,6 +94,7 @@ const FIELD_RENDERERS = new Map<FormFieldType, Component>([
   ['color-picker', ColorPickerField],
   ['one-time-code', OneTimeCodeField],
   ['rating', RatingField],
+  ['segmented', SegmentedField],
   ['tag', TagField],
   ['button', ButtonField],
   ['card', CardField],

@@ -4,6 +4,7 @@ import type { InjectionKey } from 'vue'
 import type { FormPageSectionState } from '../types'
 import { getSchemaDirtyCheck } from '../utils/controls'
 import {
+  getFormPageAsideColumn,
   getFormPageNavigationMinSections,
   getFormPageNavigationTitle,
   getFormPageSections,
@@ -75,6 +76,8 @@ export function useFormPage(params: {
   const asided = computed(() =>
     getFormPageSections(root.schema.value).some((entry) => entry.section.aside === true),
   )
+  /** Column widths set by the schema's `asideColumn`, which make the side column wrap under. */
+  const asideColumn = computed(() => getFormPageAsideColumn(root.schema.value))
   /** True once a visible section takes less than the full row: the sections lay out in a grid. */
   const spanned = computed(
     () => !asided.value && sections.value.some((section) => section.span < 12),
@@ -105,6 +108,7 @@ export function useFormPage(params: {
 
   return {
     active: scroll.active,
+    asideColumn,
     asided,
     cancel: root.cancel,
     dirtyCheck,

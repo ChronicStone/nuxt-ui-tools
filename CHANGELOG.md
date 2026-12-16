@@ -1,3 +1,29 @@
+## v1.48.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.47.1...v1.48.0)
+
+### 🚀 Enhancements
+
+- **form:** New `segmented` field: a few short options side by side in one track, the chosen one raised, writing one value like `radio`. A radio group for assistive technology (one tab stop, arrow keys move and choose, Home and End jump, a disabled option is skipped). `props.width` `fit` (default) or `fill` (equal parts over the field), `props.size` a control size (`xs` to `xl`) that defaults to the form's control size: the track is exactly as tall as an input of that size (Nuxt UI's 24 / 28 / 32 / 36 / 40px) and the items stretch to it, so an app that re-heights its inputs gives the track the same height through `ui.root` (`data-[size=md]:h-…`) and a row stays level to the pixel; options take `label`, `icon`, `disabled`. Styled through `nuxtUiTools.form.segmented.ui` (`root`, `item`, `itemIcon`, `itemLabel`)
+- **form:** `radio` and `checkbox-group` take `variant: 'chip'`: each option a 30px chip on one wrapping line. An option's `tone` draws a square mark before its label; a chosen radio chip is raised with a ring, a chosen checkbox chip is tinted and starts with a check. Styled through `nuxtUiTools.form.chips.ui` (`root`, `chip`, `mark`, `check`)
+- **form:** `FormOption` takes `tone` (a Nuxt UI color or a registered display tone), read by the chips and the choice cards
+- **form:** `tabs` take `variant: 'segmented'` (the switch drawn as a segmented control, a tab holding an error in the error color) and `placement: 'header'`, which puts the switch at the end of the header of the form page section around the field, in the compact `sm` size. Form page sections now offer a header outlet (`[data-form-page-section-outlet]`) inside `sectionActions`; while it holds content, `sectionActions` sits at the end of the row even when an app pins it beside the title with `ms-0`
+- **form:** Form page schemas take `asideColumn: { width, mainMin }`: the side column is `width` wide and stands beside the main sections as long as they keep `mainMin`, else it moves under them. The switch follows the widths, so an app no longer styles `[data-form-page-columns]` to move it
+
+### 🩹 Fixes
+
+- **form:** A multiple select never cuts a chosen label: tokens keep their whole text, the ones that do not fit fold into « +N », which may now stand alone, and only a lone choice wider than the control is cut. The « +N » names the hidden choices in a tooltip, one per line, instead of a `title` attribute
+- **form:** One chosen choice always shows in a multiple select, cut with an ellipsis only when it alone is wider than the control
+- **form:** « +N » is a button: a tap or click toggles the list of hidden choices, keyboard focus shows it, Enter or Space opens it, Escape closes it, and its name reads « +N: a, b »
+- **form:** The segmented control and the chip groups are named by their field label (`aria-labelledby`), described by its hint, help and error (`aria-describedby`) and carry `aria-invalid`, like the other fields
+- **form:** In a right-to-left page the arrow keys of the segmented control and the chip groups follow the reading direction
+- **form:** Segmented `tabs` link each tab to its panel (`aria-controls`, `role="tabpanel"`, `aria-labelledby`)
+
+### ⚠️ Behaviour changes
+
+- **form:** The `sectionActions` element of a form page section is always rendered (it holds the header outlet), empty when the section has no status, reset button or actions
+- **form:** `[data-form-option-token-more]` no longer carries a `title`; read the hidden choices from the tooltip
+
 ## v1.47.1
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.47.0...v1.47.1)

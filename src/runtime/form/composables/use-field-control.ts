@@ -46,6 +46,7 @@ const SCALAR_FIELD_TYPES = new Set([
   'radio',
   'radio-card',
   'rating',
+  'segmented',
   'slider',
   'switch',
   'text',

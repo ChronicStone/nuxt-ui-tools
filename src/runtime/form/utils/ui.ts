@@ -56,6 +56,8 @@ function mergeFormUiPair(current: FormUiConfig, next: FormUiConfig | undefined):
     modal: mergePart(current.modal, next.modal),
     page: mergePart(current.page, next.page),
     root: mergeRoot(current.root, next.root),
+    segmented: mergePart(current.segmented, next.segmented),
+    chips: mergePart(current.chips, next.chips),
     tree: mergePart(current.tree, next.tree),
     treeSelect: mergePart(current.treeSelect, next.treeSelect),
   }

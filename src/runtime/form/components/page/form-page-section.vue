@@ -9,6 +9,7 @@ import { useFormGridLayout } from '../../composables/use-form-layout'
 import { useFormPageContext } from '../../composables/use-form-page'
 import { provideFormRuntime } from '../../composables/use-form-runtime'
 import { useFormUi } from '../../composables/use-form-ui'
+import { provideSectionHeaderOutlet } from '../../composables/use-section-header'
 import type { FormPageSectionEntry, FormPageSectionState } from '../../types'
 import { resolveFormLayoutConfig } from '../../utils/layout'
 import { mergeFormUiClass } from '../../utils/ui'
@@ -29,6 +30,9 @@ const { t } = useUiToolsLocale()
 const { runtime } = page.root
 const pageUi = computed(() => formUi.ui.value.page?.ui)
 const titleId = useId()
+/** Where a field puts a control in this header, such as tabs with `placement: 'header'`. */
+const outlet = useTemplateRef<HTMLElement>('outlet')
+provideSectionHeaderOutlet(outlet)
 /**
  * Modified under `controls.dirtyCheck`. The reset button keeps its place while the section is
  * unmodified, hidden, and the ring is inset, so a section that becomes modified neither grows nor
@@ -165,10 +169,21 @@ onBeforeUnmount(() => unregister?.())
         :class="pageUi?.sectionOptional"
         data-form-page-optional
       />
+      <!-- Header content (a header-placed tabs field) always sits at the end of the row, even when
+           an app pins its actions next to the title: the :has() variant outranks a plain ms-*. -->
       <div
-        v-if="status || page.dirtyCheck.value || $slots.actions"
-        :class="mergeFormUiClass('ms-auto -my-1.5 flex items-center gap-2', pageUi?.sectionActions)"
+        :class="
+          mergeFormUiClass(
+            'ms-auto -my-1.5 flex items-center gap-2 has-[>[data-form-page-section-outlet]:not(:empty)]:ms-auto',
+            pageUi?.sectionActions,
+          )
+        "
       >
+        <div
+          ref="outlet"
+          class="flex items-center gap-2 empty:hidden"
+          data-form-page-section-outlet
+        />
         <slot name="actions" :section />
         <UButton
           v-if="page.dirtyCheck.value"

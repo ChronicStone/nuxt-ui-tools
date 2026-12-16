@@ -33,7 +33,7 @@ function content() {
         chip-class="size-3"
         chip-size="sm"
       />
-      <span class="min-w-0 truncate">{{ label ?? option.label }}</span>
+      <span class="min-w-0 truncate whitespace-nowrap">{{ label ?? option.label }}</span>
     </template>
   </span>
 </template>

@@ -43,6 +43,7 @@ import type { FormRadioCardField } from '../fields/radio-card/types'
 import type { FormRadioField } from '../fields/radio/types'
 import type { FormRatingField } from '../fields/rating/types'
 import type { FormSectionField } from '../fields/section/types'
+import type { FormSegmentedField } from '../fields/segmented/types'
 import type { FormSelectField } from '../fields/select/types'
 import type { FormSliderField } from '../fields/slider/types'
 import type { FormSwitchGroupField } from '../fields/switch-group/types'
@@ -123,6 +124,7 @@ export type { FormPhoneNumberField } from '../fields/phone-number/types'
 export type { FormRadioCardField } from '../fields/radio-card/types'
 export type { FormRadioField } from '../fields/radio/types'
 export type { FormRatingField } from '../fields/rating/types'
+export type { FormSegmentedField, FormSegmentedProps } from '../fields/segmented/types'
 export type { FormSelectCreateItem, FormSelectField } from '../fields/select/types'
 export type { FormSliderField } from '../fields/slider/types'
 export type { FormSwitchGroupField } from '../fields/switch-group/types'
@@ -197,6 +199,7 @@ export type FormField<TContext = NonNullable<unknown>, TDeps = FormDependencies>
   | FormColorPickerField<TContext, TDeps>
   | FormOneTimeCodeField<TContext, TDeps>
   | FormRatingField<TContext, TDeps>
+  | FormSegmentedField<TContext, TDeps>
   | FormTagField<TContext, TDeps>
   | FormButtonField<TContext, TDeps>
   | FormCardField<TContext, TDeps>

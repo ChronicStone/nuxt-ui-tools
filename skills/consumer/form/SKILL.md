@@ -20,7 +20,7 @@ Alpha select is intentionally not part of this package; use `select` or `tree-se
 ## V1 Field Set
 
 The registry includes text, password, textarea, number, checkbox, switch, radio, select,
-autocomplete, checkbox/radio cards and groups, slider, color, OTP, rating, tags, phone, file,
+autocomplete, checkbox/radio cards and groups, segmented, slider, color, OTP, rating, tags, phone, file,
 upload, date, time, datetime, date/month/datetime ranges, month, year, tree-select, cascader,
 tree, hidden, info (display blocks), divider, button, custom component, object, input-group, group, card, column,
 array-list, array-tabs, array-table, discriminated array-variant, and matrix.
@@ -664,6 +664,16 @@ carries `aside: boolean`.
 defineFormPageSection({ key: 'billing', label: 'Billing', aside: true, fields: [...] })
 ```
 
+When the side column must stay beside the main sections up to a set width, give the page schema
+`asideColumn: { width, mainMin }` instead of styling `[data-form-page-columns]`: the side column is
+`width` wide and stands beside the main sections as long as they keep `mainMin` (default 48rem),
+else it moves under them. The switch follows the widths, whatever the page or screen size.
+
+```ts
+// A 340px side column beside sections at least 780px wide: two columns from 1132px.
+defineFormPageSchema({ asideColumn: { width: '340px', mainMin: '780px' }, sections: [...] })
+```
+
 `page.status: true` shows where each section stands at the end of its heading: "2 sur 3" while
 required fields are missing, "Complété", or "À corriger" once a field shows an error. An optional
 section with nothing entered shows its "Facultatif" tag in that same place. Style it with `ui.page.ui.sectionStatus`
@@ -1107,6 +1117,68 @@ interface Scale extends FormOption<'cefr' | 'young'> {
     ]),
 }
 ```
+
+## Segmented Fields, Chips And Header Tabs
+
+`segmented` picks one value among a few short options drawn side by side in one track, the
+chosen one raised. It writes one value like `radio`, is a radio group for assistive technology
+(one tab stop, arrow keys move and choose, Home and End jump, a `disabled` option is skipped).
+Its `size` is a control size (`xs` to `xl`) and defaults to the form's control size: the track is
+exactly as tall as an input of that size, and the items stretch to the track. An app that
+re-heights its inputs gives the track the same height in `appConfig.nuxtUiTools.form.segmented.ui.root`
+(`data-[size=md]:h-…`), so a segmented field and the inputs beside it stay level to the pixel.
+Options take `label`, `icon` and `disabled`.
+
+```ts
+{
+  key: 'buyer',
+  type: 'segmented',
+  label: 'Acheteur',
+  options: [
+    { value: 'INDIVIDUAL', label: 'Particulier', icon: 'i-lucide-user' },
+    { value: 'ORGANISATION', label: 'Organisation', icon: 'i-lucide-building-2' },
+  ],
+  // `fit` (default) sizes the track to its options, `fill` spreads them over the field in
+  // equal parts; `size` defaults to the form's control size.
+  props: { width: 'fill' },
+}
+```
+
+`radio` and `checkbox-group` take `variant: 'chip'`: each option is a chip of the control height
+on one wrapping line. An option's `tone` (a Nuxt UI color or a tone registered in
+`appConfig.nuxtUiTools.display.tones`) draws a square mark before its label; a chosen radio chip
+is raised with a ring, a chosen checkbox chip is tinted and starts with a check.
+
+```ts
+{ key: 'family', type: 'radio', props: { variant: 'chip' }, options: [
+  { value: 'academic', label: 'Academic', tone: 'indigo' },
+  { value: 'business', label: 'Business', tone: 'violet' },
+] }
+{ key: 'skills', type: 'checkbox-group', props: { variant: 'chip' }, options: skills }
+```
+
+`tabs` take `variant: 'segmented'` to draw their switch as a segmented control, and
+`placement: 'header'` to put that switch at the end of the header of the form page section around
+them (right-aligned, even when the app pins section actions beside the title), for versions of the
+same fields such as one per language. In a header the switch defaults to `size: 'sm'`, as tall as a
+small input. Outside a section the switch stays above the fields. A tab whose fields hold an error shows its label in the error color.
+
+```ts
+{ key: 'languages', type: 'tabs', props: { variant: 'segmented', placement: 'header' },
+  tabs: ['fr', 'en', 'ar'].map((language) => ({
+    key: language,
+    label: language.toUpperCase(),
+    fields: [{ key: `name.${language}`, type: 'text', label: 'Nom' }],
+  })) }
+```
+
+Style them through `nuxtUiTools.form.segmented.ui` (`root`, `item`, `itemIcon`, `itemLabel`; items
+carry `data-state="checked"`) and `nuxtUiTools.form.chips.ui` (`root`, `chip`, `mark`, `check`;
+chips carry `data-state`).
+
+A multiple `select` keeps its chosen options on one line. Every token shows its whole label: the
+ones that do not fit fold into a « +N » token whose tooltip lists them, and only a lone choice
+wider than the control is cut.
 
 ## Tag Fields: Lists Of Typed Values
 
