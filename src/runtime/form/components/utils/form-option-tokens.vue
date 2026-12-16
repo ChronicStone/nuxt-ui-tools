@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import UIcon from '@nuxt/ui/components/Icon.vue'
+import UTooltip from '@nuxt/ui/components/Tooltip.vue'
 import { useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { VNodeChild } from 'vue'
@@ -11,9 +12,10 @@ import FormOptionToken from './form-option-token.vue'
 
 /**
  * The chosen options of a multiple selection as its closed control shows them: one token each,
- * with the option's icon, avatar or chip before its label, on a single line. The tokens that do not
- * fit fold into a « +N » token that names them in its tooltip, so the control never grows past the
- * height of the inputs beside it. The tokens ignore the pointer, so a click still opens the control. They look
+ * with the option's icon, avatar or chip before its label, on a single line. A token always shows
+ * its whole label: the tokens that do not fit fold into a « +N » token whose tooltip names them, so
+ * the control never grows past the height of the inputs beside it. Only a lone choice wider than
+ * the control is cut, since nothing could take its place. The tokens ignore the pointer, so a click still opens the control. They look
  * like the tags of a multiple auto-complete, so both read alike. A visually hidden comma between
  * them keeps the value reading as a list ("Euro, Dollar") for assistive technology.
  */
@@ -38,13 +40,15 @@ const shown = ref(Number.POSITIVE_INFINITY)
 const laidOut = ref(false)
 
 const hidden = computed(() => props.options.slice(shown.value))
-const hiddenTitle = computed(() =>
-  hidden.value.map((option) => props.labelOf?.(option) ?? option.label).join(', '),
+const hiddenLabels = computed(() =>
+  hidden.value.map((option) => props.labelOf?.(option) ?? option.label),
 )
+/** A lone choice is the one token that may be cut: it has nothing to fold into. */
+const lone = computed(() => props.options.length === 1)
 
 /**
- * How many tokens fit on the line, measured on an invisible copy of all of them: as many as fit
- * beside the « +N » token, at least one (it shortens its label), or all when the whole set fits.
+ * How many tokens fit on the line, measured on an invisible copy of all of them: all when the
+ * whole set fits, else as many whole tokens as fit beside the « +N » token, which may be none.
  */
 function measure() {
   const line = root.value
@@ -73,7 +77,7 @@ function measure() {
     used += GAP + width
     count += 1
   }
-  shown.value = Math.max(count, 1)
+  shown.value = count
 }
 
 function relayout() {
@@ -139,7 +143,7 @@ const TOKEN =
       <span
         v-else
         :class="mergeFormUiClass(TOKEN, tokenClass)"
-        :style="index === shown - 1 && hidden.length > 0 ? undefined : { flexShrink: 0 }"
+        :style="lone ? undefined : { flexShrink: 0 }"
         data-form-option-token
       >
         <FormOptionToken :option="option" :render="render" :label="labelOf?.(option)" />
@@ -159,15 +163,20 @@ const TOKEN =
       </span>
       <span v-if="index < options.length - 1" class="sr-only">, </span>
     </template>
-    <span
-      v-if="hidden.length > 0"
-      :class="mergeFormUiClass(TOKEN, tokenClass)"
-      class="pointer-events-auto shrink-0 pe-2 text-muted"
-      :title="hiddenTitle"
-      aria-hidden="true"
-      data-form-option-token-more
-    >
-      +{{ hidden.length }}
-    </span>
+    <UTooltip v-if="hidden.length > 0" :content="{ side: 'top' }">
+      <span
+        :class="mergeFormUiClass(TOKEN, tokenClass)"
+        class="pointer-events-auto shrink-0 pe-2 text-muted"
+        aria-hidden="true"
+        data-form-option-token-more
+      >
+        +{{ hidden.length }}
+      </span>
+      <template #content>
+        <span class="flex flex-col gap-0.5 py-0.5" data-form-option-token-more-list>
+          <span v-for="label in hiddenLabels" :key="label">{{ label }}</span>
+        </span>
+      </template>
+    </UTooltip>
   </span>
 </template>

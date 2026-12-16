@@ -251,6 +251,48 @@ describe('select with rich options', () => {
     ])
   })
 
+  it('folds every token into « +N » rather than cut a label', async () => {
+    const proto = HTMLElement.prototype
+    const clientWidth = Object.getOwnPropertyDescriptor(proto, 'clientWidth')
+    const offsetWidth = Object.getOwnPropertyDescriptor(proto, 'offsetWidth')
+    // A 100px line, 80px tokens and a 30px « +N »: no whole token fits beside the « +N ».
+    Object.defineProperty(proto, 'clientWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.hasAttribute('data-form-option-tokens') ? 100 : 0
+      },
+    })
+    Object.defineProperty(proto, 'offsetWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.hasAttribute('data-form-option-token-measure')) return 80
+        if (this.hasAttribute('data-form-option-token-more-measure')) return 30
+        return 0
+      },
+    })
+    try {
+      harness = await mountForm({
+        input: { statuses: ['active', 'pending'] },
+        schema: defineFormSchema({
+          actions: [],
+          fields: [
+            { key: 'statuses', options: statuses, props: { multiple: true }, type: 'select' },
+          ],
+        }),
+      })
+      await harness.flush()
+
+      const control = harness.field('statuses').find('[data-ui-trigger]')
+      expect(control.findAll('[data-form-option-token]')).toHaveLength(0)
+      expect(control.find('[data-form-option-token-more]').text()).toBe('+2')
+      expect(control.text()).toContain('Actif')
+      expect(control.text()).toContain('En attente')
+    } finally {
+      if (clientWidth) Object.defineProperty(proto, 'clientWidth', clientWidth)
+      if (offsetWidth) Object.defineProperty(proto, 'offsetWidth', offsetWidth)
+    }
+  })
+
   it('keeps a multiple selection on one line and folds what does not fit into « +N »', async () => {
     const proto = HTMLElement.prototype
     const clientWidth = Object.getOwnPropertyDescriptor(proto, 'clientWidth')
@@ -288,7 +330,8 @@ describe('select with rich options', () => {
       ])
       const more = control.find('[data-form-option-token-more]')
       expect(more.text()).toBe('+2')
-      expect(more.attributes('title')).toBe('En attente, Brouillon')
+      // Whole tokens only: the one shown keeps its full label instead of shrinking.
+      expect(control.find('[data-form-option-token]').attributes('style')).toContain('flex-shrink: 0')
       // Assistive technology still reads every chosen option.
       expect(control.text()).toContain('En attente')
       expect(control.text()).toContain('Brouillon')
