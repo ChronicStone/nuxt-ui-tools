@@ -1,3 +1,11 @@
+## v1.45.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.44.0...v1.45.0)
+
+### 🚀 Enhancements
+
+- **form:** An empty array table puts its next step inside the empty state: the add button sits beside the empty label instead of under the table, and returns under the rows once one exists. The field takes `emptyDescription` (one line under the label) and `emptyIcon`; `ui` takes `emptyIcon`, `emptyText`, `emptyTitle`, `emptyDescription` and `emptyAdd`. The empty state is now a flex row, so an app that styled `ui.empty` as a single line of text should check it
+
 ## v1.44.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.43.0...v1.44.0)
