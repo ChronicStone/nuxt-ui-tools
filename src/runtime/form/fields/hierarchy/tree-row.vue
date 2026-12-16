@@ -12,8 +12,10 @@ import SelectionCheckbox from './selection-checkbox.vue'
  * fall under the chevrons. Several choices keep their checkbox after the chevron; one choice has
  * no control: the row is the target, the chosen one is tinted and ends with a check.
  */
-const props = defineProps<{
+defineProps<{
   label: string
+  /** `ui.tree.linkTrailingIcon` from the form theme: styles the disclosure chevron. */
+  chevronClass?: string
   /** Nuxt UI's `link` slot function, given by the tree's `item-wrapper` slot. */
   link: (options: { class?: string; disabled?: boolean; selected?: boolean }) => string
   linkLabel: (options: { class?: string }) => string
@@ -22,19 +24,15 @@ const props = defineProps<{
   disabled: boolean
   expandable: boolean
   expanded: boolean
-  indeterminate: boolean
+  indeterminate?: boolean
   loading: boolean
   option?: ResolvedFormOption
   selected: boolean
 }>()
 
-const emit = defineEmits<{ check: []; select: []; toggle: [] }>()
-
-function select() {
-  if (props.disabled) return
-  if (props.control === 'checkbox') emit('check')
-  else emit('select')
-}
+// Picking a row goes through the tree item's own select event (click, Enter and Space alike), so
+// the row has no click handler of its own; the chevron and the checkbox stop theirs reaching it.
+const emit = defineEmits<{ check: []; toggle: [] }>()
 </script>
 
 <template>
@@ -42,7 +40,6 @@ function select() {
     :class="link({ selected, disabled, class: 'items-start' })"
     :data-selected="selected ? '' : undefined"
     data-form-tree-row
-    @click="select"
   >
     <button
       v-if="expandable"
@@ -57,7 +54,11 @@ function select() {
         :name="loading ? 'i-lucide-loader-circle' : 'i-lucide-chevron-right'"
         aria-hidden="true"
         class="size-4 transition-transform duration-150 motion-reduce:transition-none"
-        :class="[loading ? 'animate-spin' : '', expanded && !loading ? 'rotate-90' : '']"
+        :class="[
+          loading ? 'animate-spin' : '',
+          expanded && !loading ? 'rotate-90' : '',
+          chevronClass,
+        ]"
       />
     </button>
     <span v-else class="size-5 shrink-0" aria-hidden="true" />

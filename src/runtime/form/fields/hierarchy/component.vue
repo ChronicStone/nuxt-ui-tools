@@ -315,14 +315,26 @@ function toTreeItems(
       pathLabel: [...labels, item.label].join(separator.value),
     }
     if (treeSelectionControl.value !== 'none') {
-      treeItem.onSelect = preventTreeSelection
+      treeItem.onSelect = (event) => {
+        // Reka selects on its own after this event; the field keeps its own model instead, so a
+        // click and Enter/Space on a row land in the same place.
+        event.preventDefault()
+        selectTreeRow(treeItem)
+      }
     }
     return treeItem
   })
 }
 
-function preventTreeSelection(event: { preventDefault: () => void }) {
-  event.preventDefault()
+function selectTreeRow(item: TreeHierarchyItem) {
+  if (disabled.value || item.disabled) {
+    return
+  }
+  if (treeSelectionControl.value === 'checkbox') {
+    toggleTreeItem(item)
+  } else {
+    selectRadioTreeItem(item)
+  }
 }
 
 function treeItemLabel(item: ResolvedFormOption) {
@@ -486,6 +498,7 @@ function isOptionValue(value: FormValue): value is FormOptionValue {
             :label="String(item.label)"
             :link="ui.link"
             :link-label="ui.linkLabel"
+            :chevron-class="formUi.ui.value.tree?.ui?.linkTrailingIcon"
             :control="treeSelectionControl === 'checkbox' ? 'checkbox' : 'radio'"
             :control-class="formUi.ui.value.tree?.ui?.selectionControl"
             :disabled="disabled || Boolean(item.disabled)"
@@ -496,7 +509,6 @@ function isOptionValue(value: FormValue): value is FormOptionValue {
             :option="optionOf(item)"
             :selected="selected"
             @check="toggleTreeItem(item)"
-            @select="selectRadioTreeItem(item)"
             @toggle="toggleNode(item)"
           />
         </template>
@@ -612,6 +624,7 @@ function isOptionValue(value: FormValue): value is FormOptionValue {
                   :label="String(item.label)"
                   :link="ui.link"
                   :link-label="ui.linkLabel"
+                  :chevron-class="formUi.ui.value.tree?.ui?.linkTrailingIcon"
                   :control="treeSelectionControl === 'checkbox' ? 'checkbox' : 'radio'"
                   :control-class="formUi.ui.value.tree?.ui?.selectionControl"
                   :disabled="disabled || Boolean(item.disabled)"
@@ -622,7 +635,6 @@ function isOptionValue(value: FormValue): value is FormOptionValue {
                   :option="optionOf(item)"
                   :selected="selected"
                   @check="toggleTreeItem(item)"
-                  @select="selectRadioTreeItem(item)"
                   @toggle="toggleNode(item)"
                 />
               </template>
