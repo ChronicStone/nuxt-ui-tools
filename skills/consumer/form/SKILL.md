@@ -20,7 +20,7 @@ Alpha select is intentionally not part of this package; use `select` or `tree-se
 ## V1 Field Set
 
 The registry includes text, password, textarea, number, checkbox, switch, radio, select,
-autocomplete, checkbox/radio cards and groups, slider, color, OTP, rating, tags, phone, file,
+autocomplete, checkbox/radio cards and groups, segmented, slider, color, OTP, rating, tags, phone, file,
 upload, date, time, datetime, date/month/datetime ranges, month, year, tree-select, cascader,
 tree, hidden, info (display blocks), divider, button, custom component, object, input-group, group, card, column,
 array-list, array-tabs, array-table, discriminated array-variant, and matrix.
@@ -1107,6 +1107,63 @@ interface Scale extends FormOption<'cefr' | 'young'> {
     ]),
 }
 ```
+
+## Segmented Fields, Chips And Header Tabs
+
+`segmented` picks one value among a few short options drawn side by side in one track, the
+chosen one raised. It writes one value like `radio`, is a radio group for assistive technology
+(one tab stop, arrow keys move and choose, Home and End jump, a `disabled` option is skipped), and
+its `md` size is the height of the other controls. Options take `label`, `icon` and `disabled`.
+
+```ts
+{
+  key: 'buyer',
+  type: 'segmented',
+  label: 'Acheteur',
+  options: [
+    { value: 'INDIVIDUAL', label: 'Particulier', icon: 'i-lucide-user' },
+    { value: 'ORGANISATION', label: 'Organisation', icon: 'i-lucide-building-2' },
+  ],
+  // `fit` (default) sizes the track to its options, `fill` spreads them over the field;
+  // `md` (default) or `sm`.
+  props: { width: 'fit', size: 'md' },
+}
+```
+
+`radio` and `checkbox-group` take `variant: 'chip'`: each option is a chip of the control height
+on one wrapping line. An option's `tone` (a Nuxt UI color or a tone registered in
+`appConfig.nuxtUiTools.display.tones`) draws a square mark before its label; a chosen radio chip
+is raised with a ring, a chosen checkbox chip is tinted and starts with a check.
+
+```ts
+{ key: 'family', type: 'radio', props: { variant: 'chip' }, options: [
+  { value: 'academic', label: 'Academic', tone: 'indigo' },
+  { value: 'business', label: 'Business', tone: 'violet' },
+] }
+{ key: 'skills', type: 'checkbox-group', props: { variant: 'chip' }, options: skills }
+```
+
+`tabs` take `variant: 'segmented'` to draw their switch as a segmented control, and
+`placement: 'header'` to put that switch in the header of the form page section around them,
+beside its title, for versions of the same fields such as one per language. Outside a section the
+switch stays above the fields. A tab whose fields hold an error shows its label in the error color.
+
+```ts
+{ key: 'languages', type: 'tabs', props: { variant: 'segmented', placement: 'header' },
+  tabs: ['fr', 'en', 'ar'].map((language) => ({
+    key: language,
+    label: language.toUpperCase(),
+    fields: [{ key: `name.${language}`, type: 'text', label: 'Nom' }],
+  })) }
+```
+
+Style them through `nuxtUiTools.form.segmented.ui` (`root`, `item`, `itemIcon`, `itemLabel`; items
+carry `data-state="checked"`) and `nuxtUiTools.form.chips.ui` (`root`, `chip`, `mark`, `check`;
+chips carry `data-state`).
+
+A multiple `select` keeps its chosen options on one line. Every token shows its whole label: the
+ones that do not fit fold into a « +N » token whose tooltip lists them, and only a lone choice
+wider than the control is cut.
 
 ## Tag Fields: Lists Of Typed Values
 

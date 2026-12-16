@@ -24,6 +24,7 @@ import type { PhoneNumberFieldOutput } from '../fields/phone-number/types'
 import type { RadioCardFieldOutput } from '../fields/radio-card/types'
 import type { RadioFieldOutput } from '../fields/radio/types'
 import type { RatingFieldOutput } from '../fields/rating/types'
+import type { SegmentedFieldOutput } from '../fields/segmented/types'
 import type { SelectFieldOutput } from '../fields/select/types'
 import type { SliderFieldOutput } from '../fields/slider/types'
 import type { SwitchGroupFieldOutput } from '../fields/switch-group/types'
@@ -65,60 +66,64 @@ type ResolveNullableFormFieldValue<TField> = TField extends { type: 'text' }
                 ? SwitchGroupFieldOutput<TField>
                 : TField extends { type: 'radio' }
                   ? RadioFieldOutput<TField>
-                  : TField extends { type: 'radio-card' }
-                    ? RadioCardFieldOutput<TField>
-                    : TField extends { type: 'checkbox-group' }
-                      ? CheckboxGroupFieldOutput<TField>
-                      : TField extends { type: 'checkbox-card' }
-                        ? CheckboxCardFieldOutput<TField>
-                        : TField extends { type: 'select' }
-                          ? SelectFieldOutput<TField>
-                          : TField extends { type: 'phone-number' }
-                            ? PhoneNumberFieldOutput
-                            : TField extends { type: 'hidden' }
-                              ? HiddenFieldOutput<TField>
-                              : TField extends { type: 'custom-component' }
-                                ? CustomComponentFieldOutput<TField>
-                                : TField extends { type: 'file' }
-                                  ? FileFieldOutput<TField>
-                                  : TField extends { type: 'upload' }
-                                    ? UploadFieldOutput<TField>
-                                    : TField extends { type: 'slider' }
-                                      ? SliderFieldOutput<TField>
-                                      : TField extends { type: 'color-picker' }
-                                        ? ColorPickerFieldOutput
-                                        : TField extends { type: 'one-time-code' }
-                                          ? OneTimeCodeFieldOutput
-                                          : TField extends { type: 'tag' }
-                                            ? TagFieldOutput
-                                            : TField extends { type: 'rating' }
-                                              ? RatingFieldOutput
-                                              : TField extends { type: 'date' }
-                                                ? DateFieldOutput<TField>
-                                                : TField extends { type: 'datetime' }
-                                                  ? DateTimeFieldOutput
-                                                  : TField extends { type: 'daterange' }
-                                                    ? DateRangeFieldOutput
-                                                    : TField extends { type: 'monthrange' }
-                                                      ? MonthRangeFieldOutput
-                                                      : TField extends { type: 'datetimerange' }
-                                                        ? DateTimeRangeFieldOutput
-                                                        : TField extends { type: 'month' }
-                                                          ? MonthFieldOutput
-                                                          : TField extends { type: 'year' }
-                                                            ? YearFieldOutput
-                                                            : TField extends { type: 'time' }
-                                                              ? TimeFieldOutput
-                                                              : TField extends {
-                                                                    type:
-                                                                      | 'tree-select'
-                                                                      | 'cascader'
-                                                                      | 'tree'
-                                                                  }
-                                                                ? HierarchyFieldOutput<TField>
-                                                                : TField extends { type: 'object' }
-                                                                  ? ObjectFieldOutput<FormValue>
-                                                                  : FormValue
+                  : TField extends { type: 'segmented' }
+                    ? SegmentedFieldOutput<TField>
+                    : TField extends { type: 'radio-card' }
+                      ? RadioCardFieldOutput<TField>
+                      : TField extends { type: 'checkbox-group' }
+                        ? CheckboxGroupFieldOutput<TField>
+                        : TField extends { type: 'checkbox-card' }
+                          ? CheckboxCardFieldOutput<TField>
+                          : TField extends { type: 'select' }
+                            ? SelectFieldOutput<TField>
+                            : TField extends { type: 'phone-number' }
+                              ? PhoneNumberFieldOutput
+                              : TField extends { type: 'hidden' }
+                                ? HiddenFieldOutput<TField>
+                                : TField extends { type: 'custom-component' }
+                                  ? CustomComponentFieldOutput<TField>
+                                  : TField extends { type: 'file' }
+                                    ? FileFieldOutput<TField>
+                                    : TField extends { type: 'upload' }
+                                      ? UploadFieldOutput<TField>
+                                      : TField extends { type: 'slider' }
+                                        ? SliderFieldOutput<TField>
+                                        : TField extends { type: 'color-picker' }
+                                          ? ColorPickerFieldOutput
+                                          : TField extends { type: 'one-time-code' }
+                                            ? OneTimeCodeFieldOutput
+                                            : TField extends { type: 'tag' }
+                                              ? TagFieldOutput
+                                              : TField extends { type: 'rating' }
+                                                ? RatingFieldOutput
+                                                : TField extends { type: 'date' }
+                                                  ? DateFieldOutput<TField>
+                                                  : TField extends { type: 'datetime' }
+                                                    ? DateTimeFieldOutput
+                                                    : TField extends { type: 'daterange' }
+                                                      ? DateRangeFieldOutput
+                                                      : TField extends { type: 'monthrange' }
+                                                        ? MonthRangeFieldOutput
+                                                        : TField extends { type: 'datetimerange' }
+                                                          ? DateTimeRangeFieldOutput
+                                                          : TField extends { type: 'month' }
+                                                            ? MonthFieldOutput
+                                                            : TField extends { type: 'year' }
+                                                              ? YearFieldOutput
+                                                              : TField extends { type: 'time' }
+                                                                ? TimeFieldOutput
+                                                                : TField extends {
+                                                                      type:
+                                                                        | 'tree-select'
+                                                                        | 'cascader'
+                                                                        | 'tree'
+                                                                    }
+                                                                  ? HierarchyFieldOutput<TField>
+                                                                  : TField extends {
+                                                                        type: 'object'
+                                                                      }
+                                                                    ? ObjectFieldOutput<FormValue>
+                                                                    : FormValue
 /* eslint-enable */
 
 export type ResolveFormFieldValue<TField> = TField extends { required: true }

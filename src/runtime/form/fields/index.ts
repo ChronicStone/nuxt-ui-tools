@@ -36,6 +36,7 @@ import { radioCardFieldKind } from './radio-card/config'
 import { radioFieldKind } from './radio/config'
 import { ratingFieldKind } from './rating/config'
 import { sectionFieldKind } from './section/config'
+import { segmentedFieldKind } from './segmented/config'
 import { selectFieldKind } from './select/config'
 import { sliderFieldKind } from './slider/config'
 import { switchGroupFieldKind } from './switch-group/config'
@@ -102,6 +103,7 @@ export const formFieldKinds = [
   switchGroupFieldKind,
   timeFieldKind,
   ratingFieldKind,
+  segmentedFieldKind,
   cardFieldKind,
   columnFieldKind,
 ] as const

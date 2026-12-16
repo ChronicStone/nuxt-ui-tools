@@ -331,7 +331,9 @@ describe('select with rich options', () => {
       const more = control.find('[data-form-option-token-more]')
       expect(more.text()).toBe('+2')
       // Whole tokens only: the one shown keeps its full label instead of shrinking.
-      expect(control.find('[data-form-option-token]').attributes('style')).toContain('flex-shrink: 0')
+      expect(control.find('[data-form-option-token]').attributes('style')).toContain(
+        'flex-shrink: 0',
+      )
       // Assistive technology still reads every chosen option.
       expect(control.text()).toContain('En attente')
       expect(control.text()).toContain('Brouillon')

@@ -3,10 +3,12 @@ import UTabs from '@nuxt/ui/components/Tabs.vue'
 import { computed, ref, watch } from 'vue'
 
 import FormFieldRenderer from '../../components/renderer/form-field-renderer.vue'
+import FormSegmentedControl from '../../components/utils/form-segmented-control.vue'
 import { useResolvedFieldProps } from '../../composables/use-field-control'
 import { useFormContainerLayout } from '../../composables/use-form-layout'
 import { fieldPath, useFormRuntimeContext } from '../../composables/use-form-runtime'
 import { useFormUi } from '../../composables/use-form-ui'
+import { useSectionHeaderOutlet } from '../../composables/use-section-header'
 import { resolveFormText } from '../../utils/text'
 import { mergeFormUiClass } from '../../utils/ui'
 import type { FormTab, FormTabsField } from './types'
@@ -25,6 +27,13 @@ const fieldProps = useResolvedFieldProps(
 const form = useFormRuntimeContext()
 const formUi = useFormUi()
 const ui = computed(() => formUi.ui.value.tabs?.ui)
+const segmentedUi = computed(() => formUi.ui.value.segmented?.ui)
+const outlet = useSectionHeaderOutlet()
+/** The switch moves into the section header when asked and when there is one. */
+const outletTarget = computed(() => outlet?.value ?? null)
+const inHeader = computed(
+  () => fieldProps.value.placement === 'header' && outletTarget.value !== null,
+)
 const containerLayout = useFormContainerLayout({
   formLayout: form.currentLayout,
   layout: () => props.field.layout,
@@ -83,6 +92,17 @@ function tabHasError(tab: FormTab | undefined) {
     : false
 }
 
+const segments = computed(() =>
+  items.value.map((item) => ({
+    ...item,
+    invalid: tabHasError(visibleTabs.value.find((tab) => tab.key === item.value)),
+  })),
+)
+
+function pick(value: unknown) {
+  if (typeof value === 'string') active.value = value
+}
+
 function tabDescription(tab: FormTab | undefined) {
   return resolveFormText(tab?.description)
 }
@@ -90,24 +110,38 @@ function tabDescription(tab: FormTab | undefined) {
 
 <template>
   <div :class="mergeFormUiClass('grid gap-4', ui?.root)" data-form-tabs="">
-    <UTabs
-      v-model="active"
-      :items="items"
-      :variant="fieldProps.variant ?? 'link'"
-      color="primary"
-      :content="false"
-      :ui="{ list: ui?.list, trigger: ui?.trigger }"
-    >
-      <template #default="{ item }">
-        <span
-          :class="
-            tabHasError(visibleTabs.find((tab) => tab.key === item.value)) ? 'text-error' : ''
-          "
-        >
-          {{ item.label }}
-        </span>
-      </template>
-    </UTabs>
+    <Teleport :to="(inHeader && outletTarget) || 'body'" :disabled="!inHeader">
+      <FormSegmentedControl
+        v-if="fieldProps.variant === 'segmented'"
+        :model-value="active"
+        :items="segments"
+        :size="fieldProps.size"
+        role="tablist"
+        :ui="segmentedUi"
+        :data-form-tabs-placement="inHeader ? 'header' : 'inline'"
+        @update:model-value="pick"
+      />
+      <UTabs
+        v-else
+        v-model="active"
+        :items="items"
+        :variant="fieldProps.variant ?? 'link'"
+        color="primary"
+        :content="false"
+        :ui="{ list: ui?.list, trigger: ui?.trigger }"
+        :data-form-tabs-placement="inHeader ? 'header' : 'inline'"
+      >
+        <template #default="{ item }">
+          <span
+            :class="
+              tabHasError(visibleTabs.find((tab) => tab.key === item.value)) ? 'text-error' : ''
+            "
+          >
+            {{ item.label }}
+          </span>
+        </template>
+      </UTabs>
+    </Teleport>
     <template v-for="tab in visibleTabs" :key="tab.key">
       <div
         v-if="tab.key === active"

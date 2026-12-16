@@ -352,6 +352,25 @@ export interface FormPageUi {
   sectionBody?: FormUiClass
 }
 
+/** Parts of the `chip` variant of the radio and checkbox groups. Chips carry `data-state`. */
+export interface FormChoiceChipsUi {
+  root?: FormUiClass
+  chip?: FormUiClass
+  /** The square drawn from the option's `tone`. */
+  mark?: FormUiClass
+  /** The check of a chosen checkbox chip. */
+  check?: FormUiClass
+}
+
+/** Parts of the segmented control. The items carry `data-state` (`checked`) and `data-value`. */
+export interface FormSegmentedUi {
+  /** The track around the items. Carries `data-size` and `data-width`. */
+  root?: FormUiClass
+  item?: FormUiClass
+  itemIcon?: FormUiClass
+  itemLabel?: FormUiClass
+}
+
 export interface FormUiPartConfig<TUi> {
   ui?: TUi
 }
@@ -375,6 +394,10 @@ export interface FormUiConfig {
   actions?: FormUiPartConfig<FormActionsUi>
   section?: FormUiPartConfig<FormSectionUi>
   tabs?: FormUiPartConfig<FormTabsUi>
+  /** The segmented control: the `segmented` field and the tabs drawn as segments. */
+  segmented?: FormUiPartConfig<FormSegmentedUi>
+  /** The `chip` variant of the radio and checkbox groups. */
+  chips?: FormUiPartConfig<FormChoiceChipsUi>
   group?: FormUiPartConfig<FormGroupUi>
   tree?: FormUiPartConfig<FormTreeUi>
   treeSelect?: FormUiPartConfig<FormTreeSelectUi>
