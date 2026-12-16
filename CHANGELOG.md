@@ -1,3 +1,17 @@
+## v1.46.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.45.0...v1.46.0)
+
+### 🚀 Enhancements
+
+- **form:** Tree and tree-select rows read like a file tree: the disclosure chevron comes first (an empty slot of the same size on a leaf, so labels line up), and the nested guide lines fall under the chevrons. A hierarchy option takes `icon`, drawn before its label. Long labels wrap instead of being cut
+- **form:** A single-choice tree has no radio any more: the row is the target, the chosen row is tinted and ends with a check. `selection-radio` is removed, so `ui.tree.selectionControl` now styles only the checkboxes of a multiple tree. `ui.tree.linkTrailingIcon` styles the chevron
+
+### 🩹 Fixes
+
+- **form:** A disabled option in a tree can no longer be picked, by click or keyboard
+- **form:** Enter and Space on a focused tree row pick it (or tick it in a multiple tree), like a click
+
 ## v1.45.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.44.0...v1.45.0)
