@@ -23,8 +23,7 @@ import type { ResolvedFormOption } from '../../utils/options'
 import { isBoolean, isNumber, isString } from '../../utils/predicate'
 import { resolveFormText } from '../../utils/text'
 import { mergeFormUiClass } from '../../utils/ui'
-import SelectionCheckbox from './selection-checkbox.vue'
-import SelectionRadio from './selection-radio.vue'
+import TreeRow from './tree-row.vue'
 import type {
   FormCascaderProps,
   FormHierarchyField,
@@ -415,16 +414,6 @@ function selectRadioTreeItem(item: TreeHierarchyItem) {
   }
 }
 
-function selectTreeRow(item: TreeHierarchyItem) {
-  if (treeSelectionControl.value === 'checkbox') {
-    toggleTreeItem(item)
-    return
-  }
-  if (treeSelectionControl.value === 'radio') {
-    selectRadioTreeItem(item)
-  }
-}
-
 function hasShowPath(field: FormHierarchyField) {
   return field.type === 'tree-select' && fieldProps.value.showPath === true
 }
@@ -493,52 +482,23 @@ function isOptionValue(value: FormValue): value is FormOptionValue {
           v-if="treeSelectionControl !== 'none'"
           #item-wrapper="{ item, selected, expanded, indeterminate, ui }"
         >
-          <div
-            :class="ui.link({ selected, disabled: disabled || item.disabled })"
-            :data-selected="selected ? '' : undefined"
-            @click="selectTreeRow(item)"
-          >
-            <SelectionCheckbox
-              v-if="treeSelectionControl === 'checkbox'"
-              :model-value="indeterminate ? 'indeterminate' : selected"
-              :label="String(item.label)"
-              :disabled="disabled || item.disabled"
-              :control-class="formUi.ui.value.tree?.ui?.selectionControl"
-              @click.stop
-              @update:model-value="toggleTreeItem(item)"
-            />
-            <SelectionRadio
-              v-else
-              :value="treeKey(item)"
-              :label="String(item.label)"
-              :selected="selected"
-              :disabled="disabled || item.disabled"
-              :control-class="formUi.ui.value.tree?.ui?.selectionControl"
-              @click.stop
-              @select="selectRadioTreeItem(item)"
-            />
-            <FormOptionLeading :option="optionOf(item)" />
-            <span :class="ui.linkLabel()">{{ item.label }}</span>
-            <button
-              v-if="isExpandable(item)"
-              type="button"
-              :aria-label="String(item.label)"
-              :aria-expanded="expanded ? 'true' : 'false'"
-              data-form-tree-toggle
-              class="ms-auto inline-flex rounded-sm p-0.5 focus-visible:outline-2 focus-visible:outline-primary"
-              @click.stop="toggleNode(item)"
-            >
-              <UIcon
-                :name="isLoadingItem(item) ? 'i-lucide-loader-circle' : 'i-lucide-chevron-down'"
-                aria-hidden="true"
-                :class="[
-                  ui.linkTrailingIcon(),
-                  isLoadingItem(item) ? 'animate-spin' : '',
-                  expanded && !isLoadingItem(item) ? 'rotate-180' : '',
-                ]"
-              />
-            </button>
-          </div>
+          <TreeRow
+            :label="String(item.label)"
+            :link="ui.link"
+            :link-label="ui.linkLabel"
+            :control="treeSelectionControl === 'checkbox' ? 'checkbox' : 'radio'"
+            :control-class="formUi.ui.value.tree?.ui?.selectionControl"
+            :disabled="disabled || Boolean(item.disabled)"
+            :expandable="isExpandable(item)"
+            :expanded="expanded"
+            :indeterminate="indeterminate"
+            :loading="isLoadingItem(item)"
+            :option="optionOf(item)"
+            :selected="selected"
+            @check="toggleTreeItem(item)"
+            @select="selectRadioTreeItem(item)"
+            @toggle="toggleNode(item)"
+          />
         </template>
       </UTree>
       <UPopover
@@ -648,54 +608,23 @@ function isOptionValue(value: FormValue): value is FormOptionValue {
                 v-if="treeSelectionControl !== 'none'"
                 #item-wrapper="{ item, selected, expanded, indeterminate, ui }"
               >
-                <div
-                  :class="ui.link({ selected, disabled: disabled || item.disabled })"
-                  :data-selected="selected ? '' : undefined"
-                  @click="selectTreeRow(item)"
-                >
-                  <SelectionCheckbox
-                    v-if="treeSelectionControl === 'checkbox'"
-                    :model-value="indeterminate ? 'indeterminate' : selected"
-                    :label="String(item.label)"
-                    :disabled="disabled || item.disabled"
-                    :control-class="formUi.ui.value.tree?.ui?.selectionControl"
-                    @click.stop
-                    @update:model-value="toggleTreeItem(item)"
-                  />
-                  <SelectionRadio
-                    v-else
-                    :value="treeKey(item)"
-                    :label="String(item.label)"
-                    :selected="selected"
-                    :disabled="disabled || item.disabled"
-                    :control-class="formUi.ui.value.tree?.ui?.selectionControl"
-                    @click.stop
-                    @select="selectRadioTreeItem(item)"
-                  />
-                  <FormOptionLeading :option="optionOf(item)" />
-                  <span :class="ui.linkLabel()">{{ item.label }}</span>
-                  <button
-                    v-if="isExpandable(item)"
-                    type="button"
-                    :aria-label="String(item.label)"
-                    :aria-expanded="expanded ? 'true' : 'false'"
-                    data-form-tree-toggle
-                    class="ms-auto inline-flex rounded-sm p-0.5 focus-visible:outline-2 focus-visible:outline-primary"
-                    @click.stop="toggleNode(item)"
-                  >
-                    <UIcon
-                      :name="
-                        isLoadingItem(item) ? 'i-lucide-loader-circle' : 'i-lucide-chevron-down'
-                      "
-                      aria-hidden="true"
-                      :class="[
-                        ui.linkTrailingIcon(),
-                        isLoadingItem(item) ? 'animate-spin' : '',
-                        expanded && !isLoadingItem(item) ? 'rotate-180' : '',
-                      ]"
-                    />
-                  </button>
-                </div>
+                <TreeRow
+                  :label="String(item.label)"
+                  :link="ui.link"
+                  :link-label="ui.linkLabel"
+                  :control="treeSelectionControl === 'checkbox' ? 'checkbox' : 'radio'"
+                  :control-class="formUi.ui.value.tree?.ui?.selectionControl"
+                  :disabled="disabled || Boolean(item.disabled)"
+                  :expandable="isExpandable(item)"
+                  :expanded="expanded"
+                  :indeterminate="indeterminate"
+                  :loading="isLoadingItem(item)"
+                  :option="optionOf(item)"
+                  :selected="selected"
+                  @check="toggleTreeItem(item)"
+                  @select="selectRadioTreeItem(item)"
+                  @toggle="toggleNode(item)"
+                />
               </template>
             </UTree>
             <p
