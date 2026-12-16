@@ -62,6 +62,7 @@ const viewportRef = ref<HTMLElement | null>(null)
 const viewportShadow = useScrollShadow(viewportRef, { orientation: 'horizontal', size: 20 })
 const { width: viewportWidth } = useElementSize(viewportRef)
 const ui = computed(() => formUi.ui.value.arrayTable?.ui)
+const emptyDescription = computed(() => resolveFormText(props.field.emptyDescription))
 const columns = computed(() =>
   props.field.fields.filter((field) => field.type !== 'hidden' && field.ignore !== true),
 )
@@ -246,17 +247,46 @@ function fieldLabel(field: FormField) {
               <td :colspan="columns.length + (showActionsColumn ? 1 : 0)" class="p-0">
                 <div
                   :class="
-                    mergeFormUiClass('sticky left-0 px-3 py-10 text-center text-muted', ui?.empty)
+                    mergeFormUiClass(
+                      'sticky left-0 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 px-3 py-10 text-center text-muted',
+                      ui?.empty,
+                    )
                   "
                   :style="pinnedStyle"
                   data-form-array-empty=""
                 >
-                  {{ emptyLabel }}
+                  <UIcon
+                    v-if="field.emptyIcon"
+                    :name="field.emptyIcon"
+                    :class="mergeFormUiClass('size-5 shrink-0', ui?.emptyIcon)"
+                    aria-hidden="true"
+                  />
+                  <div :class="mergeFormUiClass('min-w-0', ui?.emptyText)">
+                    <p :class="mergeFormUiClass('m-0', ui?.emptyTitle)">{{ emptyLabel }}</p>
+                    <p
+                      v-if="emptyDescription"
+                      :class="mergeFormUiClass('m-0 text-sm text-dimmed', ui?.emptyDescription)"
+                    >
+                      {{ emptyDescription }}
+                    </p>
+                  </div>
+                  <!-- Empty, the next step sits in the empty state itself, not under it. -->
+                  <UButton
+                    v-if="canAdd"
+                    icon="i-lucide-plus"
+                    color="neutral"
+                    variant="outline"
+                    size="sm"
+                    :label="addItemLabel"
+                    :class="ui?.emptyAdd"
+                    :data-form-array-add="path.join('.')"
+                    @click="addItem()"
+                  />
                 </div>
               </td>
             </tr>
           </component>
-          <tfoot v-if="canAdd">
+          <tfoot v-if="canAdd && items.length > 0">
             <tr>
               <td
                 :colspan="columns.length + (showActionsColumn ? 1 : 0)"

@@ -125,6 +125,34 @@ describe('array table mutation', () => {
     expect(await actionsWidth(true)).toContain('width: 62px')
   })
 
+  it('puts the next step inside the empty state, then moves it under the rows', async () => {
+    const schema = defineFormSchema({
+      fields: [
+        {
+          addItemLabel: 'Add a commitment',
+          emptyDescription: 'Recommended before signing.',
+          emptyIcon: 'i-lucide-target',
+          emptyLabel: 'No commitment',
+          fields: [{ key: 'label', label: 'Label', type: 'text' }],
+          key: 'targets',
+          type: 'array-table',
+        },
+      ],
+    })
+    const harness = await mountForm({ input: { targets: [] }, schema })
+    const empty = harness.wrapper.find('[data-form-array-empty]')
+    expect(empty.text()).toContain('No commitment')
+    expect(empty.text()).toContain('Recommended before signing.')
+    expect(empty.html()).toContain('i-lucide-target')
+    expect(empty.find('[data-form-array-add]').exists()).toBeTruthy()
+    expect(harness.wrapper.find('tfoot').exists()).toBeFalsy()
+
+    await empty.find('[data-form-array-add]').trigger('click')
+    await harness.until(() => !harness.wrapper.find('[data-form-array-empty]').exists())
+    expect(harness.wrapper.find('tfoot [data-form-array-add]').text()).toContain('Add a commitment')
+    harness.unmount()
+  })
+
   it('mounts a cell tooltip only while the cell is invalid', async () => {
     const schema = defineFormSchema({
       fields: [

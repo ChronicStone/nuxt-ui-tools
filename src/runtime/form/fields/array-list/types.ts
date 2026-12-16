@@ -69,6 +69,10 @@ export interface FormArrayListField<
 > extends FormContainerFieldBase<'array-list', TContext, TDeps, FormArrayListProps> {
   addItemLabel?: FormText
   emptyLabel?: FormText
+  /** One line under the empty label: why the list matters (array tables). */
+  emptyDescription?: FormText
+  /** Icon of the empty state, e.g. the section's (array tables). */
+  emptyIcon?: string
   itemLabel?: FormText
   confirmDelete?: boolean | FormText
   headerTemplate?: (item: FormObject, index: number, deps: TDeps) => FormText

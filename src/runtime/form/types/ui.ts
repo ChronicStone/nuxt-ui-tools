@@ -225,6 +225,14 @@ export interface FormArrayTableUi {
   error?: FormUiClass
   /** Empty state, kept in view when the table scrolls sideways. */
   empty?: FormUiClass
+  /** The empty state's icon (`emptyIcon`). */
+  emptyIcon?: FormUiClass
+  /** Holds the empty label and its description. */
+  emptyText?: FormUiClass
+  emptyTitle?: FormUiClass
+  emptyDescription?: FormUiClass
+  /** The add button inside the empty state (it replaces the footer one while the table is empty). */
+  emptyAdd?: FormUiClass
   addCell?: FormUiClass
   add?: FormUiClass
   action?: FormUiClass
