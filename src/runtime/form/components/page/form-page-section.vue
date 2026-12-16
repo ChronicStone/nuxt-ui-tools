@@ -169,8 +169,15 @@ onBeforeUnmount(() => unregister?.())
         :class="pageUi?.sectionOptional"
         data-form-page-optional
       />
+      <!-- Header content (a header-placed tabs field) always sits at the end of the row, even when
+           an app pins its actions next to the title: the :has() variant outranks a plain ms-*. -->
       <div
-        :class="mergeFormUiClass('ms-auto -my-1.5 flex items-center gap-2', pageUi?.sectionActions)"
+        :class="
+          mergeFormUiClass(
+            'ms-auto -my-1.5 flex items-center gap-2 has-[>[data-form-page-section-outlet]:not(:empty)]:ms-auto',
+            pageUi?.sectionActions,
+          )
+        "
       >
         <div
           ref="outlet"

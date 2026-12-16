@@ -1112,8 +1112,12 @@ interface Scale extends FormOption<'cefr' | 'young'> {
 
 `segmented` picks one value among a few short options drawn side by side in one track, the
 chosen one raised. It writes one value like `radio`, is a radio group for assistive technology
-(one tab stop, arrow keys move and choose, Home and End jump, a `disabled` option is skipped), and
-its `md` size is the height of the other controls. Options take `label`, `icon` and `disabled`.
+(one tab stop, arrow keys move and choose, Home and End jump, a `disabled` option is skipped).
+Its `size` is a control size (`xs` to `xl`) and defaults to the form's control size: the track is
+exactly as tall as an input of that size, and the items stretch to the track. An app that
+re-heights its inputs gives the track the same height in `appConfig.nuxtUiTools.form.segmented.ui.root`
+(`data-[size=md]:h-…`), so a segmented field and the inputs beside it stay level to the pixel.
+Options take `label`, `icon` and `disabled`.
 
 ```ts
 {
@@ -1124,9 +1128,9 @@ its `md` size is the height of the other controls. Options take `label`, `icon` 
     { value: 'INDIVIDUAL', label: 'Particulier', icon: 'i-lucide-user' },
     { value: 'ORGANISATION', label: 'Organisation', icon: 'i-lucide-building-2' },
   ],
-  // `fit` (default) sizes the track to its options, `fill` spreads them over the field;
-  // `md` (default) or `sm`.
-  props: { width: 'fit', size: 'md' },
+  // `fit` (default) sizes the track to its options, `fill` spreads them over the field in
+  // equal parts; `size` defaults to the form's control size.
+  props: { width: 'fill' },
 }
 ```
 
@@ -1144,9 +1148,10 @@ is raised with a ring, a chosen checkbox chip is tinted and starts with a check.
 ```
 
 `tabs` take `variant: 'segmented'` to draw their switch as a segmented control, and
-`placement: 'header'` to put that switch in the header of the form page section around them,
-beside its title, for versions of the same fields such as one per language. Outside a section the
-switch stays above the fields. A tab whose fields hold an error shows its label in the error color.
+`placement: 'header'` to put that switch at the end of the header of the form page section around
+them (right-aligned, even when the app pins section actions beside the title), for versions of the
+same fields such as one per language. In a header the switch defaults to `size: 'sm'`, as tall as a
+small input. Outside a section the switch stays above the fields. A tab whose fields hold an error shows its label in the error color.
 
 ```ts
 { key: 'languages', type: 'tabs', props: { variant: 'segmented', placement: 'header' },

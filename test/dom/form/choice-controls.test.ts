@@ -65,7 +65,24 @@ describe('segmented field', () => {
     const track = harness.field('buyer').find('[data-form-segmented]')
     expect(track.attributes('data-width')).toBe('fill')
     expect(track.attributes('data-size')).toBe('sm')
-    expect(track.find('[data-form-segmented-item]').classes()).toContain('flex-1')
+    expect(track.find('[data-form-segmented-item]').classes()).toEqual(
+      expect.arrayContaining(['flex-1', 'basis-0']),
+    )
+    harness.unmount()
+  })
+
+  it('takes the form control size, so it is as tall as the inputs beside it', async () => {
+    const harness = await mountForm({
+      schema: defineFormSchema({
+        actions: [],
+        ui: { density: 'compact' },
+        fields: [{ key: 'buyer', options: BUYERS, type: 'segmented' }],
+      }),
+    })
+    const track = harness.field('buyer').find('[data-form-segmented]')
+    expect(track.attributes('data-size')).toBe('sm')
+    expect(track.classes()).toContain('h-7')
+    expect(track.find('[data-form-segmented-item]').attributes('data-size')).toBe('sm')
     harness.unmount()
   })
 })
@@ -179,6 +196,12 @@ describe('tabs as a segmented switch', () => {
     const track = section.querySelector('[data-form-segmented]')
     expect(track?.getAttribute('role')).toBe('tablist')
     expect(track?.getAttribute('data-form-tabs-placement')).toBe('header')
+    // Compact in a header: as tall as a small input.
+    expect(track?.getAttribute('data-size')).toBe('sm')
+    // At the end of the header row even when an app pins the actions beside the title.
+    expect(
+      section.querySelector('header [data-form-page-section-outlet]')?.parentElement?.className,
+    ).toContain('has-[>[data-form-page-section-outlet]:not(:empty)]:ms-auto')
     expect(section.querySelector('[data-form-tab]')?.getAttribute('data-form-tab')).toBe('fr')
 
     track?.querySelectorAll<HTMLElement>('[data-form-segmented-item]')[1]?.click()

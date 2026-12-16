@@ -115,7 +115,7 @@ function tabDescription(tab: FormTab | undefined) {
         v-if="fieldProps.variant === 'segmented'"
         :model-value="active"
         :items="segments"
-        :size="fieldProps.size"
+        :size="fieldProps.size ?? (inHeader ? 'sm' : formUi.controlSize.value)"
         role="tablist"
         :ui="segmentedUi"
         :data-form-tabs-placement="inHeader ? 'header' : 'inline'"

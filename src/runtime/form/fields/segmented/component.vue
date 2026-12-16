@@ -13,11 +13,12 @@ const props = defineProps<{
   path: readonly string[]
 }>()
 
-const { fieldProps, form, controlProps, disabled, handleBlur, options } = useFieldControl(
-  () => props.field,
-  () => props.path,
-  { omit: ['ui', 'size', 'variant', 'color'] },
-)
+const { fieldProps, form, controlProps, controlSize, disabled, handleBlur, options } =
+  useFieldControl(
+    () => props.field,
+    () => props.path,
+    { omit: ['ui', 'size', 'variant', 'color'] },
+  )
 const formUi = useFormUi()
 const ui = computed(() => formUi.ui.value.segmented?.ui)
 
@@ -45,7 +46,7 @@ const items = computed(() =>
       v-bind="controlProps"
       :items="items"
       :width="fieldProps.width"
-      :size="fieldProps.size"
+      :size="fieldProps.size ?? controlSize"
       :disabled="disabled"
       :ui="ui"
       @blur="handleBlur"

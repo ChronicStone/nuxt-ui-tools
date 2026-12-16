@@ -2,6 +2,7 @@ import type { FormFieldCallback } from '../../types/callbacks'
 import type { FormField } from '../../types/field'
 import type { FormStatelessFieldBase } from '../../types/field-base'
 import type { FormContainerLayout } from '../../types/layout'
+import type { FormControlSize } from '../../types/ui'
 import type { FormText } from '../../types/utils'
 
 export interface FormTab<TContext = NonNullable<unknown>, TDeps = NonNullable<unknown>> {
@@ -33,8 +34,11 @@ export interface FormTabsProps {
    * ```
    */
   placement?: 'inline' | 'header'
-  /** Size of the `segmented` switch: `md` (the default) or `sm`. */
-  size?: 'sm' | 'md'
+  /**
+   * Control size of the `segmented` switch. Defaults to the form's control size inline, and to
+   * `sm` (as tall as a small input) in a section header.
+   */
+  size?: FormControlSize
 }
 
 export interface FormTabsField<
