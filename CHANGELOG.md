@@ -1,3 +1,23 @@
+## v1.48.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.47.1...v1.48.0)
+
+### 🚀 Enhancements
+
+- **form:** New `segmented` field: a few short options side by side in one track, the chosen one raised, writing one value like `radio`. A radio group for assistive technology (one tab stop, arrow keys move and choose, Home and End jump, a disabled option is skipped). `props.width` `fit` (default) or `fill`, `props.size` `md` (the height of the other controls, a 3px track around 24px items) or `sm`; options take `label`, `icon`, `disabled`. Styled through `nuxtUiTools.form.segmented.ui` (`root`, `item`, `itemIcon`, `itemLabel`)
+- **form:** `radio` and `checkbox-group` take `variant: 'chip'`: each option a 30px chip on one wrapping line. An option's `tone` draws a square mark before its label; a chosen radio chip is raised with a ring, a chosen checkbox chip is tinted and starts with a check. Styled through `nuxtUiTools.form.chips.ui` (`root`, `chip`, `mark`, `check`)
+- **form:** `FormOption` takes `tone` (a Nuxt UI color or a registered display tone), read by the chips and the choice cards
+- **form:** `tabs` take `variant: 'segmented'` (the switch drawn as a segmented control, a tab holding an error in the error color) and `placement: 'header'`, which puts the switch in the header of the form page section around the field, beside its title. Form page sections now offer a header outlet (`[data-form-page-section-outlet]`) inside `sectionActions`
+
+### 🩹 Fixes
+
+- **form:** A multiple select never cuts a chosen label: tokens keep their whole text, the ones that do not fit fold into « +N », which may now stand alone, and only a lone choice wider than the control is cut. The « +N » names the hidden choices in a tooltip, one per line, instead of a `title` attribute
+
+### ⚠️ Behaviour changes
+
+- **form:** The `sectionActions` element of a form page section is always rendered (it holds the header outlet), empty when the section has no status, reset button or actions
+- **form:** `[data-form-option-token-more]` no longer carries a `title`; read the hidden choices from the tooltip
+
 ## v1.47.1
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.47.0...v1.47.1)
