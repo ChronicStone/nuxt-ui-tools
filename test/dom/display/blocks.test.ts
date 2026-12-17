@@ -128,6 +128,47 @@ describe('display blocks', () => {
     expect(onClick).toHaveBeenCalledOnce()
   })
 
+  it('facts: a copy says « Copié » with a check for 1.5s, out loud too, then turns back', async () => {
+    vi.useFakeTimers()
+    const writeText = vi.fn(() => Promise.resolve())
+    const execCommand = vi.fn(() => true)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand })
+    try {
+      const wrapper = mount(DisplayFacts, {
+        props: { items: [{ copy: true, label: 'SKU', mono: true, value: 'VT-BE-4S' }] },
+      })
+      const button = () => wrapper.find('[data-display-copy]')
+      const status = () => wrapper.find('[data-display-copy-status]')
+      expect(button().attributes('data-copied')).toBeUndefined()
+      expect(button().attributes('aria-label')).toBe('Copier')
+      expect(button().find('[data-ui-label]').exists()).toBe(false)
+      expect(status().attributes('aria-live')).toBe('polite')
+      expect(status().text()).toBe('')
+
+      await button().trigger('click')
+      await flushPromises()
+      // The clipboard API, or the legacy copy where the API is not allowed.
+      expect(writeText.mock.calls.length + execCommand.mock.calls.length).toBe(1)
+      // The word shows beside a check in the success color, and the live region reads it.
+      expect(button().attributes('data-copied')).toBe('')
+      expect(button().find('[data-ui-label]').text()).toBe('Copié')
+      expect(button().classes()).toContain('text-success')
+      expect(status().text()).toBe('Copié')
+      expect(wrapper.find('[data-sonner-toast], [data-ui="UToast"]').exists()).toBe(false)
+
+      vi.advanceTimersByTime(1500)
+      await flushPromises()
+      expect(button().attributes('data-copied')).toBeUndefined()
+      expect(button().find('[data-ui-label]').exists()).toBe(false)
+      expect(status().text()).toBe('')
+    } finally {
+      vi.useRealTimers()
+      Reflect.deleteProperty(navigator, 'clipboard')
+      Reflect.deleteProperty(document, 'execCommand')
+    }
+  })
+
   it('facts: every layout and the empty state', () => {
     for (const layout of ['grid', 'inline', 'columns', 'tiles'] as const) {
       const wrapper = mount(DisplayFacts, {
