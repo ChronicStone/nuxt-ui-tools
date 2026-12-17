@@ -1,3 +1,15 @@
+## v1.48.2
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.48.1...v1.48.2)
+
+### 🩹 Fixes
+
+- **display:** A copy button (a fact with `copy`, a code value, a person's contact) says it copied, where the eye is: for 1.5s its icon turns into a check and « Copié » / « Copied » shows beside it in the success color, and a polite live region reads the same word to assistive technology. No toast. While copied, the button carries `data-copied`
+
+### ⚠️ Behaviour changes
+
+- **display:** The `copyCheck` icon defaults to `i-lucide-check` (was `i-lucide-copy-check`). The copy button passes its attributes (`class`, …) to the button and renders a visually hidden status after it
+
 ## v1.48.1
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.48.0...v1.48.1)
