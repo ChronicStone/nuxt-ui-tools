@@ -37,6 +37,7 @@ const {
   addItemLabel,
   canAdd,
   canDelete,
+  deleteItemIcon,
   customActionVisible,
   description,
   emptyLabel,
@@ -245,7 +246,7 @@ function bodyId(index: number) {
               />
               <UButton
                 v-if="canDelete(index)"
-                icon="i-lucide-trash-2"
+                :icon="deleteItemIcon"
                 color="neutral"
                 variant="ghost"
                 size="xs"

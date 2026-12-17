@@ -42,6 +42,11 @@ export interface FormArrayBaseAction<
   label?: FormText
   icon?: string
   condition?: FormArrayActionCondition<TContext, TDeps>
+  /**
+   * Delete only: whether removing this item asks first. Wins over the field's `confirmDelete`,
+   * whose text, when it is text, stays the question.
+   */
+  confirm?: FormArrayActionCondition<TContext, TDeps>
 }
 
 export type FormArrayAction<TContext = NonNullable<unknown>, TDeps = NonNullable<unknown>> =

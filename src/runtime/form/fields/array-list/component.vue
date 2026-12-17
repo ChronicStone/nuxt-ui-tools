@@ -38,6 +38,7 @@ const {
   addItemLabel,
   canAdd,
   canDelete,
+  deleteItemIcon,
   customActionVisible,
   description,
   emptyLabel,
@@ -243,7 +244,7 @@ function updateDraggedItems(value: readonly FormObject[]) {
                 <UButton
                   v-if="canDelete(index)"
                   type="button"
-                  icon="i-lucide-trash-2"
+                  :icon="deleteItemIcon"
                   color="neutral"
                   variant="ghost"
                   size="xs"
@@ -343,7 +344,7 @@ function updateDraggedItems(value: readonly FormObject[]) {
               />
               <UButton
                 v-if="canDelete(index)"
-                icon="i-lucide-trash-2"
+                :icon="deleteItemIcon"
                 color="neutral"
                 variant="ghost"
                 size="xs"

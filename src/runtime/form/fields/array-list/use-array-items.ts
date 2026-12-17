@@ -62,6 +62,9 @@ export function useFormArrayItems(field: () => FormArrayItemsField, path: () => 
   const addItemIcon = computed(() =>
     resolveArrayActionIcon(field().actions?.addItem, 'i-lucide-plus'),
   )
+  const deleteItemIcon = computed(() =>
+    resolveArrayActionIcon(field().actions?.deleteItem, 'i-lucide-trash-2'),
+  )
   const emptyLabel = computed(
     () => resolveFormText(field().emptyLabel) ?? t('form.fields.array.empty'),
   )
@@ -105,18 +108,31 @@ export function useFormArrayItems(field: () => FormArrayItemsField, path: () => 
     return index
   }
 
-  async function confirmRemoval() {
+  /** `actions.deleteItem.confirm` wins over `confirmDelete` when it is set. */
+  function removalAsks(index: number) {
     const current = field()
-    if (!current.confirmDelete) {
+    const action = current.actions?.deleteItem
+    const rule = isArrayActionConfig(action) ? action.confirm : undefined
+    if (rule === undefined) {
+      return Boolean(current.confirmDelete)
+    }
+    return isFunction(rule) ? rule(actionParams(index)) : rule
+  }
+
+  async function confirmRemoval(index: number) {
+    const current = field()
+    if (!removalAsks(index)) {
       return true
     }
     const message =
-      resolveFormBoundaryText(current.confirmDelete) ?? t('form.fields.array.confirmDelete')
+      (isBoolean(current.confirmDelete)
+        ? undefined
+        : resolveFormBoundaryText(current.confirmDelete)) ?? t('form.fields.array.confirmDelete')
     return confirm({ kind: 'remove-item', message })
   }
 
   async function removeItem(index: number) {
-    if (!(await confirmRemoval())) {
+    if (!(await confirmRemoval(index))) {
       return false
     }
     updateItems(items.value.filter((_, itemIndex) => itemIndex !== index))
@@ -292,6 +308,7 @@ export function useFormArrayItems(field: () => FormArrayItemsField, path: () => 
     canAdd,
     canDelete,
     customActionVisible,
+    deleteItemIcon,
     description,
     emptyLabel,
     fieldProps,

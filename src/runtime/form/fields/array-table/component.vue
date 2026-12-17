@@ -2,7 +2,7 @@
 import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import { useScrollShadow } from '@nuxt/ui/composables/useScrollShadow'
-import { useElementSize } from '@vueuse/core'
+import { useElementSize, useResizeObserver } from '@vueuse/core'
 import { computed, defineAsyncComponent, ref } from 'vue'
 
 import { useResolvedFieldProps } from '../../composables/use-field-control'
@@ -40,6 +40,7 @@ const {
   canAdd,
   canDelete,
   customActionVisible,
+  deleteItemIcon,
   description,
   emptyLabel,
   formUi,
@@ -61,6 +62,16 @@ const {
 const viewportRef = ref<HTMLElement | null>(null)
 const viewportShadow = useScrollShadow(viewportRef, { orientation: 'horizontal', size: 20 })
 const { width: viewportWidth } = useElementSize(viewportRef)
+const tableRef = ref<HTMLElement | null>(null)
+const headRowRef = ref<HTMLElement | null>(null)
+const { width: tableWidth } = useElementSize(tableRef)
+/** The actions column only casts its side shadow when there is something under it to scroll. */
+const overflowing = computed(() => tableWidth.value > viewportWidth.value + 1)
+const handleStart = computed(() => isDraggable.value && fieldProps.value.handle === 'start')
+const stickyStart = computed(() => Math.max(0, Math.trunc(fieldProps.value.stickyStart ?? 0)))
+/** Left offset of each pinned leading column, measured from the header row. */
+const stickyLefts = ref<number[]>([])
+useResizeObserver(headRowRef, measureSticky)
 const ui = computed(() => formUi.ui.value.arrayTable?.ui)
 const emptyDescription = computed(() => resolveFormText(props.field.emptyDescription))
 const columns = computed(() =>
@@ -77,8 +88,12 @@ const dragItems = computed<FormObject[]>({
 })
 const showActionsColumn = computed<boolean>(() =>
   items.value.some(
-    (_item, index) => isDraggable.value || canDelete(index) || hasCustomActions(index),
+    (_item, index) =>
+      (isDraggable.value && !handleStart.value) || canDelete(index) || hasCustomActions(index),
   ),
+)
+const columnSpan = computed(
+  () => columns.value.length + Number(handleStart.value) + Number(showActionsColumn.value),
 )
 /** Keeps the empty state and the add button in view when the table is wider than its frame. */
 const pinnedStyle = computed(() =>
@@ -94,7 +109,34 @@ function rowActionCount(index: number) {
   const custom = (props.field.actions?.custom ?? []).filter((_action, actionIndex) =>
     customActionVisible(index, actionIndex),
   )
-  return Number(isDraggable.value) + Number(canDelete(index)) + custom.length
+  return Number(isDraggable.value && !handleStart.value) + Number(canDelete(index)) + custom.length
+}
+
+function measureSticky() {
+  const cells = headRowRef.value ? [...headRowRef.value.children] : []
+  const lefts: number[] = []
+  let left = 0
+  for (const cell of cells.slice(0, stickyStart.value)) {
+    lefts.push(left)
+    left += cell.getBoundingClientRect().width
+  }
+  stickyLefts.value = lefts
+}
+
+function stickyStyle(position: number) {
+  const left = stickyLefts.value[position]
+  return position < stickyStart.value && left !== undefined
+    ? { position: 'sticky' as const, left: `${left}px`, zIndex: 1 }
+    : undefined
+}
+
+function stickyClass(position: number) {
+  return position < stickyStart.value ? mergeFormUiClass('bg-default', ui.value?.stickyCell) : ''
+}
+
+/** Position of a field column among all columns, the handle column counted. */
+function columnPosition(index: number) {
+  return index + Number(handleStart.value)
 }
 
 function columnStyle(field: FormField) {
@@ -138,19 +180,35 @@ function fieldLabel(field: FormField) {
         :style="viewportShadow.style.value"
       >
         <table
+          ref="tableRef"
           :class="mergeFormUiClass('w-full table-auto border-collapse text-sm', ui?.table)"
           :style="{ minWidth }"
         >
           <thead :class="mergeFormUiClass('bg-elevated/70 text-left text-muted', ui?.head)">
-            <tr :class="ui?.headerRow">
+            <tr ref="headRowRef" :class="ui?.headerRow">
               <th
-                v-for="column in columns"
+                v-if="handleStart"
+                scope="col"
+                :style="stickyStyle(0)"
+                :class="
+                  mergeFormUiClass(
+                    'w-px border-b border-r border-default px-1.5 py-2',
+                    stickyClass(0),
+                    ui?.handleHeader,
+                  )
+                "
+              >
+                <span class="sr-only">{{ t('form.fields.array.dragItem') }}</span>
+              </th>
+              <th
+                v-for="(column, index) in columns"
                 :key="column.key"
                 scope="col"
-                :style="columnStyle(column)"
+                :style="{ ...columnStyle(column), ...stickyStyle(columnPosition(index)) }"
                 :class="
                   mergeFormUiClass(
                     'border-b border-r border-default px-4 py-2 font-medium last:border-r-0',
+                    stickyClass(columnPosition(index)),
                     ui?.headerCell,
                   )
                 "
@@ -163,7 +221,8 @@ function fieldLabel(field: FormField) {
                 :style="actionsStyle"
                 :class="
                   mergeFormUiClass(
-                    'sticky right-0 w-px border-b border-l border-default bg-elevated px-1.5 py-2 shadow-[-8px_0_12px_-10px_rgba(0,0,0,0.45)]',
+                    'sticky right-0 w-px border-b border-l border-default bg-elevated px-1.5 py-2',
+                    overflowing ? 'shadow-[-8px_0_12px_-10px_rgba(0,0,0,0.45)]' : undefined,
                     ui?.actionsHeader,
                   )
                 "
@@ -189,9 +248,41 @@ function fieldLabel(field: FormField) {
               "
             >
               <td
-                v-for="column in columns"
+                v-if="handleStart"
+                :style="stickyStyle(0)"
+                :class="
+                  mergeFormUiClass(
+                    'w-px border-r border-default p-1.5',
+                    stickyClass(0),
+                    ui?.handleCell,
+                  )
+                "
+              >
+                <UButton
+                  icon="i-lucide-grip-vertical"
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  :class="
+                    mergeFormUiClass(
+                      'array-table-drag-handle cursor-grab active:cursor-grabbing',
+                      ui?.action,
+                    )
+                  "
+                  :aria-label="t('form.fields.array.dragItem')"
+                />
+              </td>
+              <td
+                v-for="(column, columnIndex) in columns"
                 :key="column.key"
-                :class="mergeFormUiClass('border-r border-default p-1.5 last:border-r-0', ui?.cell)"
+                :style="stickyStyle(columnPosition(columnIndex))"
+                :class="
+                  mergeFormUiClass(
+                    'border-r border-default p-1.5 last:border-r-0',
+                    stickyClass(columnPosition(columnIndex)),
+                    ui?.cell,
+                  )
+                "
               >
                 <ArrayTableCell :field="column" :item-path="itemPath(index)" />
               </td>
@@ -199,13 +290,14 @@ function fieldLabel(field: FormField) {
                 v-if="showActionsColumn"
                 :class="
                   mergeFormUiClass(
-                    'sticky right-0 whitespace-nowrap border-l border-default bg-default px-1.5 py-1.5 text-right shadow-[-8px_0_12px_-10px_rgba(0,0,0,0.45)]',
+                    'sticky right-0 whitespace-nowrap border-l border-default bg-default px-1.5 py-1.5 text-right',
+                    overflowing ? 'shadow-[-8px_0_12px_-10px_rgba(0,0,0,0.45)]' : undefined,
                     ui?.actionsCell,
                   )
                 "
               >
                 <UButton
-                  v-if="isDraggable"
+                  v-if="isDraggable && !handleStart"
                   icon="i-lucide-grip-vertical"
                   color="neutral"
                   variant="ghost"
@@ -220,7 +312,7 @@ function fieldLabel(field: FormField) {
                 />
                 <UButton
                   v-if="canDelete(index)"
-                  icon="i-lucide-trash-2"
+                  :icon="deleteItemIcon"
                   color="neutral"
                   variant="ghost"
                   size="xs"
@@ -244,7 +336,7 @@ function fieldLabel(field: FormField) {
               </td>
             </tr>
             <tr v-if="items.length === 0">
-              <td :colspan="columns.length + (showActionsColumn ? 1 : 0)" class="p-0">
+              <td :colspan="columnSpan" class="p-0">
                 <div
                   :class="
                     mergeFormUiClass(
@@ -289,7 +381,7 @@ function fieldLabel(field: FormField) {
           <tfoot v-if="canAdd && items.length > 0">
             <tr>
               <td
-                :colspan="columns.length + (showActionsColumn ? 1 : 0)"
+                :colspan="columnSpan"
                 :class="mergeFormUiClass('border-t border-default p-0', ui?.addCell)"
               >
                 <div class="sticky left-0 p-1.5" :style="pinnedStyle">

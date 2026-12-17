@@ -1337,6 +1337,43 @@ focus. Style that tooltip through `ui.arrayTable.ui.error`.
 The actions column takes the width of the buttons its rows show (drag handle, delete, custom
 actions), so a `table-fixed` layout never clips them. When the table is wider than its frame, the
 empty state and the add button stay pinned to the visible part while the rows scroll sideways.
+Its side shadow only shows while the table is wider than its frame.
+
+`props.handle: 'start'` moves the drag handle out of the actions column into its own first column
+(its header carries a visually hidden « drag item » label); `'end'` (default) keeps it with the
+row actions. `props.stickyStart: n` keeps the first `n` columns in view while the table scrolls
+sideways (the handle column counts), each pinned at the width of the columns before it. Style them
+through `ui.arrayTable.ui.handleHeader`, `handleCell` and `stickyCell`.
+
+```ts
+{
+  key: 'rows',
+  type: 'array-table',
+  props: { handle: 'start', stickyStart: 2, minWidth: 1100 },
+  fields: [/* … */],
+}
+```
+
+## Array Item Removal
+
+In `array-table`, `array-list` and `array-collapse`, `actions.deleteItem.icon` changes the remove
+button's icon (default `i-lucide-trash-2`). `actions.deleteItem.confirm` (a boolean, or a function
+of the row's action params) decides whether removing that row asks first. It wins over the field's
+`confirmDelete`; when `confirmDelete` is text, that text stays the question.
+
+```ts
+{
+  type: 'array-table',
+  confirmDelete: 'Remove this filled row?',
+  actions: {
+    deleteItem: {
+      icon: 'i-lucide-x',
+      // Empty rows go at once; filled rows ask first.
+      confirm: ({ item }) => Boolean(item.label),
+    },
+  },
+}
+```
 
 ## Upload Fields
 
