@@ -1,3 +1,22 @@
+## v1.49.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.48.2...v1.49.0)
+
+### 🚀 Enhancements
+
+- **form:** `array-table` takes `props.handle: 'start' | 'end'` (default `'end'`): with `'start'` the drag handle gets its own first column, whose header carries a visually hidden « drag item » label, and leaves the actions column. Rows still reorder by that handle
+- **form:** `array-table` takes `props.stickyStart: n`: the first `n` columns (the handle column counts) stay in view while the table scrolls sideways, each pinned at the measured width of the columns before it. New ui slots `handleHeader`, `handleCell` and `stickyCell`
+- **form:** `actions.deleteItem.icon` changes the remove button icon in `array-table`, `array-list` and `array-collapse` (default `i-lucide-trash-2`)
+- **form:** `actions.deleteItem.confirm` (a boolean, or a function of the row's action params) decides whether removing that row asks first. It wins over the field's `confirmDelete`; when `confirmDelete` is text, that text stays the question
+
+### 🩹 Fixes
+
+- **form:** The empty row and the add row of an `array-table` span the handle column too
+
+### ⚠️ Behaviour changes
+
+- **form:** The `array-table` actions column only casts its side shadow while the table is wider than its frame; a table that fits shows no shadow
+
 ## v1.48.2
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.48.1...v1.48.2)
