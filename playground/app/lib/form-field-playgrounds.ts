@@ -1269,7 +1269,7 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
   },
   {
     description:
-      'Compact repeated rows, semantic table layout, nested validation, and row actions.',
+      'Compact repeated rows, semantic table layout, nested validation, and row actions; a wide table with the handle first, pinned columns, and a confirm only for filled rows.',
     fields: [
       {
         addItemLabel: 'Add row',
@@ -1282,9 +1282,36 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
         label: 'Line items',
         type: 'array-table',
       },
+      {
+        actions: {
+          deleteItem: {
+            confirm: ({ item }) => Boolean(item.label),
+            icon: 'i-lucide-x',
+          },
+        },
+        addItemLabel: 'Add row',
+        confirmDelete: 'Remove this filled row?',
+        fields: [
+          { key: 'label', label: 'Label', layout: { width: 200 }, type: 'text' },
+          { key: 'owner', label: 'Owner', layout: { width: 180 }, type: 'text' },
+          { key: 'site', label: 'Site', layout: { width: 180 }, type: 'text' },
+          { key: 'note', label: 'Note', layout: { width: 260 }, type: 'text' },
+          { default: 1, key: 'quantity', label: 'Quantity', props: { min: 1 }, type: 'number' },
+        ],
+        key: 'rows',
+        label: 'Pinned rows',
+        props: { handle: 'start', minWidth: 1100, stickyStart: 2 },
+        type: 'array-table',
+      },
     ],
     id: 'array-table',
-    input: { items: [{ active: true, label: 'Implementation', quantity: 2 }] },
+    input: {
+      items: [{ active: true, label: 'Implementation', quantity: 2 }],
+      rows: [
+        { label: 'Implementation', owner: 'Ada', quantity: 2, site: 'Lyon' },
+        { label: '', owner: '', quantity: 1, site: '' },
+      ],
+    },
     label: 'Array table',
   },
   {

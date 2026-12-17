@@ -221,6 +221,11 @@ export interface FormArrayTableUi {
   cell?: FormUiClass
   control?: FormUiClass
   actionsCell?: FormUiClass
+  /** The leading column that holds the drag handle (`props.handle: 'start'`). */
+  handleHeader?: FormUiClass
+  handleCell?: FormUiClass
+  /** A cell pinned to the start while the table scrolls sideways (`props.stickyStart`). */
+  stickyCell?: FormUiClass
   /** Tooltip that shows the message of an invalid cell on hover and focus. */
   error?: FormUiClass
   /** Empty state, kept in view when the table scrolls sideways. */
