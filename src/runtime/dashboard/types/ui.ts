@@ -197,6 +197,10 @@ export interface DashboardStateUi {
   icon?: string
   title?: string
   description?: string
+  /** The error state: one quiet line (`errorTitle`, icon inline) and a text retry (`errorRetry`). */
+  error?: string
+  errorTitle?: string
+  errorRetry?: string
 }
 
 /** Classes of `UiDashboardFilter`: the pill, its menu, and the `button` variant. */
