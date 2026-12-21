@@ -1,3 +1,11 @@
+## v1.49.1
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.49.0...v1.49.1)
+
+### 🩹 Fixes
+
+- **dashboard:** a card that fails to load shows one quiet line (« Impossible de charger ces données », icon inline, 13px muted) and a text « Réessayer », instead of a bold title, a sentence and a button. The `dashboard.states.errorDescription` text is gone. New `ui.state` keys `error`, `errorTitle` and `errorRetry`
+
 ## v1.49.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.48.2...v1.49.0)

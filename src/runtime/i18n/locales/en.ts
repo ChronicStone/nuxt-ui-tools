@@ -93,7 +93,6 @@ export default defineUiToolsLocale<Messages>({
       states: {
         empty: 'No data for this period',
         error: 'This data could not be loaded',
-        errorDescription: 'The rest of the dashboard is unaffected. Try again in a moment.',
         loading: 'Loading…',
         refreshing: 'Refreshing…',
         retry: 'Retry',

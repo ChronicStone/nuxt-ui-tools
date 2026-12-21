@@ -695,7 +695,6 @@ export interface UiToolsDashboardMessages {
     refreshing: string
     empty: string
     error: string
-    errorDescription: string
     retry: string
   }
   funnel: {
