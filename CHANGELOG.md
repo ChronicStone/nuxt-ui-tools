@@ -1,3 +1,11 @@
+## v1.50.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.49.1...v1.50.0)
+
+### 🚀 Enhancements
+
+- **table:** a search opens every row group that holds a match, folded ones included. Folds made during the search last until it is cleared, which brings back the reader's own (stored) folds
+
 ## v1.49.1
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.49.0...v1.49.1)

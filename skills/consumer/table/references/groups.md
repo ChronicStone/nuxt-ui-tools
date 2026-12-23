@@ -37,6 +37,9 @@ const schema = defineTableSchema({
 - A column sort applies inside each group, and the groups keep their order.
 - A shift-click range runs over the rows in the order they show and skips folded groups.
 - What the reader folds is remembered per `tableKey`, unless `persistence.preferences` is `false`.
+- A search opens every group holding a match, folded ones included, and hides groups without one;
+  each count follows the matches. What the reader folds during a search lasts until it is cleared,
+  which brings back their own folds.
 
 ## Limits
 
