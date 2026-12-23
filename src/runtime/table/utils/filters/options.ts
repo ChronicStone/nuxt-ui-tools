@@ -14,6 +14,32 @@ import {
   isFilterValueSelected,
 } from './common'
 
+/** The option as the row callbacks (`getIcon`, `renderTrailing`) receive it. */
+export function toRowOptionEntry(entry: {
+  label: string
+  value?: string | number | boolean
+  count?: number
+  icon?: string
+  color?: string
+}): TableFilterOptionEntry | undefined {
+  if (isNullish(entry.value)) {
+    return
+  }
+
+  const option: TableFilterOptionEntry = {
+    count: entry.count,
+    label: entry.label,
+    value: entry.value,
+  }
+  if (entry.icon) {
+    option.icon = entry.icon
+  }
+  if (entry.color) {
+    option.color = entry.color
+  }
+  return option
+}
+
 export function resolveFilterOptionEntries(options: {
   definition: TableUiFilterDefinition
   rows: unknown[]

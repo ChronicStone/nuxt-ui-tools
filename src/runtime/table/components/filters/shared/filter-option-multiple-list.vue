@@ -3,6 +3,7 @@ import UCheckbox from '@nuxt/ui/components/Checkbox.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import USkeleton from '@nuxt/ui/components/Skeleton.vue'
 import { computed } from 'vue'
+import type { VNodeChild } from 'vue'
 
 import { useDataListUi } from '../../../composables/use-data-list-ui'
 import { TABLE_FILTER_NONE_VALUE } from '../../../constants/query-state'
@@ -10,6 +11,7 @@ import type {
   DataListCheckboxProps,
   DataListControlSize,
   DataListFilterEditorUi,
+  TableFilterOptionEntry,
   TableResolvedFilterOptionEntry,
 } from '../../../types'
 import {
@@ -18,6 +20,7 @@ import {
   resolveDataListControlGeometry,
   resolveFilterEditorSizeClasses,
 } from '../../../utils'
+import FilterOptionTrailing from './filter-option-trailing'
 
 interface FilterOptionMultipleListSection {
   key: string
@@ -32,6 +35,7 @@ const props = withDefaults(
     countLoading: boolean
     selectedIcon?: string
     truncate?: boolean
+    renderTrailing?: (entry: TableFilterOptionEntry) => VNodeChild
     size?: DataListControlSize
     ui?: DataListFilterEditorUi
   }>(),
@@ -128,6 +132,12 @@ const geometry = computed(() => resolveDataListControlGeometry(size.value))
             {{ entry.label }}
           </span>
         </button>
+
+        <FilterOptionTrailing
+          v-if="props.renderTrailing"
+          :entry="entry"
+          :render="props.renderTrailing"
+        />
 
         <USkeleton
           v-if="
