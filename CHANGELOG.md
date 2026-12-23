@@ -1,3 +1,11 @@
+## v1.51.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.50.0...v1.51.0)
+
+### 🚀 Enhancements
+
+- **table:** option filter rows take `editor.row.renderTrailing(entry)`, content between the label and the count (such as an info button). It sits outside the row's label control, so it may be interactive. List presentation only, single and multiple selection
+
 ## v1.50.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.49.1...v1.50.0)
