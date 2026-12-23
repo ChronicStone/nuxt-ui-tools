@@ -1,5 +1,5 @@
 import { useAppConfig } from 'nuxt/app'
-import { computed, inject, provide, shallowRef } from 'vue'
+import { computed, inject, provide, ref, shallowRef, watch } from 'vue'
 import type { InjectionKey } from 'vue'
 
 import type { MaybeComputedRef, TableApi, TableSchemaView } from '../types'
@@ -44,11 +44,23 @@ function createTableInternals<TSchema>(options: { rawSchema: MaybeComputedRef<TS
     queryContent,
     schema,
   })
+  /* A remote search shows the previous page until its results land: groups open with those. */
+  const searching = ref(false)
+  watch(
+    () => ({
+      replacing: queryContent.status.value.isReplacing,
+      term: String(state.queryState.filters.value.search ?? '').trim() !== '',
+    }),
+    ({ replacing, term }) => {
+      if (!replacing) searching.value = term
+    },
+    { immediate: true },
+  )
   const groups = useTableGroups({
     layout,
     queryContent,
     schema,
-    searching: computed(() => String(state.queryState.filters.value.search ?? '').trim() !== ''),
+    searching: computed(() => searching.value),
   })
   const selection = useTableSelection({
     groups,

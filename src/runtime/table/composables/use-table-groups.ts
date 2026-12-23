@@ -113,6 +113,7 @@ export function useTableGroups(params: UseTableGroupsParams) {
   const foldedWhileSearching = ref<ReadonlySet<string>>(new Set<string>())
   const searching = computed(() => params.searching?.value === true)
   watch(searching, () => {
+    settle()
     foldedWhileSearching.value = new Set<string>()
   })
 
