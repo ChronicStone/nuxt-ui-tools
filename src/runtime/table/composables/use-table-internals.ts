@@ -48,6 +48,7 @@ function createTableInternals<TSchema>(options: { rawSchema: MaybeComputedRef<TS
     layout,
     queryContent,
     schema,
+    searching: computed(() => String(state.queryState.filters.value.search ?? '').trim() !== ''),
   })
   const selection = useTableSelection({
     groups,
