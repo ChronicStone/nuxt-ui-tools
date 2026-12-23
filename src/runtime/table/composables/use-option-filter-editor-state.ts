@@ -4,7 +4,6 @@ import type { ComputedRef, Ref } from 'vue'
 import { isNullish } from '../../shared/utils/predicate'
 import { TABLE_FILTER_NONE_VALUE } from '../constants/query-state'
 import type {
-  TableFilterOptionEntry,
   TableOptionFilterDefinition,
   TableOptionFilterOperator,
   TableResolvedFilterOptionEntry,
@@ -17,6 +16,7 @@ import {
   flattenVisibleFilterOptionTree,
   resolveOptionFilterUi,
 } from '../utils'
+import { toRowOptionEntry } from '../utils/filters/options'
 import type { UseTableDataReturn } from './use-table-data'
 import { useTableFilterOptions } from './use-table-filter-options'
 import type { useTableFilters } from './use-table-filters'
@@ -173,6 +173,7 @@ export function useOptionFilterEditorState(options: UseOptionFilterEditorStatePa
       countPending: isCountPending(entry),
       icon: entry.icon,
       label: entry.label,
+      entry,
       truncate: filterUi.value.row.truncate,
       value: String(entry.value),
     })),
@@ -411,19 +412,8 @@ function resolveRowIcon(options: {
   entry: { label: string; value?: PrimitiveFilterValue; count?: number; icon?: string }
   filterUi: ReturnType<typeof resolveOptionFilterUi>
 }) {
-  if (isNullish(options.entry.value)) {
-    return options.entry.icon
-  }
-
-  const iconOptions: TableFilterOptionEntry = {
-    count: options.entry.count,
-    label: options.entry.label,
-    value: options.entry.value,
-  }
-  if (options.entry.icon) {
-    iconOptions.icon = options.entry.icon
-  }
-  return options.filterUi.row.getIcon?.(iconOptions) ?? options.entry.icon
+  const option = toRowOptionEntry(options.entry)
+  return (option && options.filterUi.row.getIcon?.(option)) ?? options.entry.icon
 }
 
 function mapSelectedTreeEntries(options: {

@@ -356,7 +356,8 @@ export function createInputStub(
             props.legend === undefined
               ? null
               : h('legend', { 'data-ui-legend': '' }, scalarText(props.legend)),
-            ...asRecords(props.items).map((item) =>
+            // The description slot renders beside the label, never inside it, as Nuxt UI does.
+            ...asRecords(props.items).flatMap((item) => [
               h('label', { 'data-ui-radio': scalarText(item.value) }, [
                 h('input', {
                   checked: scalarText(item.value) === model,
@@ -376,7 +377,10 @@ export function createInputStub(
                       scalarText(item.description),
                     ),
               ]),
-            ),
+              slots.description
+                ? h('p', { 'data-ui-description': '' }, slots.description({ item }))
+                : null,
+            ]),
           ])
         }
         if (kind === 'checkbox') {

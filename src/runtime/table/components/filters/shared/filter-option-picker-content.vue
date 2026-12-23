@@ -147,6 +147,7 @@ function handleSelect(options: {
         :count-loading="props.state.optionSource.isCountLoading.value"
         :selected-icon="props.state.filterUi.value.row.selectedIcon"
         :truncate="props.state.filterUi.value.row.truncate"
+        :render-trailing="props.state.filterUi.value.row.renderTrailing"
         :size="props.size"
         :ui="props.ui"
         @select="handleSelect($event)"
@@ -167,6 +168,7 @@ function handleSelect(options: {
         :count-loading="
           props.state.optionSource.showCounts.value && props.state.optionSource.isCountLoading.value
         "
+        :render-trailing="props.state.filterUi.value.row.renderTrailing"
         :size="props.size"
         :ui="props.ui"
       />

@@ -136,6 +136,7 @@ export function resolveOptionFilterUi(
     reopenOnOperatorChange: definition.behavior?.reopenOnOperatorChange ?? true,
     row: {
       getIcon: row.getIcon,
+      renderTrailing: row.renderTrailing,
       selectedIcon: row.selectedIcon ?? 'i-lucide-check',
       showCounts: row.showCounts ?? true,
       truncate: row.truncate ?? true,
