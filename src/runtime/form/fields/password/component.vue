@@ -79,16 +79,16 @@ function isPasswordVisibilityConfig(
 }
 
 /**
- * The requirements popover only follows the field: the input is its anchor, not a trigger (a text field takes
- * no `aria-expanded`), and opening it never moves the focus out of the field.
+ * The popover only follows the field: the input is its anchor, not a trigger, since a text field takes
+ * no `aria-expanded`. The focus stays in the field while it opens.
  */
-const REQUIREMENTS_CONTENT = {
-  align: 'start',
-  side: 'bottom',
-  sideOffset: 8,
+const requirementsContent = computed(() => ({
+  align: 'start' as const,
+  'aria-label': t('form.fields.password.requirements'),
   onOpenAutoFocus: (event: Event) => event.preventDefault(),
-  onCloseAutoFocus: (event: Event) => event.preventDefault(),
-} as const
+  side: 'bottom' as const,
+  sideOffset: 8,
+}))
 
 function handleInputBlur(event: FocusEvent) {
   requirementsOpen.value = false
@@ -108,7 +108,7 @@ const model = computed<string | undefined>({
   <div v-if="bare" class="w-full">
     <UPopover
       :open="requirementsPopover && requirementsOpen && requirements.length > 0"
-      :content="REQUIREMENTS_CONTENT"
+      :content="requirementsContent"
       :ui="{ content: 'w-[min(22rem,calc(100vw-2rem))] p-3.5' }"
     >
       <template #anchor>
@@ -159,7 +159,7 @@ const model = computed<string | undefined>({
   <FormFieldShell v-else :field="field" :path="path">
     <UPopover
       :open="requirementsPopover && requirementsOpen && requirements.length > 0"
-      :content="REQUIREMENTS_CONTENT"
+      :content="requirementsContent"
       :ui="{ content: 'w-[min(22rem,calc(100vw-2rem))] p-3.5' }"
     >
       <template #anchor>
