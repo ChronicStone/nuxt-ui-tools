@@ -20,7 +20,7 @@ const { api, fieldProps, form, controlProps, disabled, handleBlur, validationPen
   useFieldControl(
     () => props.field,
     () => props.path,
-    { omit: ['dropzoneLabel', 'dropzoneDescription', 'autoUpload', 'max', 'preview'] },
+    { omit: ['dropzoneLabel', 'dropzoneDescription', 'autoUpload', 'max', 'maxSize', 'preview'] },
   )
 const uploads = useUploadItems(
   () => props.field,

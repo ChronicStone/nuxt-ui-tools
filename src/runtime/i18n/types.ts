@@ -9,12 +9,21 @@ export interface UiToolsTableMessages {
     /** Toggle that brings summary rows back from the table. */
     summaryView: string
   }
+  /** A row count the server did not count exactly; `{count}` is the formatted number. */
+  count: {
+    /** More rows match than the count: "{count}+". */
+    capped: string
+    /** The count is an estimate: "~{count}". */
+    estimated: string
+  }
   footer: {
     rowsSelected: string
     rowsPerPage: string
     perPage: string
     range: string
     rangeEmpty: string
+    /** Range of a page whose total was not counted: "{from} – {to}". */
+    rangeOpen: string
     pageOf: string
     /** Accessible name of a page button: "Page {current} of {total}". */
     page: string
@@ -114,6 +123,10 @@ export interface UiToolsTableMessages {
       custom: string
       start: string
       end: string
+      /** Tag text of a range with only a start, `{date}` is the formatted day. */
+      from: string
+      /** Tag text of a range with only an end, `{date}` is the formatted day. */
+      until: string
       presets: {
         today: string
         yesterday: string
@@ -142,6 +155,12 @@ export interface UiToolsTableMessages {
       /** Remote option pages failed to load. */
       loadError: string
       retry: string
+      /** The server skipped this filter's facet (too many results) and the filter has no options of its own. */
+      skipped: string
+      /** Second line under `skipped`: how to get the values back. */
+      skippedHint: string
+      /** The server skipped this filter's counts (too many results): options show without them. */
+      countsSkipped: string
     }
     booleans: {
       true: string
@@ -260,6 +279,10 @@ export interface UiToolsSpreadsheetMessages {
     cancel: string
     close: string
     import: string
+    /** The button that leaves the last step before the import and starts it. */
+    start: string
+    /** The line beside it: rows and file name. Receives `count` and `file`. */
+    summary: string
     another: string
     blockers: {
       file: string
@@ -278,7 +301,10 @@ export interface UiToolsSpreadsheetMessages {
     reading: string
     readFailed: string
     replace: string
+    /** « {rows} · {sheets} », each part from `rowCount` and `sheetCount`. */
     summary: string
+    rowCount: string
+    sheetCount: string
     sheet: string
     sheetOption: string
     headerRow: string
@@ -534,6 +560,14 @@ export interface UiToolsFormMessages {
     phoneIncomplete: string
     /** A phone number that is not valid for its country or allowed types. */
     phoneInvalid: string
+    /** A tag the `email` item format refuses, shown on the tag. */
+    tagEmail: string
+    /** A tag one of the item field's `validators` refuses without a message of its own. */
+    tagRule: string
+    /** The field message for one invalid tag: `{value}` and its `{message}`. */
+    tagInvalid: string
+    /** The field message for several invalid tags: `{count}`, then the first `{value}` and `{message}`. */
+    tagInvalidMany: string
   }
   fields: {
     text: {
@@ -574,6 +608,8 @@ export interface UiToolsFormMessages {
       createNamed: string
       loadMore: string
       loadingMore: string
+      /** Names the cross that removes one chosen option, with `{label}`. */
+      remove: string
       retry: string
       loadError: string
     }
@@ -618,14 +654,26 @@ export interface UiToolsFormMessages {
       cancel: string
       retry: string
       replace: string
+      /** The visible label of the replace button beside a stored file. */
+      replaceShort: string
       uploading: string
       queued: string
       pending: string
+      /** A file the field's `accept` refuses, shown in its row before any upload. */
+      refusedFormat: string
+      /** A file over `maxSize`: `{size}` and `{max}` are formatted sizes. */
+      refusedSize: string
     }
     phone: {
       country: string
       number: string
       clear: string
+    }
+    tag: {
+      /** Accessible name of the « + » after the tags that opens the field for one more value. */
+      add: string
+      /** Accessible name of the cross that removes one tag, with `{label}`. */
+      remove: string
     }
     /** Chrome around a stateful field: its collapsible body and its dirty-reset button. */
     shell: {
@@ -647,7 +695,6 @@ export interface UiToolsDashboardMessages {
     refreshing: string
     empty: string
     error: string
-    errorDescription: string
     retry: string
   }
   funnel: {

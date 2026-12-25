@@ -17,7 +17,8 @@ const {
   variant = 'inline',
   title = undefined,
   columns = undefined,
-  items,
+  items = [],
+  lines = [],
   showUnchanged = false,
   loading = false,
   ui = undefined,
@@ -45,6 +46,11 @@ const classes = computed(() =>
       headCell:
         'bg-elevated px-3 py-2 text-start text-[11px] font-bold tracking-[0.07em] text-muted uppercase',
       item: '',
+      line: 'flex items-start gap-2.5 px-3 py-1 data-[kind=added]:bg-[var(--nut-display-success-soft)] data-[kind=removed]:bg-[var(--nut-display-error-soft)]',
+      lineSign: 'w-2.5 shrink-0 font-mono text-xs leading-5 text-dimmed',
+      lineText: 'min-w-0 leading-5',
+      lines:
+        'flex flex-col overflow-hidden rounded-[var(--nut-display-radius)] bg-elevated py-1.5 text-sm',
       label: 'mb-1 flex items-center gap-2 text-xs text-muted',
       note: '',
       root: 'flex min-w-0 flex-col gap-2.5',
@@ -63,13 +69,35 @@ const classes = computed(() =>
   <DisplaySkeleton
     v-if="loading"
     :layout="variant === 'columns' ? 'rows' : 'lines'"
-    :count="Math.max(items.length, 2)"
+    :count="Math.max(variant === 'lines' ? lines.length : items.length, 2)"
   />
   <div v-else :class="classes.root" data-display="diff" :data-variant="variant">
     <div v-if="!isDisplayContentEmpty(title)" v-reveal-truncated :class="classes.title">
       <DisplayRender :content="title" />
     </div>
-    <template v-if="variant === 'inline'">
+    <div v-if="variant === 'lines'" :class="classes.lines">
+      <div
+        v-for="(line, index) in lines"
+        :key="index"
+        :class="classes.line"
+        :data-kind="line.kind ?? 'same'"
+      >
+        <span :class="classes.lineSign" aria-hidden="true">{{
+          line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ''
+        }}</span>
+        <span :class="[classes.lineText, line.kind === 'removed' && 'line-through']">
+          <span v-if="line.kind" class="sr-only">{{
+            line.kind === 'added'
+              ? t('display.after')
+              : line.kind === 'removed'
+                ? t('display.before')
+                : ''
+          }}</span>
+          <DisplayRender :content="line.text" />
+        </span>
+      </div>
+    </div>
+    <template v-else-if="variant === 'inline'">
       <div v-for="(item, index) in inlineItems" :key="index" :class="classes.item">
         <div v-reveal-truncated :class="classes.label">
           <DisplayRender :content="item.label" />

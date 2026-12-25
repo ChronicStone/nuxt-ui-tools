@@ -17,6 +17,12 @@ export interface FormPasswordRequirement {
 
 export interface FormPasswordProps {
   requirements?: readonly FormPasswordRequirement[]
+  /**
+   * Where the requirements checklist shows. `inline` (default) lists the rules under the field and
+   * never covers what follows it; `popover` floats a checklist with a progress bar while focused;
+   * `none` keeps the rules as validation only (a confirmation field that repeats them).
+   */
+  requirementsDisplay?: 'inline' | 'popover' | 'none'
   visibilityToggle?: boolean | FormPasswordVisibilityToggle
 }
 

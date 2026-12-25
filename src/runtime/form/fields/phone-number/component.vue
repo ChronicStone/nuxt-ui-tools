@@ -1,16 +1,44 @@
+<script lang="ts">
+import { getCountries, getCountryCallingCode } from 'libphonenumber-js'
+import type { CountryCode } from 'libphonenumber-js'
+
+import type { FormPhoneCountryOption } from './types'
+
+let cachedCountryOptions: FormPhoneCountryOption[] | undefined
+
+function toFlagEmoji(code: CountryCode) {
+  return [...code]
+    .map((character) => String.fromCodePoint(127_397 + character.charCodeAt(0)))
+    .join('')
+}
+
+function getAllCountryOptions(): FormPhoneCountryOption[] {
+  if (!cachedCountryOptions) {
+    cachedCountryOptions = getCountries()
+      .map((code) => {
+        const dialCode = `+${getCountryCallingCode(code)}`
+        const flag = toFlagEmoji(code)
+        return {
+          code,
+          dialCode,
+          flag,
+          label: `${flag} ${dialCode}`,
+          value: code,
+        }
+      })
+      .sort((left, right) => left.label.localeCompare(right.label))
+  }
+  return cachedCountryOptions
+}
+</script>
+
 <script setup lang="ts">
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFieldGroup from '@nuxt/ui/components/FieldGroup.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
 import USelectMenu from '@nuxt/ui/components/SelectMenu.vue'
-import {
-  getCountries,
-  getCountryCallingCode,
-  parsePhoneNumberFromString,
-  validatePhoneNumberLength,
-} from 'libphonenumber-js'
-import type { CountryCode } from 'libphonenumber-js'
+import { parsePhoneNumberFromString, validatePhoneNumberLength } from 'libphonenumber-js'
 import { computed, onMounted, ref, useId, watch } from 'vue'
 
 import { useUiToolsLocale } from '../../../i18n/use-locale'
@@ -20,7 +48,7 @@ import { useFormUi } from '../../composables/use-form-ui'
 import type { FormValue } from '../../types'
 import { isFunction, isString } from '../../utils/predicate'
 import { mergeFormUiClass } from '../../utils/ui'
-import type { FormPhoneCountryOption, FormPhoneNumberField } from './types'
+import type { FormPhoneNumberField } from './types'
 
 const props = defineProps<{
   field: FormPhoneNumberField
@@ -37,16 +65,24 @@ const formUi = useFormUi()
 const countryCode = ref<CountryCode | undefined>(undefined)
 const phoneValue = ref<string>('')
 const syncingFromExternal = ref<boolean>(false)
+// The country and number last read from the form value. Vue runs the watcher below after the
+// read has finished, so a flag alone lets the read write a reformatted value back and the form
+// turns dirty on open; comparing with this pair keeps a read from ever writing.
+const externalPair = ref<string | null>(null)
 const syncingToForm = ref<boolean>(false)
 const mounted = ref<boolean>(false)
 const controlId = useId()
 
-const countryOptions = computed<readonly FormPhoneCountryOption[]>(() =>
-  getCountries()
-    .map((code) => createCountryOption(code))
-    .filter((option) => isCountryAllowed(option))
-    .sort((left, right) => left.label.localeCompare(right.label)),
-)
+const countryOptions = computed<FormPhoneCountryOption[]>(() => {
+  const all = getAllCountryOptions()
+  const allowed = fieldProps.value.countryCodes
+  if (!allowed) {
+    return all
+  }
+  return all.filter((option) =>
+    isFunction(allowed) ? allowed(option) : allowed.includes(option.code),
+  )
+})
 const selectedCountry = computed(() =>
   countryOptions.value.find((option) => option.value === countryCode.value),
 )
@@ -92,6 +128,7 @@ onMounted(() => {
   if (!countryCode.value) {
     countryCode.value = resolveDefaultCountryCode()
   }
+  externalPair.value = currentPair()
   mounted.value = true
 })
 
@@ -106,7 +143,7 @@ watch(
 )
 
 watch([phoneValue, countryCode], () => {
-  if (!mounted.value || syncingFromExternal.value) {
+  if (!mounted.value || syncingFromExternal.value || currentPair() === externalPair.value) {
     return
   }
   syncToFormValue()
@@ -120,26 +157,6 @@ watch(countryCode, (current, previous) => {
     phoneValue.value = ''
   }
 })
-
-function createCountryOption(code: CountryCode): FormPhoneCountryOption {
-  const dialCode = `+${getCountryCallingCode(code)}`
-
-  return {
-    code,
-    dialCode,
-    flag: toFlagEmoji(code),
-    label: `${toFlagEmoji(code)} ${dialCode}`,
-    value: code,
-  }
-}
-
-function isCountryAllowed(option: FormPhoneCountryOption) {
-  const allowed = fieldProps.value.countryCodes
-  if (!allowed) {
-    return true
-  }
-  return isFunction(allowed) ? allowed(option) : allowed.includes(option.code)
-}
 
 function resolveDefaultCountryCode() {
   const stored = fieldProps.value.storedCountryCode
@@ -180,6 +197,7 @@ function syncFromExternalValue(value: FormValue) {
   if (!isString(value) || !value) {
     phoneValue.value = ''
     countryCode.value = resolveDefaultCountryCode()
+    externalPair.value = currentPair()
     syncingFromExternal.value = false
     return
   }
@@ -188,17 +206,24 @@ function syncFromExternalValue(value: FormValue) {
   if (parsed?.country && isCountryCodeAvailable(parsed.country)) {
     countryCode.value = parsed.country
     phoneValue.value = parsed.formatNational()
+    externalPair.value = currentPair()
     syncingFromExternal.value = false
     return
   }
 
   countryCode.value = resolveDefaultCountryCode()
   phoneValue.value = value
+  externalPair.value = currentPair()
   syncingFromExternal.value = false
+}
+
+function currentPair() {
+  return `${countryCode.value ?? ''}|${phoneValue.value}`
 }
 
 function syncToFormValue() {
   syncingToForm.value = true
+  externalPair.value = null
   form.setValue(props.path, phoneValue.value ? (processedValue.value.value ?? '') : null)
 
   if (processedValue.value.valid && fieldProps.value.displayFormat !== 'raw' && countryCode.value) {
@@ -230,12 +255,6 @@ function formatPhoneNumber(parsed: NonNullable<ReturnType<typeof parsePhoneNumbe
   }
   return parsed.formatInternational()
 }
-
-function toFlagEmoji(code: CountryCode) {
-  return [...code]
-    .map((character) => String.fromCodePoint(127_397 + character.charCodeAt(0)))
-    .join('')
-}
 </script>
 
 <template>
@@ -253,12 +272,13 @@ function toFlagEmoji(code: CountryCode) {
         class="w-auto min-w-[5.75rem] shrink-0"
         value-key="value"
         label-key="label"
-        :items="[...countryOptions]"
+        :items="countryOptions"
         :size="formUi.controlSize.value"
         :disabled="disabled"
         :search-input="true"
         :ui="{
-          base: 'w-auto min-w-[5.75rem]',
+          // The focused (or open) half sits above its neighbour, so its focus ring is not cut.
+          base: 'relative w-auto min-w-[5.75rem] focus-visible:z-[1] data-[state=open]:z-[1]',
           content: interactionOwnerClass,
         }"
       />
@@ -267,7 +287,7 @@ function toFlagEmoji(code: CountryCode) {
         v-bind="controlProps"
         :id="`${controlId}-number`"
         :aria-label="t('form.fields.phone.number')"
-        class="min-w-0 flex-1"
+        class="min-w-0 flex-1 focus-within:z-[1]"
         type="tel"
         :placeholder="placeholder"
         :disabled="disabled || !selectedCountry"

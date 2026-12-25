@@ -90,7 +90,9 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
   <div
     :class="
       mergeDataListUiClass(
-        'nut-dl-tag-wrap inline-flex min-w-0 max-w-full align-top',
+        // A chip keeps its labels whole: in a wrapping bar it moves to the next line instead of
+        // squeezing every value (« Nouve… · En co… »). It still never outgrows the bar.
+        'nut-dl-tag-wrap inline-flex min-w-0 max-w-full shrink-0 align-top',
         undefined,
         ui?.root,
       )
@@ -200,8 +202,11 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
                 aria-hidden="true"
                 >·</span
               >
+              <!-- When the chips overflow the value cap, the last one gives way (ellipsis, full label in
+                   its title): the others keep their whole label instead of each losing a few pixels. -->
               <span
                 class="nut-dl-tag__text flex min-w-0 items-center gap-[5px] font-medium text-highlighted"
+                :class="index === previewItems.length - 1 ? 'shrink' : 'shrink-[0.05]'"
               >
                 <span
                   v-if="item.color"
@@ -214,7 +219,14 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
                   :name="item.icon"
                   class="size-3.5 shrink-0 text-muted"
                 />
-                <span class="max-w-40 truncate">{{ item.label }}</span>
+                <!-- One value takes the whole value width (« RS6905 · VTest Business English - 4
+                     Skills »); several share it, up to 14rem each. -->
+                <span
+                  class="truncate"
+                  :class="previewItems.length > 1 ? 'max-w-56' : 'max-w-none'"
+                  :title="item.label"
+                  >{{ item.label }}</span
+                >
               </span>
             </template>
           </template>

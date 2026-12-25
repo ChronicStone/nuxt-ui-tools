@@ -63,6 +63,7 @@ export function setupImports(runtimeDir: string) {
       { from: 'table', name: 'prefetchTable' },
       { from: 'table', name: 'remoteTableOptions' },
       { from: 'table', name: 'tableSource' },
+      { from: 'table', name: 'useRowCountFormat' },
       { from: 'table', name: 'useTable' },
     ]),
 

@@ -81,12 +81,14 @@ What your API may return for offset pagination:
     pageIndex: number,
     pageSize: number,
     hasNextPage: boolean,
-    count: 'exact',
+    count: 'exact', // or 'capped' (+ exact: boolean), 'estimated', 'none' (rowCount: null)
     rowCount: number,
   },
   facets?: TableFacetResult[],
 }
 ```
+
+Capped and estimated counts are covered in [Pagination](pagination.md#capped-and-estimated-counts).
 
 Cursor sources return the matching `pageInfo: { mode: 'cursor', nextCursor, ... }` shape. This lets
 query-resource backends pass their page result straight through without an adapter that only moves

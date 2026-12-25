@@ -3,8 +3,6 @@ import UDropdownMenu from '@nuxt/ui/components/DropdownMenu.vue'
 import type { DropdownMenuItem } from '@nuxt/ui/components/DropdownMenu.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 
-import { useDataListUi } from '../../composables/use-data-list-ui'
-
 const props = defineProps<{
   label: string
   icon?: string
@@ -20,7 +18,6 @@ const props = defineProps<{
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
-const dataListUi = useDataListUi()
 
 function reset(event: MouseEvent) {
   event.preventDefault()
@@ -38,11 +35,11 @@ function startResize(event: MouseEvent | TouchEvent) {
   <div class="nut-dl-thc group/th relative flex h-full w-full min-w-0 items-stretch">
     <UDropdownMenu
       v-model:open="open"
-      :size="dataListUi.controlSize.value"
+      :size="'sm'"
       :items="items"
       :content="{ align: align === 'right' ? 'end' : 'start', side: 'bottom', sideOffset: 6 }"
       :modal="false"
-      :ui="{ content: 'nut-dl-colmenu min-w-52 p-1.5' }"
+      :ui="{ content: 'nut-dl-colmenu min-w-48 p-1.5' }"
     >
       <button
         type="button"
@@ -92,15 +89,8 @@ function startResize(event: MouseEvent | TouchEvent) {
 </template>
 
 <style>
-.nut-dl-colmenu {
-  min-width: 13.5rem;
-}
 .nut-dl-colmenu .nut-dl-colmenu__title {
-  padding: 0.35rem 0.5rem 0.25rem;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 .nut-dl-colmenu .nut-dl-colmenu__item--active {
   font-weight: 600;

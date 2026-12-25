@@ -20,7 +20,7 @@ Alpha select is intentionally not part of this package; use `select` or `tree-se
 ## V1 Field Set
 
 The registry includes text, password, textarea, number, checkbox, switch, radio, select,
-autocomplete, checkbox/radio cards and groups, slider, color, OTP, rating, tags, phone, file,
+autocomplete, checkbox/radio cards and groups, segmented, slider, color, OTP, rating, tags, phone, file,
 upload, date, time, datetime, date/month/datetime ranges, month, year, tree-select, cascader,
 tree, hidden, info (display blocks), divider, button, custom component, object, input-group, group, card, column,
 array-list, array-tabs, array-table, discriminated array-variant, and matrix.
@@ -209,6 +209,43 @@ Submit handlers receive typed external-error controls through `api.setError(path
 a field clears its own external error automatically. External errors remain visible but do not
 participate in validation or block a later submission attempt. When one error belongs to multiple fields,
 declare those fields as dependencies and clear the sibling error from `onDependencyChange`.
+
+### Form band: an error, a warning or a wait that belongs to the whole form
+
+A failure that no field owns (a server refusal, a timeout) goes inside the form, not in a toast
+under the overlay. Return it from `onSubmit`, or set it through the form api:
+
+```ts
+onSubmit: async ({ formData }) => {
+  const response = await allocate(formData)
+  if (response.error) {
+    return { success: false, error: { title: 'Pas assez de tests', description: 'Il en reste 2.' } }
+  }
+}
+// also: { success: false, error: 'Short title' }
+//       { success: false, band: { tone: 'warning', title: '…', description: '…' } }
+//       api.setFormBand({ tone, title, description? }) · api.setFormError(error) · api.clearFormBand()
+```
+
+`tone` is `error`, `warning`, `info`, `success` or `loading`. The band is a full-width strip pinned
+under the form header (modal, drawer, fullscreen, inline) or under the page header (form page):
+it stays visible while the body scrolls. It has no close button, is announced to screen readers
+(`role="alert"` for error and warning, `role="status"` otherwise), keeps the values, and by
+default clears when the user edits any field (as they type, even in a number or date field that
+only commits on blur) or submits again. `clearOn` changes that, per band: `'change'` (default),
+`'submit'` (stays through edits, goes at the next submit), `'never'` (only `api.clearFormBand()`
+clears it, a submit does not), or a list of field paths (`['amount']`: only an edit of one of those
+fields, or of its parent or child path, clears it). Set it on the band
+(`{ tone, title, clearOn }`), on the error object (`error: { title, clearOn }`) or as the second
+argument of `api.setFormError(error, { clearOn })`. A `loading` band shows a spinner and locks the
+fields until it is replaced or cleared. A thrown error still reaches the app error handler and
+shows no band. The submit button already shows its loading state while the handler runs; give an
+action `loadingLabel` to change its label meanwhile (`{ key: 'submit', label: 'Add', loadingLabel: 'Adding…' }`).
+Restyle it from `app.config` (`nuxtUiTools.form.root.ui`): `band`, `bandIcon`, `bandTitle` and
+`bandDescription` apply to every tone; `bands.<tone>.{ root, icon, title, description }` sets one
+tone (`error`, `warning`, `info`, `success`, `loading`). Defaults are Nuxt UI colour tokens; your
+classes come after them and win. `scrollEdge` sets the colour of the scroll shadow
+(`from-stone-900/10 dark:from-black/50`).
 
 In stepped forms, the built-in `Next` action validates only the visible step, then awaits
 `onBeforeNext`. `actionPending` stays `'next'` for that entire transaction, so the Next button
@@ -613,6 +650,30 @@ the ones on a row stretch to the same height. Without a `span` a section takes t
 a page where no section sets one keeps its single column. Set spans only where the sections are
 short and related; a stack of full rows is the right layout for most forms.
 
+`aside: true` puts a section in the page's side column instead. The main sections stack in one
+column and the `aside` ones in a second, 372px wide (`--nut-form-page-aside-width`) once the
+sections area is 48rem wide, each column in declaration order. The columns are independent, not
+aligned row by row, so a short card keeps its own height. Below 48rem the page is one column: the
+main sections, then the aside ones. Style the columns with `ui.page.ui.sectionsMain` and
+`sectionsAside`; the gap comes from `ui.page.ui.sections`. Once a section is `aside`, `span`
+has no effect on the page, and a column with no visible section is not drawn (the other takes the
+whole row). The section state
+carries `aside: boolean`.
+
+```ts
+defineFormPageSection({ key: 'billing', label: 'Billing', aside: true, fields: [...] })
+```
+
+When the side column must stay beside the main sections up to a set width, give the page schema
+`asideColumn: { width, mainMin }` instead of styling `[data-form-page-columns]`: the side column is
+`width` wide and stands beside the main sections as long as they keep `mainMin` (default 48rem),
+else it moves under them. The switch follows the widths, whatever the page or screen size.
+
+```ts
+// A 340px side column beside sections at least 780px wide: two columns from 1132px.
+defineFormPageSchema({ asideColumn: { width: '340px', mainMin: '780px' }, sections: [...] })
+```
+
 `page.status: true` shows where each section stands at the end of its heading: "2 sur 3" while
 required fields are missing, "Complété", or "À corriger" once a field shows an error. An optional
 section with nothing entered shows its "Facultatif" tag in that same place. Style it with `ui.page.ui.sectionStatus`
@@ -669,7 +730,9 @@ and keeps the current section in view.
 
 `NutFormPage` owns the form and renders a default layout from public parts: `NutFormPageHeader`
 (which holds `NutFormPageActions`), `NutFormPageNavigation`, and `NutFormPageSections`. Put parts
-in its default slot to compose another layout; they read the page they render in:
+in its default slot to compose another layout; they read the page they render in. The form band
+(an error, a wait) renders right under `NutFormPageHeader`, so a composed layout that keeps the
+header still shows its own wait and error:
 
 ```vue
 <NutFormPage :form>
@@ -1055,6 +1118,141 @@ interface Scale extends FormOption<'cefr' | 'young'> {
 }
 ```
 
+## Segmented Fields, Chips And Header Tabs
+
+`segmented` picks one value among a few short options drawn side by side in one track, the
+chosen one raised. It writes one value like `radio`, is a radio group for assistive technology
+(one tab stop, arrow keys move and choose, Home and End jump, a `disabled` option is skipped).
+Its `size` is a control size (`xs` to `xl`) and defaults to the form's control size: the track is
+exactly as tall as an input of that size, and the items stretch to the track. An app that
+re-heights its inputs gives the track the same height in `appConfig.nuxtUiTools.form.segmented.ui.root`
+(`data-[size=md]:h-…`), so a segmented field and the inputs beside it stay level to the pixel.
+Options take `label`, `icon` and `disabled`.
+
+```ts
+{
+  key: 'buyer',
+  type: 'segmented',
+  label: 'Acheteur',
+  options: [
+    { value: 'INDIVIDUAL', label: 'Particulier', icon: 'i-lucide-user' },
+    { value: 'ORGANISATION', label: 'Organisation', icon: 'i-lucide-building-2' },
+  ],
+  // `fit` (default) sizes the track to its options, `fill` spreads them over the field in
+  // equal parts; `size` defaults to the form's control size.
+  props: { width: 'fill' },
+}
+```
+
+`radio` and `checkbox-group` take `variant: 'chip'`: each option is a chip of the control height
+on one wrapping line. An option's `tone` (a Nuxt UI color or a tone registered in
+`appConfig.nuxtUiTools.display.tones`) draws a square mark before its label; a chosen radio chip
+is raised with a ring, a chosen checkbox chip is tinted and starts with a check. `props.size`
+(`xs` to `xl`, the form's control size by default) makes each chip as tall as an input of that
+size; an app that re-heights its inputs sets the same heights on `nuxtUiTools.form.chips.ui.chip`
+with `data-[size=…]:h-…`, as it does for the segmented track.
+
+```ts
+{ key: 'family', type: 'radio', props: { variant: 'chip' }, options: [
+  { value: 'academic', label: 'Academic', tone: 'indigo' },
+  { value: 'business', label: 'Business', tone: 'violet' },
+] }
+{ key: 'skills', type: 'checkbox-group', props: { variant: 'chip' }, options: skills }
+```
+
+`tabs` take `variant: 'segmented'` to draw their switch as a segmented control, and
+`placement: 'header'` to put that switch at the end of the header of the form page section around
+them (right-aligned, even when the app pins section actions beside the title), for versions of the
+same fields such as one per language. In a header the switch defaults to `size: 'sm'`, as tall as a
+small input. Outside a section the switch stays above the fields. A tab whose fields hold an error shows its label in the error color.
+
+```ts
+{ key: 'languages', type: 'tabs', props: { variant: 'segmented', placement: 'header' },
+  tabs: ['fr', 'en', 'ar'].map((language) => ({
+    key: language,
+    label: language.toUpperCase(),
+    fields: [{ key: `name.${language}`, type: 'text', label: 'Nom' }],
+  })) }
+```
+
+Style them through `nuxtUiTools.form.segmented.ui` (`root`, `item`, `itemIcon`, `itemLabel`; items
+carry `data-state="checked"`) and `nuxtUiTools.form.chips.ui` (`root`, `chip`, `mark`, `check`;
+chips carry `data-state`).
+
+A multiple `select` keeps its chosen options on one line. Every token shows its whole label: the
+ones that do not fit fold into a « +N » token whose tooltip lists them, and only a lone choice
+wider than the control is cut.
+
+## Tag Fields: Lists Of Typed Values
+
+`tag` holds a list of strings shown as tags: e-mails, SIRET numbers, keywords. It is drawn like
+Naive UI's dynamic tags: one row that wraps, with no box of its own, of closable tags followed by a
+dashed « + » button. The tags, « + » and the field typed in share one height, one step under the
+form's controls (28px for `md`). « + » turns into the item's field, as wide as its text: Enter or
+leaving it adds its text and brings « + » back, focused; with nothing typed it just closes. Comma
+and semicolon add the text and keep the field open for the next value. A typed or pasted list makes
+one tag per comma, semicolon or line, also from a phone keyboard; a pasted single value stays
+typed. Escape closes the field without adding. Backspace in the empty field removes the last tag,
+the cross on a tag removes it. A disabled field shows its tags with no « + » and no crosses.
+
+`item` says what one value is. Each text is cleaned by the format, then by `normalize` (return
+`null` to drop it); two texts that normalize to the same value make one tag. `validate` returns
+`true` or the message of that value. An invalid value stays as a red tag with its message on hover,
+the field message names the first one (« jean.dupont@ » : Adresse e-mail invalide), and it blocks
+submit. `format: 'email'` trims, lowercases and checks e-mail addresses with a localized message.
+
+```ts
+{ type: 'tag', key: 'emails', label: 'Recipients', item: { format: 'email' } }
+```
+
+`item.field` is the field the next value is typed in: any value field of the form schema, with its
+own props, placeholder, mask, icon, `options` and `validators`. It is drawn one tag high and as wide
+as its text (64px at least), holds its text next to the tag field's value (never in the output),
+and each tag is also checked against its `validators` (a rule without a message shows « Valeur
+invalide »). An invalid tag never turns the field being typed in red. A tag reads as the item field
+shows its value, so a mask groups a SIRET. Without `item.field`, the field is a text field with
+the tag field's `options`, `dependencies` and `props.icon`.
+
+A text field with `options` suggests values while the user types (Nuxt UI `UInputMenu` in
+`autocomplete` mode): the same config as `select` and `auto-complete`, static or `mode: 'remote'`
+with a debounced search. Any typed text stays allowed; picking a suggestion writes its value. In a
+tag field, a picked suggestion is a tag at once, with the option label (and its icon, avatar or
+chip, or `renderValue`), and « + » comes back. Enter picks the highlighted suggestion; comma or
+semicolon adds the text as typed. The menu opens from the field's start edge and is wider than it,
+so a suggestion shows whole with its description.
+
+```ts
+{
+  type: 'tag',
+  key: 'associatedSirets',
+  label: 'Associated establishments',
+  item: {
+    field: {
+      type: 'text',
+      props: { mask: '### ### ### #####', maskOutput: 'raw' },
+      options: {
+        mode: 'remote',
+        load: ({ search, page }) => searchEstablishments({ search, page }), // { options, hasMore }
+        pagination: { type: 'page', size: 25 },
+        search: { debounce: 250 },
+      },
+    },
+    normalize: (raw) => raw.replace(/[\s.]+/g, '') || null,
+    validate: (value) => /^\d{14}$/.test(value) || 'A SIRET has 14 digits',
+  },
+}
+```
+
+`options` on the tag field itself still works: it becomes the default text field's suggestions,
+and its `resolveSelected` labels the values the field holds. `props.allowCustom: false` keeps only
+values it lists: typed text adds a tag only when it names an option. `props.max` caps the number of
+tags and hides « + » once full. The value is always `readonly string[]`.
+
+A long list wraps onto more lines, at every width; there is no folding.
+
+Style the row and its tags through the field's `ui`: `root` (the row), `item` (a tag, `data-invalid`
+when invalid), `itemText`, `itemDelete` and `add` (the « + » button).
+
 ## Switch Icon
 
 `props.icon` draws an icon before a switch's label and description, centered on both, for a switch
@@ -1139,6 +1337,43 @@ focus. Style that tooltip through `ui.arrayTable.ui.error`.
 The actions column takes the width of the buttons its rows show (drag handle, delete, custom
 actions), so a `table-fixed` layout never clips them. When the table is wider than its frame, the
 empty state and the add button stay pinned to the visible part while the rows scroll sideways.
+Its side shadow only shows while the table is wider than its frame.
+
+`props.handle: 'start'` moves the drag handle out of the actions column into its own first column
+(its header carries a visually hidden « drag item » label); `'end'` (default) keeps it with the
+row actions. `props.stickyStart: n` keeps the first `n` columns in view while the table scrolls
+sideways (the handle column counts), each pinned at the width of the columns before it. Style them
+through `ui.arrayTable.ui.handleHeader`, `handleCell` and `stickyCell`.
+
+```ts
+{
+  key: 'rows',
+  type: 'array-table',
+  props: { handle: 'start', stickyStart: 2, minWidth: 1100 },
+  fields: [/* … */],
+}
+```
+
+## Array Item Removal
+
+In `array-table`, `array-list` and `array-collapse`, `actions.deleteItem.icon` changes the remove
+button's icon (default `i-lucide-trash-2`). `actions.deleteItem.confirm` (a boolean, or a function
+of the row's action params) decides whether removing that row asks first. It wins over the field's
+`confirmDelete`; when `confirmDelete` is text, that text stays the question.
+
+```ts
+{
+  type: 'array-table',
+  confirmDelete: 'Remove this filled row?',
+  actions: {
+    deleteItem: {
+      icon: 'i-lucide-x',
+      // Empty rows go at once; filled rows ask first.
+      confirm: ({ item }) => Boolean(item.label),
+    },
+  },
+}
+```
 
 ## Upload Fields
 

@@ -1,11 +1,13 @@
 import type { FormValidationError } from '../types'
 import { isString } from './predicate'
 
+// An element taken out of the tab order (`tabindex="-1"`, such as a field's language tabs on its
+// label row) never takes the field's focus: the control does.
 const focusableSelector = [
-  'input:not([disabled]):not([type="hidden"])',
-  'textarea:not([disabled])',
-  'select:not([disabled])',
-  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"]):not([tabindex="-1"])',
+  'textarea:not([disabled]):not([tabindex="-1"])',
+  'select:not([disabled]):not([tabindex="-1"])',
+  'button:not([disabled]):not([tabindex="-1"])',
   '[tabindex]:not([tabindex="-1"])',
 ].join(',')
 
@@ -54,7 +56,7 @@ function findFieldElement(path: string) {
   )
 }
 
-function findFocusableElement(element: HTMLElement) {
+export function findFocusableElement(element: HTMLElement) {
   if (element.matches(focusableSelector) && isFocusableElement(element)) {
     return element
   }

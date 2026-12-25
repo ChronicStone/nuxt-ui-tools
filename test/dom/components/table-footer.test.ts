@@ -4,7 +4,7 @@ import { h } from 'vue'
 import DataListPagination from '#ui-tools/table/components/data-list/data-list-pagination.vue'
 
 import { must } from '../../helpers/must'
-import { createAccountsSchema, createAuditSchema } from '../fixtures/accounts'
+import { createAccounts, createAccountsSchema, createAuditSchema } from '../fixtures/accounts'
 import { mountDataList, mountLoaded } from '../harness'
 import type { Harness } from '../harness'
 import { localeCode } from '../stubs/nuxt-ui-locale'
@@ -28,6 +28,18 @@ function mountFooter(
 }
 
 describe('TableFooter desktop', () => {
+  it('drops the range of the last page read once the next one fails', async () => {
+    let fail = false
+    harness = await mountFooter({ schema: createAccountsSchema({ fail: () => fail }) })
+    expect(harness.wrapper.find('.nut-dl-footer__range').text()).toBe('1 – 20 sur 60')
+
+    fail = true
+    harness.internals.filters.searchQuery.value = 'replacement request'
+    await harness.until(() => Boolean(must(harness).internals.queryContent.error.value))
+
+    expect(harness.wrapper.find('.nut-dl-footer__range').exists()).toBe(false)
+  })
+
   it('renders the localized range, page size chip and pager', async () => {
     harness = await mountFooter()
     const w = harness.wrapper
@@ -36,7 +48,7 @@ describe('TableFooter desktop', () => {
       w.find('.nut-dl-footer__range').text(),
       w.find('.nut-dl-footer__range').attributes('role'),
       w.find('.nut-dl-footer__size-label').text(),
-    ]).toStrictEqual(['1–20 sur 60', 'status', 'Par page'])
+    ]).toStrictEqual(['1 – 20 sur 60', 'status', 'Par page'])
     const select = w.find('select[data-ui="USelect"]')
     expect([
       select.findAll('option').map((option) => option.text()),
@@ -64,10 +76,10 @@ describe('TableFooter desktop', () => {
     expect([
       harness.internals.pagination.currentPage.value,
       w.find('.nut-dl-footer__range').text(),
-    ]).toStrictEqual([2, '21–40 sur 60'])
+    ]).toStrictEqual([2, '21 – 40 sur 60'])
     await w.find('[data-ui-page-next]').trigger('click')
     await harness.flush()
-    expect(w.find('.nut-dl-footer__range').text()).toBe('41–60 sur 60')
+    expect(w.find('.nut-dl-footer__range').text()).toBe('41 – 60 sur 60')
 
     const select = w.find('select[data-ui="USelect"]')
     ;(select.element as HTMLSelectElement).value = '50'
@@ -77,7 +89,7 @@ describe('TableFooter desktop', () => {
       harness.internals.pagination.pageSize.value,
       w.find('.nut-dl-footer__range').text(),
       w.find('[data-ui="UPagination"]').attributes('data-pages'),
-    ]).toStrictEqual([50, '1–50 sur 60', '2'])
+    ]).toStrictEqual([50, '1 – 50 sur 60', '2'])
   })
 
   it('applies props layers and hides first/last buttons on demand', async () => {
@@ -169,7 +181,7 @@ describe('TableFooter compact', () => {
     expect([
       pager.find('.nut-dl-pager__of').text(),
       w.find('.nut-dl-footer__range').text(),
-    ]).toStrictEqual(['2 / 3', '21–40 sur 60'])
+    ]).toStrictEqual(['2 / 3', '21 – 40 sur 60'])
   })
 
   it('forwards named slots to the footer', async () => {
@@ -207,6 +219,15 @@ function pagerNames(mounted: Harness) {
 }
 
 describe('TableFooter accessible names', () => {
+  it('widens a three-digit page so « 120 » is never cut to « 1… »', async () => {
+    // 2,400 rows at 20 a page: the pager lists page 120.
+    harness = await mountFooter({ schema: createAccountsSchema({ rows: createAccounts(2400) }) })
+    const last = harness.wrapper
+      .findAll('.nut-dl-pager [data-ui="UButton"]')
+      .find((button) => button.attributes('aria-label') === 'Page 120 sur 120')
+    expect(must(last).classes()).toContain('w-auto')
+  })
+
   it('names the step buttons and every page in the locale', async () => {
     harness = await mountFooter()
     expect(pagerNames(harness)).toStrictEqual({

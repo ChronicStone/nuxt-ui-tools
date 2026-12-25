@@ -124,6 +124,58 @@ export function formatFilterDate(options: { value: Date }) {
   }).format(options.value)
 }
 
+/**
+ * The tag text of a date range, as short as the range allows: a whole month reads « nov. 2026 », a
+ * whole year « 2025 », days of one month « 1 – 16 déc. 2026 », of one year « 17 nov. – 16 déc. 2026 ».
+ * A range open on one side reads through `from` / `until` (« à partir du 1 déc. 2026 »).
+ */
+export function formatDateRangeSummary(options: {
+  from?: Date
+  to?: Date
+  locale: string
+  fromLabel: (date: string) => string
+  untilLabel: (date: string) => string
+}): string {
+  const { from, to, locale } = options
+  const full = (value: Date) =>
+    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(
+      value,
+    )
+
+  if (from && !to) {
+    return options.fromLabel(full(from))
+  }
+  if (to && !from) {
+    return options.untilLabel(full(to))
+  }
+  if (!from || !to) {
+    return ''
+  }
+
+  const sameYear = from.getFullYear() === to.getFullYear()
+  const sameMonth = sameYear && from.getMonth() === to.getMonth()
+  const startsMonth = from.getDate() === 1
+  const endsMonth = to.getDate() === new Date(to.getFullYear(), to.getMonth() + 1, 0).getDate()
+
+  if (sameMonth && from.getDate() === to.getDate()) {
+    return full(from)
+  }
+  if (sameYear && startsMonth && endsMonth && from.getMonth() === 0 && to.getMonth() === 11) {
+    return String(from.getFullYear())
+  }
+  if (sameMonth && startsMonth && endsMonth) {
+    return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' }).format(from)
+  }
+  if (sameMonth) {
+    return `${from.getDate()} – ${full(to)}`
+  }
+  if (sameYear) {
+    const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' })
+    return `${dayMonth.format(from)} – ${full(to)}`
+  }
+  return `${full(from)} – ${full(to)}`
+}
+
 export function isFilterValueSelected(options: { values: unknown[]; candidate: unknown }) {
   return options.values.some((value) =>
     areFilterValuesEqual({ left: value, right: options.candidate }),

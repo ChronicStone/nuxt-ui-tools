@@ -1,3 +1,305 @@
+## v1.51.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.50.0...v1.51.0)
+
+### 🚀 Enhancements
+
+- **table:** option filter rows take `editor.row.renderTrailing(entry)`, content between the label and the count (such as an info button). It sits outside the row's label control, so it may be interactive. List presentation only, single and multiple selection
+
+## v1.50.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.49.1...v1.50.0)
+
+### 🚀 Enhancements
+
+- **table:** a search opens every row group that holds a match, folded ones included. Folds made during the search last until it is cleared, which brings back the reader's own (stored) folds
+
+## v1.49.1
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.49.0...v1.49.1)
+
+### 🩹 Fixes
+
+- **dashboard:** a card that fails to load shows one quiet line (« Impossible de charger ces données », icon inline, 13px muted) and a text « Réessayer », instead of a bold title, a sentence and a button. The `dashboard.states.errorDescription` text is gone. New `ui.state` keys `error`, `errorTitle` and `errorRetry`
+
+## v1.49.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.48.2...v1.49.0)
+
+### 🚀 Enhancements
+
+- **form:** `array-table` takes `props.handle: 'start' | 'end'` (default `'end'`): with `'start'` the drag handle gets its own first column, whose header carries a visually hidden « drag item » label, and leaves the actions column. Rows still reorder by that handle
+- **form:** `array-table` takes `props.stickyStart: n`: the first `n` columns (the handle column counts) stay in view while the table scrolls sideways, each pinned at the measured width of the columns before it. New ui slots `handleHeader`, `handleCell` and `stickyCell`
+- **form:** `actions.deleteItem.icon` changes the remove button icon in `array-table`, `array-list` and `array-collapse` (default `i-lucide-trash-2`)
+- **form:** `actions.deleteItem.confirm` (a boolean, or a function of the row's action params) decides whether removing that row asks first. It wins over the field's `confirmDelete`; when `confirmDelete` is text, that text stays the question
+
+### 🩹 Fixes
+
+- **form:** The empty row and the add row of an `array-table` span the handle column too
+
+### ⚠️ Behaviour changes
+
+- **form:** The `array-table` actions column only casts its side shadow while the table is wider than its frame; a table that fits shows no shadow
+
+## v1.48.2
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.48.1...v1.48.2)
+
+### 🩹 Fixes
+
+- **display:** A copy button (a fact with `copy`, a code value, a person's contact) says it copied, where the eye is: for 1.5s its icon turns into a check and « Copié » / « Copied » shows beside it in the success color, and a polite live region reads the same word to assistive technology. No toast. While copied, the button carries `data-copied`
+
+### ⚠️ Behaviour changes
+
+- **display:** The `copyCheck` icon defaults to `i-lucide-check` (was `i-lucide-copy-check`). The copy button passes its attributes (`class`, …) to the button and renders a visually hidden status after it
+
+## v1.48.1
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.48.0...v1.48.1)
+
+### 🩹 Fixes
+
+- **form:** Chip choices (`radio` and `checkbox-group` with `variant: 'chip'`) take a control size like `segmented`: `props.size` (`xs` to `xl`), the form's control size by default, makes each chip exactly as tall as an input of that size (24 / 28 / 32 / 36 / 40px), so chips stay level with the fields of their form. The group and each chip carry `data-size`, so an app that re-heights its inputs gives the chips the same height through `nuxtUiTools.form.chips.ui.chip` (`data-[size=md]:h-…`)
+- **form:** Tests: Tab focus that opens « +N », then Enter, keeps the list open
+
+### ⚠️ Behaviour changes
+
+- **form:** Chips are no longer a fixed 30px: at the default `md` control size they are 32px, like the inputs beside them
+
+## v1.48.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.47.1...v1.48.0)
+
+### 🚀 Enhancements
+
+- **form:** New `segmented` field: a few short options side by side in one track, the chosen one raised, writing one value like `radio`. A radio group for assistive technology (one tab stop, arrow keys move and choose, Home and End jump, a disabled option is skipped). `props.width` `fit` (default) or `fill` (equal parts over the field), `props.size` a control size (`xs` to `xl`) that defaults to the form's control size: the track is exactly as tall as an input of that size (Nuxt UI's 24 / 28 / 32 / 36 / 40px) and the items stretch to it, so an app that re-heights its inputs gives the track the same height through `ui.root` (`data-[size=md]:h-…`) and a row stays level to the pixel; options take `label`, `icon`, `disabled`. Styled through `nuxtUiTools.form.segmented.ui` (`root`, `item`, `itemIcon`, `itemLabel`)
+- **form:** `radio` and `checkbox-group` take `variant: 'chip'`: each option a 30px chip on one wrapping line. An option's `tone` draws a square mark before its label; a chosen radio chip is raised with a ring, a chosen checkbox chip is tinted and starts with a check. Styled through `nuxtUiTools.form.chips.ui` (`root`, `chip`, `mark`, `check`)
+- **form:** `FormOption` takes `tone` (a Nuxt UI color or a registered display tone), read by the chips and the choice cards
+- **form:** `tabs` take `variant: 'segmented'` (the switch drawn as a segmented control, a tab holding an error in the error color) and `placement: 'header'`, which puts the switch at the end of the header of the form page section around the field, in the compact `sm` size. Form page sections now offer a header outlet (`[data-form-page-section-outlet]`) inside `sectionActions`; while it holds content, `sectionActions` sits at the end of the row even when an app pins it beside the title with `ms-0`
+- **form:** Form page schemas take `asideColumn: { width, mainMin }`: the side column is `width` wide and stands beside the main sections as long as they keep `mainMin`, else it moves under them. The switch follows the widths, so an app no longer styles `[data-form-page-columns]` to move it
+
+### 🩹 Fixes
+
+- **form:** A multiple select never cuts a chosen label: tokens keep their whole text, the ones that do not fit fold into « +N », which may now stand alone, and only a lone choice wider than the control is cut. The « +N » names the hidden choices in a tooltip, one per line, instead of a `title` attribute
+- **form:** One chosen choice always shows in a multiple select, cut with an ellipsis only when it alone is wider than the control
+- **form:** « +N » is a button: a tap or click toggles the list of hidden choices, keyboard focus shows it, Enter or Space opens it, Escape closes it, and its name reads « +N: a, b »
+- **form:** The segmented control and the chip groups are named by their field label (`aria-labelledby`), described by its hint, help and error (`aria-describedby`) and carry `aria-invalid`, like the other fields
+- **form:** In a right-to-left page the arrow keys of the segmented control and the chip groups follow the reading direction
+- **form:** Segmented `tabs` link each tab to its panel (`aria-controls`, `role="tabpanel"`, `aria-labelledby`)
+
+### ⚠️ Behaviour changes
+
+- **form:** The `sectionActions` element of a form page section is always rendered (it holds the header outlet), empty when the section has no status, reset button or actions
+- **form:** `[data-form-option-token-more]` no longer carries a `title`; read the hidden choices from the tooltip
+
+## v1.47.1
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.47.0...v1.47.1)
+
+### 🩹 Fixes
+
+- **table:** The date filter behaves like the other filters: « Effacer » sits in the header (dimmed while nothing is set), and Effacer / Appliquer show at the bottom only when `behavior.commitMode` is `'manual'`. In the default auto mode a shortcut or a picked day applies at once, as before 1.47.0
+- **table:** The calendar column is 18rem and the calendars drop their year arrows, so the month name is never cut (« décembre 2026 », not « décemb… »), both days of the range field fit, and the three single-date shortcuts stay on one line
+- **table:** The range field has no leading icon, so `jj / mm / aaaa → jj / mm / aaaa` fits in its column
+- **table:** The shortcut column's divider runs to the bottom of the popover
+
+## v1.47.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.46.0...v1.47.0)
+
+### 🚀 Enhancements
+
+- **table:** The date filter popover is rebuilt as two lean variants. The operator is picked in the step before; the header reads « label · operator » (« Date de facture entre »), and the operator word, or the ← before it, goes back to that step
+- **table:** Range (`between`): the shortcuts stand in one column beside a single month, above which one field holds both days (`01/11/2026 → 30/11/2026`, Nuxt UI `UInputDate` in range mode). `presetsPlacement: 'top'` turns the shortcuts into chips above the field
+- **table:** Single date (`is`, `isNot`, `before`, `after`): a 17rem popover with the field, the shortcuts as chips, and the calendar
+- **table:** Effacer / Appliquer always close the popover, whatever the commit mode; the clear button reads « Effacer » (one filter), not « Tout effacer », unless `actions.clear` says otherwise
+- **table:** On a phone the shortcuts become one row of chips that scrolls sideways, the buttons run full width, and the popover never grows past the room under (or over) its tag: the middle scrolls
+- **table:** A range tag reads as short as the range allows: a whole month « nov. 2026 », a whole year « 2025 », « 1 – 16 déc. 2026 », « 17 nov. – 16 déc. 2026 »; a range open on one side « à partir du 1 déc. 2026 » / « jusqu’au 30 nov. 2026 » (new messages `table.filters.date.from` / `until`). A `preview.rangeFormatter` still wins
+
+### ⚠️ Behaviour changes
+
+- **table:** `editor.scalar.display` defaults to `'input-calendar'` (was `'calendar'`)
+- **table:** The default range summary changed from « a - b » to the forms above
+- **table:** The « Filtre » picker sizes its popover to the date editor instead of the fixed editor width
+
+## v1.46.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.45.0...v1.46.0)
+
+### 🚀 Enhancements
+
+- **form:** Tree and tree-select rows read like a file tree: the disclosure chevron comes first (an empty slot of the same size on a leaf, so labels line up), and the nested guide lines fall under the chevrons. A hierarchy option takes `icon`, drawn before its label. Long labels wrap instead of being cut
+- **form:** A single-choice tree has no radio any more: the row is the target, the chosen row is tinted and ends with a check. `selection-radio` is removed, so `ui.tree.selectionControl` now styles only the checkboxes of a multiple tree. `ui.tree.linkTrailingIcon` styles the chevron
+
+### 🩹 Fixes
+
+- **form:** A disabled option in a tree can no longer be picked, by click or keyboard
+- **form:** Enter and Space on a focused tree row pick it (or tick it in a multiple tree), like a click
+
+## v1.45.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.44.0...v1.45.0)
+
+### 🚀 Enhancements
+
+- **form:** An empty array table puts its next step inside the empty state: the add button sits beside the empty label instead of under the table, and returns under the rows once one exists. The field takes `emptyDescription` (one line under the label) and `emptyIcon`; `ui` takes `emptyIcon`, `emptyText`, `emptyTitle`, `emptyDescription` and `emptyAdd`. The empty state is now a flex row, so an app that styled `ui.empty` as a single line of text should check it
+
+## v1.44.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.43.0...v1.44.0)
+
+### 🚀 Enhancements
+
+- **form:** A multiple select keeps its chosen options on one line. The tokens that do not fit fold into a `+N` token whose tooltip names them, so the control never grows past the height of the inputs beside it; the last visible token shortens its label before folding. Every chosen option is still read by assistive technology
+- **table:** A toolbar or bulk action takes `hidden: boolean | (context) => boolean` to leave the selection bar when it does not apply to the selected rows (unlike `disabled`, which greys it out). It is re-resolved whenever the selection changes
+
+### 🔥 Performance
+
+- **table:** Ticking or unticking rows is instant: the selection checkbox no longer animates its indicator, which read every row's computed style one after the other (0.4–0.8 s for a full page)
+- **table:** Row, column and body sizes are read on the next frame, so a list navigation no longer loops the resize observers
+
+### 🩹 Fixes
+
+- **table:** The pager drops its range while a page failed to load, and three-digit page numbers fit their button
+- **table:** Filters are listed in the order the schema declares them; the phone filter button counts default filters; a folded filter chip keeps each value whole instead of cutting all of them
+- **table:** The last row and the overlay scrollbars stay clear of the floating desktop selection bar, and the rows end above the overlay horizontal scrollbar
+- **table:** The row checkbox has a 24px click area on desktop, and sortable column headers announce their sort with `aria-sort`
+- **form:** A field that is still loading takes the autofocus once it can
+- **display:** A breakdown total's detail sits on its own line under the amount instead of running into it
+- **dashboard:** Axis labels fit their chart, a rate axis stops at 100 %, a cut card title or list label shows in full on hover, and phone toolbars scroll away with the page
+
+## v1.43.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.42.0...v1.43.0)
+
+### 🚀 Enhancements
+
+- **table:** Capped and estimated row counts for `drizzle-resource@3` endpoints. `pagination.count` takes `'none' | 'exact' | 'capped' | 'estimated'`, and the table reads what the server answered (`pageInfo.count`, `exact`, `hasNextPage`, `rowCount`); `{ rows, rowCount }` backends keep reading as exact. `countMode`, `isCapped`, `isEstimated` and `isExact` are on `table.pagination.state`, `TableActionContext.matchingCountFlags` and the footer and result-count slots, and `formatRowCount()` / the auto-imported `useRowCountFormat()` render `10,000+` or `~9,870`
+- **table:** The footer, pager, result count, selection bar and sheet, filter panel and summary row show a capped or estimated total as `10,000+` or `~9,870`. Next follows the server's `hasNextPage` past the cap, and Last is hidden without an exact total
+- **table:** A facet the server skipped above the cap (`status: 'skipped'`) keeps a filter's own values listed without counts; a facet-only filter shows a short note instead of an empty search
+
+## v1.42.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.41.1...v1.42.0)
+
+### 🚀 Enhancements
+
+- **spreadsheet:** Rows that `rows.existing` skips can be restored as new records with `restorable: true`: « Réintégrer » imports them with `mode: 'create'` and `existing` still set, after the new importer option `confirmRestore({ rows })` (resolve `false` to keep them out). `rows.existing.message()` explains on the row why it is skipped, and the warning stays once it is restored. `restore()` now returns a promise
+- **spreadsheet:** The review table toolbar has a `#selection="{ indexes, clear }"` slot for app actions on the selected rows, forwarded by `UiSpreadsheetImportStep` as `#review-selection`
+
+### 🩹 Fixes
+
+- **spreadsheet:** A label or alias that several options share no longer matches the first of them silently: the cell is left for the user to pick, and a value always matches its own option
+- **spreadsheet:** The template guide lists every value of options that depend on the row, instead of leaving them empty, and ends the list with « … » when a column accepts more than the 50 it shows
+
+## v1.41.1
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.41.0...v1.41.1)
+
+### 🩹 Fixes
+
+- **form:** Validation trees are no longer built on form mount or rebuilt twice during initialization: initial state is populated before validation wires up, Regle roots are created lazily on first validation inside a managed scope, primitive-array mirrors and sync-only secondary trees are skipped when a schema does not need them, and sync-only forms validate in a single pass. Field renderers also share one module-level map, focus requests dispatch directly on field registration, phone country options are cached once per module, scalar controls skip deep traversal, and fields without `watch`, `onDependencyChange`, or `onRendered` register no effect watchers
+- **dashboard:** Switching views in `UiDashboardPage` keeps visited views alive via `<KeepAlive>` instead of unmounting and remounting every chart and replaying entrance animations on each tab switch
+- **table:** Cached rows render on the first frame without an empty-body blink, overlay scrollbars cache `thead` and avoid redundant layout/class mutations, and source-defined `staleTime` and `refetchOnWindowFocus` options are no longer overwritten by table defaults
+
+## v1.41.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.40.2...v1.41.0)
+
+### 🚀 Enhancements
+
+- **form:** A `tag` field is drawn like Naive UI's dynamic tags: one row that wraps, with no box, of closable tags followed by a dashed « + » button, instead of tokens inside one input. The tags, « + » and the field typed in share one height (28px for `md` controls). « + » turns into the item's field, as wide as its text: Enter or leaving it adds the text and brings « + » back, comma and semicolon add it and keep the field open, a typed or pasted list still makes one tag per part, and Escape closes it. `props.max` hides « + » once reached. A disabled field shows its tags with no « + » and no crosses
+- **form:** `item.field` sets the field the next value of a `tag` field is typed in: any value field of the schema, with its props, mask, icon, `options` and `validators`. Each tag is also checked against those validators, and reads as that field shows its value, so a mask groups a SIRET. Without it, the field is a text field with the tag field's `options`, `dependencies` and icon. An invalid tag turns red with one message under the row, never the field being typed in
+- **form:** A `text` field takes `options`, static or remote, and suggests them while the user types (Nuxt UI `UInputMenu` in `autocomplete` mode), with each option's description. Any typed text stays allowed; picking a suggestion writes its value. In a `tag` field, a picked suggestion is a tag at once, with its label, and the menu opens from the field's start edge, wide enough for whole suggestions
+
+### ⚠️ Breaking Changes
+
+- **form:** The `tag` field no longer draws its own suggestion menu: suggestions come from its item's text field, where Enter picks the highlighted one and comma or semicolon adds the text as typed. `props.overflow` and its `collapse` mode are gone: a long list wraps. The `form.fields.tag.searching`, `form.fields.tag.empty`, `form.fields.tag.more` and `form.fields.tag.count` locale strings are gone, the `2/4` count after the tags is gone, and `form.fields.tag.add` is now the accessible name of « + ». The field's `placeholder` is no longer drawn in the field typed in; it shows only on an empty disabled field
+
+## v1.40.2
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.40.1...v1.40.2)
+
+### 🩹 Fixes
+
+- **form:** A `tag` field with `options` splits a list into tags again. Typing a comma, a semicolon or a new line, pasting a list, or pressing Enter on a list adds one tag per entry, as it does without `options`. In 1.40.1, with `props.overflow: 'collapse'`, keys that reached the field while its open list was showing left the list as text, and Enter then added the whole string as one invalid tag. The field now splits on the input event too, so a phone keyboard that names no key splits the same way
+
+## v1.40.1
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.40.0...v1.40.1)
+
+### 🩹 Fixes
+
+- **form:** The open list of a `tag` field with `props.overflow: 'collapse'` is now the control a `wrap` field draws. Tags sit inline on as many rows as they need, with the field's background, focus ring and error ring. Only invalid tags are red, the leading icon sits on the first row, and the field message shows under the list. It was a red-tinted box capped at 288px. The list floats over the field in the page's top layer, so a modal or a scrolling container no longer clips it, and the page does not move. It is as tall as its tags and scrolls only when it would leave the viewport, keeping the input in view as tags are added. It is the field's width, and at least 480px from `sm` up, so a narrow field still lists two or three addresses per row. Tab and Shift+Tab from the open list go to the controls next to the field
+- **form:** The leading icon and trailing count of a `tag` field sit on its first row of tags rather than centred on all of them
+
+## v1.40.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.39.0...v1.40.0)
+
+### 🚀 Enhancements
+
+- **form:** A `tag` field takes `props.overflow: 'wrap' | 'collapse'` (default `'wrap'`, the current behaviour). `'collapse'` keeps the control one line high at every width: the tags that fit show, a `+N` tag counts the rest, and the input keeps room to type. The count is measured and follows resizes and edits. `+N` turns red when it hides an invalid value, and the field message still names that value. Clicking `+N` or focusing the field opens every tag over the content below, at the field's width and without moving the page. In that open list, typing, pasting, suggestions, the crosses and Backspace work as usual. Escape, leaving the field or a press outside folds it back. A disabled field opens from `+N` to show the tags it hides
+
+## v1.39.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.38.0...v1.39.0)
+
+### 🚀 Enhancements
+
+- **form:** The `tag` field is a list of typed values. `item` says what one value is: `format: 'email'` trims, lowercases and checks e-mail addresses with a localized message, `normalize(raw)` turns typed text into the stored value (`null` drops it), and `validate(value)` returns `true` or the value's message. Enter, comma, semicolon, Tab and leaving the field turn the typed text into a tag, pasting a list makes one tag per comma, semicolon or line, and Backspace in an empty input removes the last tag. Values that normalize alike make one tag. An invalid value stays as a red tag with its message on hover, the field message names the first one (`« jean.dupont@ » : Adresse e-mail invalide`), and it blocks submit
+- **form:** A `tag` field takes `options`, the option config of `select` and `auto-complete` (a list, a function, query options, or `mode: 'remote'` with a debounced search), and then suggests values in a menu under the input while the user types: never a value the field holds, with loading and empty rows, arrow keys, Enter and click. The first option is highlighted, unless the typed text is already a valid value, which an « Add » row then offers first. A picked tag shows the option label and visual (or `renderValue`), with the value on hover. `props.allowCustom: false` keeps only listed values, and `props.max` caps the list and shows a `2/4` count
+
+### 🩹 Fixes
+
+- **form:** `createForm` with an `onSubmit` that can return `{ success: false }` types `submitData` from the handler again. Since 1.38.0 the failure result declares optional `error` and `band`, so TypeScript matched the call to the `createForm(schema, input)` overload first and `submitData` became `undefined` (or `never` once narrowed). The typed overload now infers the handler's whole result. Two results type differently: `{ success: true }` without `data` gives `submitData: undefined` (was `unknown`), and `{ success: someBoolean, data }`, where `success` is a `boolean` variable rather than `true` or `false`, gives `submitData: undefined` (was the data's type); return `{ success: true, data }` and `{ success: false }` from separate branches to keep the data type
+- **form:** The form band of a form page renders under `NutFormPageHeader` rather than from the default page body, so a page that composes its own layout from the page parts still shows its wait and error instead of losing them
+
+## v1.38.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.37.0...v1.38.0)
+
+### 🚀 Enhancements
+
+- **form:** A form shows a band for what a submit leaves behind. Return `{ success: false, error: 'Title' }` or `{ success: false, error: { title, description } }` from `onSubmit`, or `{ success: false, band: { tone, title, description? } }` for another tone (`error`, `warning`, `info`, `success`, `loading`); or call `api.setFormBand(band)`, `api.setFormError(error)` and `api.clearFormBand()` from a form callback. The band is a full-width strip pinned under the form header (modal, drawer, fullscreen, inline) or under the page header (form page), so it stays visible while the body scrolls. It has no close button, is announced (`role="alert"` for error and warning, `role="status"` otherwise), keeps the values, and by default clears as soon as any field is edited (on each keystroke, even in a field that only commits on blur) or the form is submitted again; `clearOn` on a band, on the `error` object or in `api.setFormError(error, { clearOn })` changes that (`'change'`, `'submit'`, `'never'`, or a list of field paths). A `loading` band locks the fields until it is replaced or cleared. A thrown error still reaches the app error handler and shows no band. Restyle it from the app: `ui.root.ui.band`, `bandIcon`, `bandTitle` and `bandDescription` for every tone, and `ui.root.ui.bands.<tone>.{ root, icon, title, description }` for one tone (`error`, `warning`, `info`, `success`, `loading`); the defaults are Nuxt UI colour tokens, and the app's classes win over them
+- **form:** An action takes `loadingLabel`, the label the button shows while that action runs (the submit action while the form submits)
+- **form:** The body of a modal, drawer or fullscreen form shows a soft shadow under the header while it is scrolled, and above the footer while more content follows. It replaces the faded mask on the body edges, and nothing shows when the body fits. Its colour is a `from-*` class set with `ui.root.ui.scrollEdge`
+
+## v1.37.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.36.5...v1.37.0)
+
+### 🚀 Enhancements
+
+- **form:** A form page can have a side column. Set `aside: true` on a `defineFormPageSection` and the section moves to a second column beside the main one: the main sections stack in the first column and the `aside` ones in the second, each in declaration order, and the two columns are independent (not aligned row by row), so a short card keeps its own height instead of stretching to a neighbour's. The side column is 372px wide (`--nut-form-page-aside-width`) once the sections area is 48rem wide; below that the page is one column, the main sections first. Style the columns with `ui.page.ui.sectionsMain` and `ui.page.ui.sectionsAside`; the gap between cards still comes from `ui.page.ui.sections`. Once a section is `aside`, `span` has no effect on the page, and a column without a visible section is not drawn (the other takes the whole row). `FormPageSectionState` carries `aside: boolean`. A page where no section is `aside` is unchanged
+
+- **display:** A `diff` block takes `variant: 'lines'` with `lines: [{ kind: 'added' | 'removed' | 'same', text }]` to show a text compared line by line; `items` is now optional (it belongs to `inline` and `columns`)
+- **display:** A `table` block takes `groups: [{ label, tone?, rows }]` to split its rows under labelled headings, each with its row count
+- **display:** An `alert` item takes `tone` (colours its dot or icon), `count` (a figure after the text) and `action` (one fixing button at the end, which turns the items into rows)
+- **display:** A `stat` takes `previous`, the value it replaces, struck before the new one with an arrow
+- **form:** A `password` field takes `requirementsDisplay: 'inline' | 'popover' | 'none'`
+- **form:** An `upload` field takes `maxSize` in bytes. A file over it, or one `accept` refuses, never leaves the browser and shows as a refused row
+- **form:** Choice options with an icon draw their radio or checkbox at the end of the row, never before the icon
+- **form:** Messages accept plural forms `one | many`, picked with `Intl.PluralRules`
+- **form:** `ui.descriptionIcon` styles the ⓘ of a description shown as a tooltip or dialog; avatar options take a `class`
+- **table:** `actionsWidth` sets the width of the pinned row-actions column (default 56)
+
+### ⚠️ Behaviour changes
+
+- **form:** A field description is drawn under the control instead of between the label and the control. It keeps `aria-describedby`. The attribute `[data-ui-description]` is now `[data-form-field-description]`
+- **form:** Blurring a field the user never changed no longer validates it
+- **form:** New defaults: password requirements `inline` (was a popover), a radio whose options have descriptions renders as `card`, the description tooltip icon is `info` (was `circle-help`), and the responsive value `'1 sm:2'` means 2 from 640px
+- **form:** `acceptsFile`: a known file extension wins over a mismatched MIME type, and a file with no type and an unknown extension passes (client side only)
+- **form:** `FormUploadItem` has a required `refused: boolean`
+- **spreadsheet:** The last step's button reads « Importer » and the nav shows « N lignes · fichier »; the French back label is « Retour »
+- **table:** The selection column is 32px wide (`SELECT_COLUMN_WIDTH`, was 44); the column header menu always uses the small menu size; the footer range reads « 1 – 24 sur 24 »; numbered page buttons are 30px squares; the header scrollbar starts below the header, 5px wide; the mobile filter button hides when a list has no filters
+
+### 🩹 Fixes
+
+- **form:** the select's « Nouveau … » action closes the list before running, multiple selects included, so the list never stays drawn over the dialog it opens.
+- **form:** the focused half of a phone field draws its full focus ring instead of being cut by its neighbour.
+- **form:** A `switch` or `checkbox` whose `description` is `{ text, display: 'tooltip' }` or `{ text, display: 'modal' }` showed no description at all. It now draws the same ⓘ (focusable, with the text in a tooltip on hover and focus) or "En savoir plus" button (opens the text in a dialog) right after its label, and a click on it no longer toggles the control
+
 ## v1.36.5
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.36.4...v1.36.5)

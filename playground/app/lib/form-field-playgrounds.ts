@@ -199,6 +199,72 @@ async function loadRoleOptions() {
   return roleOptions
 }
 
+/** Fictional companies the SIRET example searches, as an establishment directory would return them. */
+const companyDirectory = [
+  { label: 'Atelier Lumen', siret: '81234567800015', city: 'Lyon' },
+  { label: 'Atelier Lumen', siret: '81234567800023', city: 'Grenoble' },
+  { label: 'Boréal Conseil', siret: '52398761400031', city: 'Nantes' },
+  { label: 'Cap Horizon Formation', siret: '44871236900018', city: 'Bordeaux' },
+  { label: 'Delta Logistique', siret: '39012845600027', city: 'Lille' },
+  { label: 'Éole Ingénierie', siret: '75120398400012', city: 'Toulouse' },
+  { label: 'Forge & Fils', siret: '30487125900044', city: 'Rennes' },
+  { label: 'Grand Large Éditions', siret: '88412093700016', city: 'Marseille' },
+  { label: 'Hélios Énergie Services', siret: '90215478300021', city: 'Montpellier' },
+  { label: 'Iris Santé Prévention', siret: '47809123600035', city: 'Strasbourg' },
+] as const
+
+function normalizeSiret(raw: string) {
+  const digits = raw.replace(/[\s.-]+/gu, '')
+  return digits || null
+}
+
+function foldPlaygroundText(text: string) {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+}
+
+/** Searches the directory by name, city or SIRET, slowly like a real API. */
+async function searchCompanies({ search }: { search: string }) {
+  await sleep(450)
+  const term = foldPlaygroundText(search.replace(/\s+/gu, ' ').trim())
+  const digits = search.replace(/\D+/gu, '')
+  const options = companyDirectory
+    .filter(
+      (company) =>
+        !term ||
+        foldPlaygroundText(company.label).includes(term) ||
+        foldPlaygroundText(company.city).includes(term) ||
+        (digits.length > 2 && company.siret.includes(digits)),
+    )
+    .map((company) => ({
+      description: `${company.siret.replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/u, '$1 $2 $3 $4')}`,
+      label: `${company.label} (${company.city})`,
+      value: company.siret,
+    }))
+  return { hasMore: false, options }
+}
+
+/** Labels the SIRETs a field already holds, as a directory lookup by number would. */
+async function resolveCompanies({ values }: { values: readonly (string | number | boolean)[] }) {
+  await sleep(200)
+  return (await searchCompanies({ search: '' })).options.filter((option) =>
+    values.includes(option.value),
+  )
+}
+
+const topicOptions = [
+  'Accessibility',
+  'Billing',
+  'Certification',
+  'Data protection',
+  'Exam sessions',
+  'Onboarding',
+  'Partnerships',
+  'Training',
+] as const
+
 export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
   {
     description: 'Text inputs, native input types, hints, validation, and disabled state.',
@@ -219,6 +285,13 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
       },
       // Without a placeholder the control stays empty: the engine adds no generic prompt.
       { key: 'reference', label: 'Reference (no placeholder)', type: 'text' },
+      {
+        key: 'city',
+        label: 'City (suggestions, free text kept)',
+        options: ['Lyon', 'Marseille', 'Paris', 'Saint-Étienne', 'Toulouse'],
+        placeholder: 'Any city',
+        type: 'text',
+      },
       {
         default: 'Read only',
         disabled: () => true,
@@ -1196,7 +1269,7 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
   },
   {
     description:
-      'Compact repeated rows, semantic table layout, nested validation, and row actions.',
+      'Compact repeated rows, semantic table layout, nested validation, and row actions; a wide table with the handle first, pinned columns, and a confirm only for filled rows.',
     fields: [
       {
         addItemLabel: 'Add row',
@@ -1209,9 +1282,36 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
         label: 'Line items',
         type: 'array-table',
       },
+      {
+        actions: {
+          deleteItem: {
+            confirm: ({ item }) => Boolean(item.label),
+            icon: 'i-lucide-x',
+          },
+        },
+        addItemLabel: 'Add row',
+        confirmDelete: 'Remove this filled row?',
+        fields: [
+          { key: 'label', label: 'Label', layout: { width: 200 }, type: 'text' },
+          { key: 'owner', label: 'Owner', layout: { width: 180 }, type: 'text' },
+          { key: 'site', label: 'Site', layout: { width: 180 }, type: 'text' },
+          { key: 'note', label: 'Note', layout: { width: 260 }, type: 'text' },
+          { default: 1, key: 'quantity', label: 'Quantity', props: { min: 1 }, type: 'number' },
+        ],
+        key: 'rows',
+        label: 'Pinned rows',
+        props: { handle: 'start', minWidth: 1100, stickyStart: 2 },
+        type: 'array-table',
+      },
     ],
     id: 'array-table',
-    input: { items: [{ active: true, label: 'Implementation', quantity: 2 }] },
+    input: {
+      items: [{ active: true, label: 'Implementation', quantity: 2 }],
+      rows: [
+        { label: 'Implementation', owner: 'Ada', quantity: 2, site: 'Lyon' },
+        { label: '', owner: '', quantity: 1, site: '' },
+      ],
+    },
     label: 'Array table',
   },
   {
@@ -1574,15 +1674,119 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
     label: 'One-time code',
   },
   {
-    description: 'Token input wrapping, deletion, keyboard behavior, and long-value overflow.',
+    description:
+      'Lists of typed values: Enter, comma, semicolon, Tab, blur and pasted lists make tags, each normalized, deduplicated and checked on its own, with optional suggestions.',
     fields: [
       {
-        default: ['priority', 'customer-facing', 'needs-review'],
-        key: 'tags',
-        label: 'Tags',
+        default: ['anne.martin@example.fr', 'jean.dupont@'],
+        item: { format: 'email' },
+        key: 'emails',
+        label: 'Recipients',
+        placeholder: 'name@company.fr',
+        hint: 'Paste a list: one tag per comma, semicolon or line.',
         type: 'tag',
       },
-      { key: 'empty', label: 'Empty tags', placeholder: 'Add a tag', type: 'tag' },
+      {
+        item: {
+          // The next value is typed in this field: a masked text field with a directory search.
+          field: {
+            options: {
+              load: searchCompanies,
+              mode: 'remote',
+              pagination: { size: 25, type: 'page' },
+            },
+            placeholder: 'Company name, city or SIRET',
+            props: { icon: 'i-lucide-search' },
+            type: 'text',
+          },
+          normalize: normalizeSiret,
+          validate: (value) => /^\d{14}$/u.test(value) || 'A SIRET has 14 digits',
+        },
+        key: 'associatedSirets',
+        label: 'Associated establishments',
+        hint: 'Search the directory, or type a 14-digit SIRET.',
+        type: 'tag',
+      },
+      {
+        default: ['Billing', 'Certification'],
+        key: 'topics',
+        label: 'Topics',
+        options: [...topicOptions],
+        placeholder: 'Pick a topic',
+        props: { allowCustom: false, max: 4 },
+        type: 'tag',
+      },
+      {
+        default: [
+          'direction@atelier-lumen.fr',
+          'compta@atelier-lumen.fr',
+          'anne.martin@example.fr',
+          'jean.dupont@example.fr',
+          'claire.roux@example.fr',
+          'marc.lefevre@example.fr',
+          'sophie.bernard@example.fr',
+          'paul.girard@example',
+          'lea.moreau@example.fr',
+        ],
+        item: { format: 'email' },
+        key: 'digestRecipients',
+        label: 'Digest recipients',
+        type: 'tag',
+      },
+      {
+        default: ['81234567800015', '52398761400031', '44871236900018', '39012845600027'],
+        item: {
+          normalize: normalizeSiret,
+          validate: (value) => /^\d{14}$/u.test(value) || 'A SIRET has 14 digits',
+        },
+        key: 'otherSirets',
+        label: 'Other SIRETs',
+        options: {
+          load: searchCompanies,
+          mode: 'remote',
+          pagination: { size: 25, type: 'page' },
+          resolveSelected: resolveCompanies,
+        },
+        placeholder: 'Company name, city or SIRET',
+        type: 'tag',
+      },
+      {
+        default: ['priority', 'customer-facing', 'needs-review'],
+        key: 'keywords',
+        label: 'Keywords',
+        type: 'tag',
+      },
+      {
+        default: ['ops@example.fr', 'finance@example.fr'],
+        disabled: () => true,
+        item: { format: 'email' },
+        key: 'locked',
+        label: 'Disabled',
+        type: 'tag',
+      },
+    ],
+    groups: [
+      {
+        before: 'emails',
+        description: 'Built-in e-mail format: trimmed, lowercased, checked. Invalid tags turn red.',
+        label: 'Typed values',
+      },
+      {
+        before: 'associatedSirets',
+        description:
+          'item.field types the next value: a text field with a directory search, its picks added at once with their label, custom SIRETs allowed.',
+        label: 'Suggestions',
+      },
+      {
+        before: 'digestRecipients',
+        description: 'Long lists: the row wraps onto more lines, one invalid value red.',
+        label: 'Long lists',
+      },
+      {
+        before: 'keywords',
+        description: 'Free tags and the disabled state.',
+        label: 'Plain',
+      },
     ],
     id: 'tag',
     label: 'Tags',

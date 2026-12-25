@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFilePreviewApi } from '#ui-tools/file-preview'
 import { defineFormSchema } from '#ui-tools/form'
 import type { FormUploadValue } from '#ui-tools/form'
+import { acceptsFile } from '#ui-tools/shared/utils/file'
 
 import { deferred, mountForm } from './harness'
 import type { FormHarness } from './harness'
@@ -23,6 +24,88 @@ afterEach(() => {
 })
 
 describe('upload field', () => {
+  it('refuses a wrong format or a file over maxSize before any upload', async () => {
+    const handler = vi.fn(async () => ({ id: 'stored' }))
+    const schema = defineFormSchema({
+      actions: [],
+      fields: [
+        {
+          key: 'proofs',
+          label: 'Pièces',
+          output: 'object',
+          props: { accept: '.pdf', maxSize: 1024, multiple: true },
+          type: 'upload',
+          upload: { handler },
+        },
+      ],
+    })
+    const harness = await mountForm({ schema })
+
+    await pick(harness, 'proofs', [
+      new File(['x'], 'notes.txt', { type: 'text/plain' }),
+      new File([new Uint8Array(4096)], 'gros.pdf', { type: 'application/pdf' }),
+    ])
+
+    const rows = harness.field('proofs').findAll('[data-form-upload-item="failed"]')
+    expect(rows).toHaveLength(2)
+    expect(harness.field('proofs').findAll('[data-form-upload-retry]')).toHaveLength(0)
+    expect(harness.field('proofs').text()).toMatch(/Trop lourd\s*:\s*4\sko, 1\sko au plus/u)
+    expect(handler).not.toHaveBeenCalled()
+
+    await pick(harness, 'proofs', [pdf('ok.pdf')])
+    await harness.until(() => handler.mock.calls.length === 1)
+    harness.unmount()
+  })
+
+  it('lets refused files neither take a slot nor block the save', async () => {
+    const handler = vi.fn(async () => ({ id: 'good' }))
+    const onSubmit = vi.fn()
+    const schema = defineFormSchema({
+      fields: [
+        {
+          key: 'proofs',
+          label: 'Pièces',
+          output: 'object',
+          props: { accept: '.pdf', max: 2, multiple: true },
+          type: 'upload',
+          upload: { handler },
+        },
+      ],
+    })
+    const harness = await mountForm({ onSubmit, schema })
+
+    await pick(harness, 'proofs', [
+      new File(['x'], 'a.txt', { type: 'text/plain' }),
+      new File(['x'], 'b.txt', { type: 'text/plain' }),
+      pdf('good.pdf'),
+    ])
+    await harness.until(() => handler.mock.calls.length === 1)
+    await harness.until(
+      () => harness.field('proofs').findAll('[data-form-upload-item="stored"]').length === 1,
+    )
+    expect(harness.field('proofs').findAll('[data-form-upload-item="failed"]')).toHaveLength(2)
+
+    await harness.submit()
+    expect(onSubmit).toHaveBeenCalledOnce()
+    harness.unmount()
+  })
+
+  it('reads the extension when the browser gives a file no type', () => {
+    expect(acceptsFile('image/*', { name: 'photo.HEIC', type: '' })).toBe(true)
+    expect(acceptsFile('application/pdf', { name: 'scan.pdf', type: '' })).toBe(true)
+    expect(acceptsFile('application/pdf', { name: 'scan.txt', type: '' })).toBe(false)
+    expect(acceptsFile('.jpeg', { name: 'x.jpg', type: 'image/jpeg' })).toBe(true)
+    // Windows reports .csv files as Excel: the extension wins.
+    expect(acceptsFile('text/csv', { name: 'list.csv', type: 'application/vnd.ms-excel' })).toBe(
+      true,
+    )
+    expect(acceptsFile('text/csv', { name: 'list.xls', type: 'application/vnd.ms-excel' })).toBe(
+      false,
+    )
+    // A typeless file of a format with no known extension is left to the server.
+    expect(acceptsFile('application/x-custom', { name: 'data.bin', type: '' })).toBe(true)
+  })
+
   it('resolves a stored value to render and open it', async () => {
     const opened: FormUploadValue[] = []
     const schema = defineFormSchema({
@@ -139,6 +222,8 @@ describe('upload field', () => {
     await harness.flush()
     const name = harness.field('logo').find('[data-form-upload-open]')
     expect(name.text()).toBe('acme logo.png')
+    // A name the row truncates is still readable in full on hover.
+    expect(name.attributes('title')).toBe('acme logo.png')
     await name.trigger('click')
     expect(open).toHaveBeenCalledWith(
       'https://files.test/logos/acme%20logo.png?v=2',

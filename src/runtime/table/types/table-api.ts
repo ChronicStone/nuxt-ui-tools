@@ -4,6 +4,7 @@ import type { useTableData } from '../composables/use-table-data'
 import type { useTablePagination } from '../composables/use-table-pagination'
 import type { TableFilterState } from './query-state'
 import type { TableSchemaView } from './schema'
+import type { TableRowCountFlags } from './state'
 import type { TableExpansionApi } from './tree'
 import type {
   ExtractTableContextData,
@@ -31,18 +32,27 @@ export type TableLoadMoreResult = Awaited<
   ReturnType<ReturnType<typeof useTablePagination>['loadMore']>
 >
 
+/**
+ * Offset pagination. With a `capped`, `estimated`, or `none` count (`isExact: false`),
+ * `totalCount` is not the total and `pageCount` counts the pages known so far: `hasNextPage`
+ * follows the server, so paging goes on past the cap. Format the count with `formatRowCount`.
+ */
 export interface TableOffsetPaginationApi {
   mode: 'offset'
-  state: ComputedRef<{
-    mode: 'offset'
-    pageIndex: number
-    pageSize: number
-    pageCount: number
-    loadedCount: number
-    totalCount: number
-    hasNextPage: boolean
-    hasPreviousPage: boolean
-  }>
+  state: ComputedRef<
+    TableRowCountFlags & {
+      mode: 'offset'
+      pageIndex: number
+      pageSize: number
+      /** Pages known to exist: every page with an exact count, else up to the next one the server reported. */
+      pageCount: number
+      loadedCount: number
+      /** Rows that match: the total, a floor (`isCapped`), or an estimate (`isEstimated`). */
+      totalCount: number
+      hasNextPage: boolean
+      hasPreviousPage: boolean
+    }
+  >
   pageSizeOptions: ComputedRef<number[]>
   setPage: (page: number) => void
   setPageSize: (pageSize: number) => void
@@ -53,25 +63,29 @@ export interface TableOffsetPaginationApi {
 
 export interface TableCursorPaginationApi {
   mode: 'cursor'
-  state: ComputedRef<{
-    mode: 'cursor'
-    loadedCount: number
-    totalCount: number | null
-    hasNextPage: boolean
-    isLoadingMore: boolean
-    loadMoreError: unknown
-  }>
+  state: ComputedRef<
+    TableRowCountFlags & {
+      mode: 'cursor'
+      loadedCount: number
+      totalCount: number | null
+      hasNextPage: boolean
+      isLoadingMore: boolean
+      loadMoreError: unknown
+    }
+  >
   loadMore: () => Promise<TableLoadMoreResult>
   reset: () => void
 }
 
 export interface TableNoPaginationApi {
   mode: 'none'
-  state: ComputedRef<{
-    mode: 'none'
-    loadedCount: number
-    totalCount: number | null
-  }>
+  state: ComputedRef<
+    TableRowCountFlags & {
+      mode: 'none'
+      loadedCount: number
+      totalCount: number | null
+    }
+  >
   reset: () => void
 }
 

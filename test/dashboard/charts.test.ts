@@ -39,6 +39,17 @@ describe('dashboard axes', () => {
     })
   })
 
+  it('stops a rate axis at its ceiling instead of rounding up to 120 %', () => {
+    const rates = [96, 88, 72.5]
+    expect(resolveDashboardAxis(rates, undefined, 1.05).domain[1]).toBeGreaterThan(100)
+    const capped = resolveDashboardAxis(rates, undefined, 1.05, 100)
+    expect(capped.domain).toEqual([0, 100])
+    expect(capped.ticks.at(-1)).toBe(100)
+    // A value past the ceiling (a data error) is still drawn whole.
+    expect(resolveDashboardAxis([130], undefined, 1.05, 100).domain[1]).toBeGreaterThan(130)
+    expect(resolveDashboardAxis([0.97], undefined, 1.05, 1).domain).toEqual([0, 1])
+  })
+
   it('keeps whole-number data on whole-number ticks, so integer labels never repeat', () => {
     // Nothing but zeros (an account with no activity yet), or nothing at all.
     expect(resolveDashboardAxis([0, 0, 0, null], undefined)).toEqual({

@@ -128,6 +128,47 @@ describe('display blocks', () => {
     expect(onClick).toHaveBeenCalledOnce()
   })
 
+  it('facts: a copy says « Copié » with a check for 1.5s, out loud too, then turns back', async () => {
+    vi.useFakeTimers()
+    const writeText = vi.fn(() => Promise.resolve())
+    const execCommand = vi.fn(() => true)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand })
+    try {
+      const wrapper = mount(DisplayFacts, {
+        props: { items: [{ copy: true, label: 'SKU', mono: true, value: 'VT-BE-4S' }] },
+      })
+      const button = () => wrapper.find('[data-display-copy]')
+      const status = () => wrapper.find('[data-display-copy-status]')
+      expect(button().attributes('data-copied')).toBeUndefined()
+      expect(button().attributes('aria-label')).toBe('Copier')
+      expect(button().find('[data-ui-label]').exists()).toBe(false)
+      expect(status().attributes('aria-live')).toBe('polite')
+      expect(status().text()).toBe('')
+
+      await button().trigger('click')
+      await flushPromises()
+      // The clipboard API, or the legacy copy where the API is not allowed.
+      expect(writeText.mock.calls.length + execCommand.mock.calls.length).toBe(1)
+      // The word shows beside a check in the success color, and the live region reads it.
+      expect(button().attributes('data-copied')).toBe('')
+      expect(button().find('[data-ui-label]').text()).toBe('Copié')
+      expect(button().classes()).toContain('text-success')
+      expect(status().text()).toBe('Copié')
+      expect(wrapper.find('[data-sonner-toast], [data-ui="UToast"]').exists()).toBe(false)
+
+      vi.advanceTimersByTime(1500)
+      await flushPromises()
+      expect(button().attributes('data-copied')).toBeUndefined()
+      expect(button().find('[data-ui-label]').exists()).toBe(false)
+      expect(status().text()).toBe('')
+    } finally {
+      vi.useRealTimers()
+      Reflect.deleteProperty(navigator, 'clipboard')
+      Reflect.deleteProperty(document, 'execCommand')
+    }
+  })
+
   it('facts: every layout and the empty state', () => {
     for (const layout of ['grid', 'inline', 'columns', 'tiles'] as const) {
       const wrapper = mount(DisplayFacts, {
@@ -182,7 +223,10 @@ describe('display blocks', () => {
       total: { detail: '≈ 3 000 $', label: 'Total', value: '2764' },
     }
     const detailed = mount(DisplayBreakdown, { props: totalDetail })
-    expect(detailed.text()).toContain('Total≈ 3 000 $')
+    // The total's detail is a line under its amount, right-aligned, not glued to the label.
+    expect(detailed.text()).toContain('Total2764≈ 3 000 $')
+    const amount = detailed.findAll('span').find((span) => span.text() === '2764≈ 3 000 $')
+    expect(amount?.classes()).toEqual(expect.arrayContaining(['flex-col', 'items-end']))
     const folded = mount(DisplayBreakdown, { props: { ...totalDetail, mode: 'collapsible' } })
     expect(folded.text()).toContain('≈ 3 000 $')
     const collapsible = mount(DisplayBreakdown, {
@@ -544,6 +588,73 @@ describe('UiDisplay', () => {
     })
     expect(wrapper.find('h3').classes()).toContain('text-xl')
     expect(wrapper.find('h3').classes()).not.toContain('text-sm')
+  })
+
+  it('alert: toned items with a count and a fixing action read as rows', async () => {
+    const onClick = vi.fn()
+    const wrapper = mount(DisplayAlert, {
+      props: {
+        tone: 'neutral',
+        items: [
+          {
+            text: 'Candidats sans e-mail',
+            tone: 'error',
+            count: 2,
+            action: { label: 'Compléter', onClick },
+          },
+          { text: 'Tarif manquant', tone: 'warning' },
+        ],
+      },
+    })
+    const items = wrapper.findAll('[data-tone="error"], [data-tone="warning"]')
+    expect(items).toHaveLength(2)
+    expect(items[0]!.text()).toContain('2')
+    expect(items[0]!.find('.rounded-full').exists()).toBe(true)
+    await items[0]!.find('[data-ui="UButton"]').trigger('click')
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  it('table: groups rows under a heading with their count', () => {
+    const wrapper = mount(DisplayTable, {
+      props: {
+        columns: [{ key: 'name', label: 'Candidat' }],
+        groups: [
+          { label: 'Éligibles', tone: 'success', rows: [{ name: 'Gora' }, { name: 'Inès' }] },
+          { label: 'Exclus', tone: 'error', rows: [{ name: 'Karim' }] },
+        ],
+      },
+    })
+    const bodies = wrapper.findAll('tbody')
+    expect(bodies).toHaveLength(2)
+    expect(bodies[0]!.find('th').text()).toBe('Éligibles2')
+    expect(bodies[1]!.findAll('td').map((cell) => cell.text())).toEqual(['Karim'])
+  })
+
+  it('diff lines: strikes removed lines and marks added ones', () => {
+    const wrapper = mount(DisplayDiff, {
+      props: {
+        variant: 'lines',
+        lines: [
+          { text: 'Bonjour,' },
+          { kind: 'removed', text: 'Le 18 décembre.' },
+          { kind: 'added', text: 'Le 20 décembre.' },
+        ],
+      },
+    })
+    expect(wrapper.findAll('[data-kind]').map((line) => line.attributes('data-kind'))).toEqual([
+      'same',
+      'removed',
+      'added',
+    ])
+    expect(wrapper.find('[data-kind="removed"] .line-through').exists()).toBe(true)
+  })
+
+  it('stat: strikes the previous value before the new one', () => {
+    const wrapper = mount(DisplayStat, {
+      props: { variant: 'price', previous: '120,00 €', value: '140,00 €' },
+    })
+    expect(wrapper.find('[data-display-previous]').text()).toBe('120,00 €')
+    expect(wrapper.text()).toContain('140,00 €')
   })
 
   it('renders render functions as content', () => {

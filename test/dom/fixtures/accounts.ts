@@ -58,6 +58,8 @@ export interface AccountsSchemaOptions {
   actionLabels?: string[]
   /** Describes sync, disables archive with a reason, and colours delete as destructive. */
   actionDetails?: boolean
+  /** Hides « Passer inactif » while every selected account is already inactive. */
+  hideInactiveWhenInactive?: boolean
   rowActions?: boolean
   selection?: { mode?: boolean | 'auto'; scope?: 'page' | 'all' }
   selectionClear?: 'trigger' | 'success' | 'never'
@@ -69,6 +71,8 @@ export interface AccountsSchemaOptions {
   panelFilters?: boolean
   /** Leaves status and EDOF sync without a location, so the table places them itself. */
   autoLocations?: boolean
+  /** Dynamic filters declared EDOF first, with no order, to check the picker keeps that order. */
+  declaredOrder?: boolean
   /** Adds the legal entity text filter as a dynamic tag. */
   textTag?: boolean
   statusDefault?: AccountStatus[]
@@ -130,76 +134,88 @@ export function createAccountsSchema(options: AccountsSchemaOptions = {}) {
     defaultLayout: 'table',
     filters: {
       search: { fields: ['name', 'legalEntity'], placeholder: 'Rechercher un compte…' },
-      ui: (filter) => [
-        filter.option('status', {
-          behavior: {
-            defaultOperator: 'isAnyOf',
-            ...(options.statusDefault ? { defaultValue: options.statusDefault } : {}),
-            commitMode: 'auto',
-          },
-          display: options.autoLocations ? { order: 1 } : { location: 'tag', order: 1 },
-          editor: { searchable: false, selection: { mode: 'multiple' } },
-          label: 'Statut',
-          source: {
-            options: STATUSES.map((value) => ({
-              color: STATUS_COLOR[value],
-              label: STATUS_LABEL[value],
-              value,
-            })),
-          },
-        }),
-        filter.option('country', {
-          behavior: {
-            commitMode: 'auto',
-            defaultOperator: 'isAnyOf',
-            operators: ['isAnyOf', 'is', 'isNot'],
-          },
-          display: options.panelFilters
-            ? { group: 'Identité', location: 'panel', order: 2 }
-            : { location: 'tag-dynamic', order: 2 },
-          editor: { selection: { mode: 'multiple' } },
-          label: 'Pays',
-          source: options.remoteCountry
-            ? {
-                remote: options.remoteCountry,
-                ...(options.remoteCountryFacet ? { facet: options.remoteCountryFacet } : {}),
-              }
-            : {
-                facet: 'exclude-self',
-                ...(options.embeddedFacets
-                  ? {}
-                  : { options: COUNTRIES.map((value) => ({ label: value, value })) }),
-              },
-        }),
-        filter.boolean('edofSync', {
-          display: options.autoLocations ? { order: 3 } : { location: 'tag-dynamic', order: 3 },
-          label: 'Synchronisation EDOF',
-        }),
-        ...(options.textTag
-          ? [
-              filter.text('legalEntity', {
-                behavior: { operators: ['contains', 'is'] },
-                display: { location: 'tag-dynamic', order: 4 },
-                label: 'Entité légale',
-              }),
-            ]
-          : []),
-        ...(options.panelFilters
-          ? [
-              filter.text('legalEntity', {
-                behavior: { operators: ['contains', 'is', 'isNot'] },
-                display: { group: 'Identité', location: 'panel', order: 4 },
-                editor: { placeholder: 'Entité…' },
-                label: 'Entité légale',
-              }),
-              filter.number('contracts', {
-                behavior: { operators: ['is', 'gte', 'lte', 'between'] },
-                display: { group: 'Volumes', location: 'panel', order: 5 },
-                label: 'Contrats',
-              }),
-            ]
-          : []),
-      ],
+      ui: (filter) => {
+        const filters = [
+          filter.option('status', {
+            behavior: {
+              defaultOperator: 'isAnyOf',
+              ...(options.statusDefault ? { defaultValue: options.statusDefault } : {}),
+              commitMode: 'auto',
+            },
+            display: options.autoLocations ? { order: 1 } : { location: 'tag', order: 1 },
+            editor: { searchable: false, selection: { mode: 'multiple' } },
+            label: 'Statut',
+            source: {
+              options: STATUSES.map((value) => ({
+                color: STATUS_COLOR[value],
+                label: STATUS_LABEL[value],
+                value,
+              })),
+            },
+          }),
+          filter.option('country', {
+            behavior: {
+              commitMode: 'auto',
+              defaultOperator: 'isAnyOf',
+              operators: ['isAnyOf', 'is', 'isNot'],
+            },
+            display: options.panelFilters
+              ? { group: 'Identité', location: 'panel', order: 2 }
+              : options.declaredOrder
+                ? { location: 'tag-dynamic' }
+                : { location: 'tag-dynamic', order: 2 },
+            editor: { selection: { mode: 'multiple' } },
+            label: 'Pays',
+            source: options.remoteCountry
+              ? {
+                  remote: options.remoteCountry,
+                  ...(options.remoteCountryFacet ? { facet: options.remoteCountryFacet } : {}),
+                }
+              : {
+                  facet: 'exclude-self',
+                  ...(options.embeddedFacets
+                    ? {}
+                    : { options: COUNTRIES.map((value) => ({ label: value, value })) }),
+                },
+          }),
+          filter.boolean('edofSync', {
+            display: options.declaredOrder
+              ? { location: 'tag-dynamic' }
+              : options.autoLocations
+                ? { order: 3 }
+                : { location: 'tag-dynamic', order: 3 },
+            label: 'Synchronisation EDOF',
+          }),
+          ...(options.textTag
+            ? [
+                filter.text('legalEntity', {
+                  behavior: { operators: ['contains', 'is'] },
+                  display: { location: 'tag-dynamic', order: 4 },
+                  label: 'Entité légale',
+                }),
+              ]
+            : []),
+          ...(options.panelFilters
+            ? [
+                filter.text('legalEntity', {
+                  behavior: { operators: ['contains', 'is', 'isNot'] },
+                  display: { group: 'Identité', location: 'panel', order: 4 },
+                  editor: { placeholder: 'Entité…' },
+                  label: 'Entité légale',
+                }),
+                filter.number('contracts', {
+                  behavior: { operators: ['is', 'gte', 'lte', 'between'] },
+                  display: { group: 'Volumes', location: 'panel', order: 5 },
+                  label: 'Contrats',
+                }),
+              ]
+            : []),
+        ]
+        // Swap Pays and EDOF so the declared order differs from the key order.
+        return options.declaredOrder
+          ? [filters[0]!, filters[2]!, filters[1]!, ...filters.slice(3)]
+          : filters
+      },
     },
     grid:
       options.grid === false
@@ -408,6 +424,15 @@ export function createAccountsSchema(options: AccountsSchemaOptions = {}) {
               icon: 'i-lucide-clock',
               key: 'inactive',
               label: options.actionLabels?.[3] ?? 'Passer inactif',
+              ...(options.hideInactiveWhenInactive
+                ? {
+                    hidden: (context: { selectedRows: unknown[] }) =>
+                      context.selectedRows.length > 0 &&
+                      context.selectedRows.every(
+                        (row) => (row as AccountRow).status === 'inactive',
+                      ),
+                  }
+                : {}),
             },
             {
               action: () => bulkActionCalls.push('delete'),

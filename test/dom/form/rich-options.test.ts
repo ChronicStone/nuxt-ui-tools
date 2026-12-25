@@ -251,6 +251,168 @@ describe('select with rich options', () => {
     ])
   })
 
+  it('folds every token into « +N » rather than cut a label', async () => {
+    const proto = HTMLElement.prototype
+    const clientWidth = Object.getOwnPropertyDescriptor(proto, 'clientWidth')
+    const offsetWidth = Object.getOwnPropertyDescriptor(proto, 'offsetWidth')
+    // A 100px line, 80px tokens and a 30px « +N »: no whole token fits beside the « +N ».
+    Object.defineProperty(proto, 'clientWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.hasAttribute('data-form-option-tokens') ? 100 : 0
+      },
+    })
+    Object.defineProperty(proto, 'offsetWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.hasAttribute('data-form-option-token-measure')) return 80
+        if (this.hasAttribute('data-form-option-token-more-measure')) return 30
+        return 0
+      },
+    })
+    try {
+      harness = await mountForm({
+        input: { statuses: ['active', 'pending'] },
+        schema: defineFormSchema({
+          actions: [],
+          fields: [
+            { key: 'statuses', options: statuses, props: { multiple: true }, type: 'select' },
+          ],
+        }),
+      })
+      await harness.flush()
+
+      const control = harness.field('statuses').find('[data-ui-trigger]')
+      expect(control.findAll('[data-form-option-token]')).toHaveLength(0)
+      expect(control.find('[data-form-option-token-more]').text()).toBe('+2')
+      expect(control.text()).toContain('Actif')
+      expect(control.text()).toContain('En attente')
+    } finally {
+      if (clientWidth) Object.defineProperty(proto, 'clientWidth', clientWidth)
+      if (offsetWidth) Object.defineProperty(proto, 'offsetWidth', offsetWidth)
+    }
+  })
+
+  it('always shows a lone choice, cut only when it alone is wider than the line', async () => {
+    const proto = HTMLElement.prototype
+    const clientWidth = Object.getOwnPropertyDescriptor(proto, 'clientWidth')
+    const offsetWidth = Object.getOwnPropertyDescriptor(proto, 'offsetWidth')
+    // A 100px line and one 140px choice: it shows, never « +1 ».
+    Object.defineProperty(proto, 'clientWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.hasAttribute('data-form-option-tokens') ? 100 : 0
+      },
+    })
+    Object.defineProperty(proto, 'offsetWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.hasAttribute('data-form-option-token-measure')) return 140
+        if (this.hasAttribute('data-form-option-token-more-measure')) return 30
+        return 0
+      },
+    })
+    try {
+      harness = await mountForm({
+        input: { statuses: ['active'] },
+        schema: defineFormSchema({
+          actions: [],
+          fields: [
+            { key: 'statuses', options: statuses, props: { multiple: true }, type: 'select' },
+          ],
+        }),
+      })
+      await harness.flush()
+
+      const control = harness.field('statuses').find('[data-ui-trigger]')
+      const tokens = control.findAll('[data-form-option-token]')
+      expect(tokens.map((token) => token.text())).toEqual(['Actif'])
+      expect(control.find('[data-form-option-token-more]').exists()).toBeFalsy()
+      // It may shrink, so its label ends in an ellipsis instead of overflowing.
+      expect(tokens[0]?.attributes('style') ?? '').not.toContain('flex-shrink: 0')
+    } finally {
+      if (clientWidth) Object.defineProperty(proto, 'clientWidth', clientWidth)
+      if (offsetWidth) Object.defineProperty(proto, 'offsetWidth', offsetWidth)
+    }
+  })
+
+  it('keeps a multiple selection on one line and folds what does not fit into « +N »', async () => {
+    const proto = HTMLElement.prototype
+    const clientWidth = Object.getOwnPropertyDescriptor(proto, 'clientWidth')
+    const offsetWidth = Object.getOwnPropertyDescriptor(proto, 'offsetWidth')
+    // A 150px line, 80px tokens and a 30px « +N »: one token fits beside the « +N ».
+    Object.defineProperty(proto, 'clientWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.hasAttribute('data-form-option-tokens') ? 150 : 0
+      },
+    })
+    Object.defineProperty(proto, 'offsetWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.hasAttribute('data-form-option-token-measure')) return 80
+        if (this.hasAttribute('data-form-option-token-more-measure')) return 30
+        return 0
+      },
+    })
+    try {
+      harness = await mountForm({
+        input: { statuses: ['active', 'pending', 'draft'] },
+        schema: defineFormSchema({
+          actions: [],
+          fields: [
+            { key: 'statuses', options: statuses, props: { multiple: true }, type: 'select' },
+          ],
+        }),
+      })
+      await harness.flush()
+
+      const control = harness.field('statuses').find('[data-ui-trigger]')
+      expect(control.findAll('[data-form-option-token]').map((token) => token.text())).toEqual([
+        'Actif',
+      ])
+      const more = control.find('[data-form-option-token-more]')
+      expect(more.text()).toBe('+2')
+      // A focusable button that names what it hides; a tap toggles the list, not the control.
+      expect(more.attributes('role')).toBe('button')
+      expect(more.attributes('tabindex')).toBe('0')
+      expect(more.attributes('aria-label')).toBe('+2: En attente, Brouillon')
+      expect(more.attributes('aria-expanded')).toBe('false')
+      await more.trigger('click')
+      expect(more.attributes('aria-expanded')).toBe('true')
+      await more.trigger('click')
+      expect(more.attributes('aria-expanded')).toBe('false')
+      // Enter and Space open it, even when focus has opened it already; Escape closes it.
+      await more.trigger('keydown', { key: 'Enter' })
+      expect(more.attributes('aria-expanded')).toBe('true')
+      await more.trigger('keydown', { key: ' ' })
+      expect(more.attributes('aria-expanded')).toBe('true')
+      await more.trigger('keydown', { key: 'Escape' })
+      expect(more.attributes('aria-expanded')).toBe('false')
+      // Tab onto « +N » opens it; an Enter right after keeps it open instead of toggling it shut.
+      await more.trigger('focusin')
+      expect(more.attributes('aria-expanded')).toBe('true')
+      await more.trigger('keydown', { key: 'Enter' })
+      expect(more.attributes('aria-expanded')).toBe('true')
+      await more.trigger('keydown', { key: 'Enter' })
+      expect(more.attributes('aria-expanded')).toBe('true')
+      await more.trigger('focusout')
+      expect(more.attributes('aria-expanded')).toBe('false')
+      // The line clips instead of scrolling, so focusing « +N » never shifts the tokens.
+      expect(control.find('[data-form-option-tokens]').classes()).toContain('overflow-clip')
+      // Whole tokens only: the one shown keeps its full label instead of shrinking.
+      expect(control.find('[data-form-option-token]').attributes('style')).toContain(
+        'flex-shrink: 0',
+      )
+      // Assistive technology still reads every chosen option.
+      expect(control.text()).toContain('En attente')
+      expect(control.text()).toContain('Brouillon')
+    } finally {
+      if (clientWidth) Object.defineProperty(proto, 'clientWidth', clientWidth)
+      if (offsetWidth) Object.defineProperty(proto, 'offsetWidth', offsetWidth)
+    }
+  })
+
   it('hands renderOption the resolved option, the authored item, and the state of the option', async () => {
     const contexts: FormOptionRenderContext[] = []
     harness = await mountForm({

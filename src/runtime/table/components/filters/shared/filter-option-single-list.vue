@@ -2,15 +2,23 @@
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import URadioGroup from '@nuxt/ui/components/RadioGroup.vue'
 import USkeleton from '@nuxt/ui/components/Skeleton.vue'
+import { createReusableTemplate } from '@vueuse/core'
 import { computed } from 'vue'
+import type { VNodeChild } from 'vue'
 
 import { useDataListUi } from '../../../composables/use-data-list-ui'
-import type { DataListControlSize, DataListFilterEditorUi } from '../../../types'
+import type {
+  DataListControlSize,
+  DataListFilterEditorUi,
+  TableFilterOptionEntry,
+} from '../../../types'
 import {
   mergeDataListUiClass,
   resolveDataListControlGeometry,
   resolveFilterEditorSizeClasses,
 } from '../../../utils'
+import type { toRowOptionEntry } from '../../../utils/filters/options'
+import FilterOptionTrailing from './filter-option-trailing'
 
 const props = defineProps<{
   items: {
@@ -21,8 +29,11 @@ const props = defineProps<{
     countPending?: boolean
     icon?: string
     truncate?: boolean
+    /** The option behind the radio item, for `renderTrailing`. */
+    entry?: Parameters<typeof toRowOptionEntry>[0]
   }[]
   countLoading: boolean
+  renderTrailing?: (entry: TableFilterOptionEntry) => VNodeChild
   size?: DataListControlSize
   ui?: DataListFilterEditorUi
 }>()
@@ -35,12 +46,23 @@ const ui = computed(() => props.ui ?? dataListUi.ui.value.filterTags?.ui)
 const sizeClasses = computed(() => resolveFilterEditorSizeClasses(size.value))
 const geometry = computed(() => resolveDataListControlGeometry(size.value))
 
+const [DefineCount, ReuseCount] = createReusableTemplate<{
+  count?: number
+  pending: boolean
+}>()
+
 const modelValue = defineModel<string | undefined>({
   default: undefined,
 })
 </script>
 
 <template>
+  <DefineCount v-slot="{ count, pending }">
+    <USkeleton v-if="pending" :class="[sizeClasses.skeletonCount, 'shrink-0 rounded-full']" />
+    <span v-else-if="count != null" class="shrink-0 text-muted">
+      {{ count }}
+    </span>
+  </DefineCount>
   <URadioGroup
     v-if="items.length"
     v-model="modelValue"
@@ -58,9 +80,14 @@ const modelValue = defineModel<string | undefined>({
       ),
       container: 'self-center',
       base: 'cursor-pointer',
-      wrapper: 'min-w-0 flex-1',
+      wrapper: props.renderTrailing
+        ? `flex min-w-0 flex-1 items-center ${geometry.toolbarGap}`
+        : 'min-w-0 flex-1',
+      description: mergeDataListUiClass(
+        `flex shrink-0 items-center ${geometry.toolbarGap} ${sizeClasses.optionLabel}`,
+      ),
       label: mergeDataListUiClass(
-        `w-full cursor-pointer text-default before:absolute before:inset-0 ${sizeClasses.optionLabel}`,
+        `w-full cursor-pointer text-default before:absolute before:inset-0 ${props.renderTrailing ? 'min-w-0 ' : ''}${sizeClasses.optionLabel}`,
         undefined,
         ui?.optionLabel,
       ),
@@ -83,14 +110,25 @@ const modelValue = defineModel<string | undefined>({
         <span class="min-w-0 flex-1 truncate" :title="item.label">
           {{ item.label }}
         </span>
-        <USkeleton
-          v-if="countLoading || item.countPending"
-          :class="[sizeClasses.skeletonCount, 'shrink-0 rounded-full']"
+        <ReuseCount
+          v-if="!props.renderTrailing"
+          :count="item.count"
+          :pending="countLoading || !!item.countPending"
         />
-        <span v-else-if="item.count != null" class="shrink-0 text-muted">
-          {{ item.count }}
-        </span>
       </div>
+    </template>
+
+    <!-- The label is the radio's click target, so interactive trailing content sits outside it. -->
+    <template v-if="props.renderTrailing" #description="{ item }">
+      <!-- Above the label's full-row hit area; the count stays under it and still selects. -->
+      <span class="relative z-10 flex shrink-0 items-center empty:hidden">
+        <FilterOptionTrailing
+          v-if="item.entry"
+          :entry="item.entry"
+          :render="props.renderTrailing"
+        />
+      </span>
+      <ReuseCount :count="item.count" :pending="countLoading || !!item.countPending" />
     </template>
   </URadioGroup>
 </template>

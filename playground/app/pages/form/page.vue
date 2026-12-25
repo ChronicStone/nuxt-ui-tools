@@ -52,6 +52,8 @@ function workspaceSection() {
 
 function notificationsSection() {
   return defineFormPageSection({
+    // Short sections live in the side column, so they keep their own height.
+    aside: true,
     description: () => t('pages.formPage.sections.notifications.description'),
     fields: [
       {
@@ -78,6 +80,7 @@ function notificationsSection() {
 
 function securitySection() {
   return defineFormPageSection({
+    aside: true,
     description: () => t('pages.formPage.sections.security.description'),
     fields: [
       {

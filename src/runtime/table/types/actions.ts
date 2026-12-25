@@ -1,6 +1,7 @@
 import type { DropdownMenuItem } from '@nuxt/ui/components/DropdownMenu.vue'
 
 import type { TableRemoteSourceRequest } from './source'
+import type { TableRowCountFlags } from './state'
 import type { TableApi } from './table-api'
 import type {
   GenericObject,
@@ -18,8 +19,13 @@ export interface TableActionContext<
   selectedRows: TRow[]
   /** `selection` targets the checked rows; `all` targets every row matching the current query. */
   scope: 'selection' | 'all'
-  /** Total rows matching the current query when known. */
+  /**
+   * Rows matching the current query when counted: the total, or with a `capped` or `estimated`
+   * count a floor or an estimate (see `matchingCountFlags`).
+   */
   matchingCount: number | null
+  /** How `matchingCount` was counted; pass it to `formatRowCount` to show `10,000+` or `~10,000`. */
+  matchingCountFlags: TableRowCountFlags
   context: TContext
   pageContext: TPageContext
   request: TableRemoteSourceRequest<TRow>
@@ -33,6 +39,11 @@ export interface TableToolbarAction<
   key: string
   label?: TableTextValue
   condition?: boolean | ((context: TContext) => boolean)
+  /**
+   * Hides the action for the current selection, for an action that does not apply to it (unlike
+   * `disabled`, which shows it greyed out). Re-resolved whenever the selection changes.
+   */
+  hidden?: boolean | ((context: TableActionContext<TRow, TContext, TPageContext>) => boolean)
   disabled?: boolean | ((context: TableActionContext<TRow, TContext, TPageContext>) => boolean)
   /**
    * Why the action is disabled. The mobile actions sheet shows it under the label while the action

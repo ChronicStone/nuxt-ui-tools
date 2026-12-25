@@ -125,6 +125,30 @@ describe('selection actions part', () => {
     expect(internals.selection.selectedCount.value).toBe(0)
   })
 
+  it('hides an action that does not apply to the selection, and shows it again', async () => {
+    harness = await mountBar({
+      barProps: { maxVisible: 5 },
+      schema: createAccountsSchema({ hideInactiveWhenInactive: true }),
+    })
+    const labels = () =>
+      must(harness)
+        .wrapper.findAll('.nut-dl-selbar__action')
+        .map((a) => a.attributes('data-label'))
+    harness.internals.selection.selectRows({ rowIds: ['acc-3', 'acc-6'] })
+    await harness.flush()
+    expect(labels()).toStrictEqual(['Exporter', 'Synchroniser', 'Archiver', 'Supprimer'])
+    await expect(
+      harness.internals.actions.execute(
+        must(harness.internals.actions.definitions.value.find((d) => d.key === 'inactive')),
+      ),
+    ).resolves.toBe(false)
+    expect(bulkActionCalls).not.toContain('inactive')
+
+    harness.internals.selection.selectRows({ rowIds: ['acc-1'] })
+    await harness.flush()
+    expect(labels()).toContain('Passer inactif')
+  })
+
   it('honours maxVisible on the desktop bar', async () => {
     harness = await mountBar({ barProps: { maxVisible: 5, position: 'fixed' } })
     harness.internals.selection.selectRows({ rowIds: ['acc-1'] })

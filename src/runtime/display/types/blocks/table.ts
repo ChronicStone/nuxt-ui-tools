@@ -1,4 +1,10 @@
-import type { DisplayBlockBase, DisplayContent, DisplayRevealable, DisplaySurface } from '../shared'
+import type {
+  DisplayBlockBase,
+  DisplayContent,
+  DisplayRevealable,
+  DisplaySurface,
+  DisplayTone,
+} from '../shared'
 
 export type DisplayTableSlot =
   | 'root'
@@ -7,6 +13,10 @@ export type DisplayTableSlot =
   | 'head'
   | 'headCell'
   | 'row'
+  | 'groupRow'
+  | 'groupCell'
+  | 'groupLabel'
+  | 'groupCount'
   | 'cell'
   | 'foot'
   | 'footCell'
@@ -28,9 +38,20 @@ export interface DisplayTableColumn {
 
 export type DisplayTableRow = Readonly<Record<string, DisplayContent>>
 
+/** A labelled run of rows, such as « Éligibles » and « Exclus » in a recap. */
+export interface DisplayTableGroup {
+  label: DisplayContent
+  /** Colours the group's mark. */
+  tone?: DisplayTone
+  rows: readonly DisplayTableRow[]
+}
+
 export interface DisplayTableProps extends DisplayBlockBase<DisplayTableSlot>, DisplayRevealable {
   columns: readonly DisplayTableColumn[]
-  rows: readonly DisplayTableRow[]
+  /** Defaults to none; ignored when `groups` is set. */
+  rows?: readonly DisplayTableRow[]
+  /** Rows split under group headings, each with its row count. All rows show. */
+  groups?: readonly DisplayTableGroup[]
   /** Totals or averages pinned under the rows. */
   footer?: DisplayTableRow
   /** Line under the table, at the start. */

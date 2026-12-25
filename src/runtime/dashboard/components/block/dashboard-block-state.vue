@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import { computed } from 'vue'
 
@@ -22,11 +21,7 @@ const appUi = useDashboardUi()
 
 const content = computed(() =>
   props.kind === 'error'
-    ? {
-        description: t('dashboard.states.errorDescription'),
-        icon: 'i-lucide-cloud-alert',
-        title: t('dashboard.states.error'),
-      }
+    ? { description: undefined, icon: 'i-lucide-cloud-alert', title: t('dashboard.states.error') }
     : {
         description: resolveTextValue(props.empty?.description),
         icon: props.empty?.icon ?? 'i-lucide-chart-no-axes-column',
@@ -37,6 +32,10 @@ const classes = computed(() =>
   resolveDashboardClasses(
     {
       description: 'max-w-72 text-xs text-muted',
+      error: 'flex min-h-40 flex-col items-center justify-center gap-1.5 px-4 py-6 text-center',
+      errorRetry:
+        'text-xs font-medium text-muted underline-offset-2 hover:text-default hover:underline',
+      errorTitle: 'inline-flex items-center gap-1.5 text-[13px] text-muted',
       icon: 'mb-1 size-6.5 text-dimmed',
       root: 'flex min-h-40 flex-col items-center justify-center gap-1 px-4 py-10 text-center',
       title: 'text-sm font-semibold text-highlighted',
@@ -47,24 +46,31 @@ const classes = computed(() =>
 </script>
 
 <template>
-  <div :role="kind === 'error' ? 'alert' : undefined" :data-state="kind" :class="classes.root">
-    <UIcon
-      :name="content.icon"
-      :class="[classes.icon, kind === 'error' && 'text-[var(--nut-dash-down)]']"
-    />
-    <p :class="classes.title">{{ content.title }}</p>
-    <p v-if="content.description" :class="classes.description">{{ content.description }}</p>
-    <UButton
-      v-if="kind === 'error'"
-      class="mt-2.5"
-      color="neutral"
-      variant="outline"
-      size="xs"
-      icon="i-lucide-rotate-cw"
-      :label="t('dashboard.states.retry')"
-      :loading="retrying"
+  <!-- An error is one quiet line and a retry: the card keeps its place, nothing shouts. -->
+  <div v-if="kind === 'error'" role="alert" data-state="error" :class="classes.error">
+    <p :class="classes.errorTitle">
+      <UIcon :name="content.icon" class="size-4 shrink-0 text-[var(--nut-dash-down)]" />
+      {{ content.title }}
+    </p>
+    <button
+      type="button"
+      :class="classes.errorRetry"
+      :disabled="retrying"
+      :data-loading="retrying ? 'true' : undefined"
+      :aria-busy="retrying || undefined"
       data-retry
       @click="emit('retry')"
-    />
+    >
+      <UIcon
+        v-if="retrying"
+        name="i-lucide-loader-circle"
+        class="me-1 size-3 animate-spin align-[-2px]"
+      />{{ t('dashboard.states.retry') }}
+    </button>
+  </div>
+  <div v-else data-state="empty" :class="classes.root">
+    <UIcon :name="content.icon" :class="classes.icon" />
+    <p :class="classes.title">{{ content.title }}</p>
+    <p v-if="content.description" :class="classes.description">{{ content.description }}</p>
   </div>
 </template>

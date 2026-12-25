@@ -1,6 +1,7 @@
 import type { QueryKey } from '@tanstack/vue-query'
 import type { VNodeChild } from 'vue'
 
+import type { DisplayTone } from '../../display/types'
 import type {
   RemoteOptionsLoader,
   RemoteOptionsPageRequest,
@@ -34,6 +35,8 @@ export interface FormOptionAvatar {
   alt?: string
   /** Fallback text shown when there is no image, such as initials. */
   text?: string
+  /** Classes of the avatar, such as a tint picked per person so a name keeps its colour. */
+  class?: string
 }
 
 /** Colored dot drawn before an option label, for statuses and categories. */
@@ -76,6 +79,12 @@ export interface FormOption<TValue extends FormOptionValue = FormOptionValue> {
    * the label in the closed control of a select.
    */
   suffix?: FormText
+  /**
+   * Tone of the option, a Nuxt UI color or a tone registered in
+   * `appConfig.nuxtUiTools.display.tones`: the square mark of a `chip` radio or checkbox and the
+   * color of a choice card. Other controls leave it out.
+   */
+  tone?: DisplayTone
 }
 
 /**

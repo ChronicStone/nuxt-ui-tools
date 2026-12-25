@@ -13,6 +13,7 @@ function storedLogo(thumbnail: string): FormUploadItem {
     name: 'logo.png',
     openable: true,
     progress: null,
+    refused: false,
     resolving: false,
     size: 2048,
     status: 'stored',

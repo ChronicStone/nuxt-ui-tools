@@ -35,7 +35,7 @@ const DEFAULT_ICONS: Record<DisplayIconName, string> = {
   chevronDown: 'i-lucide-chevron-down',
   chevronRight: 'i-lucide-chevron-right',
   copy: 'i-lucide-copy',
-  copyCheck: 'i-lucide-copy-check',
+  copyCheck: 'i-lucide-check',
   empty: 'i-lucide-inbox',
   error: 'i-lucide-circle-x',
   external: 'i-lucide-arrow-up-right',

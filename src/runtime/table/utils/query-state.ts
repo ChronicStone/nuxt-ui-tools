@@ -12,6 +12,7 @@ import type { GenericObject } from '../../shared/types/utils'
 import { isBoolean, isNumber, isObject, isString, isNullish } from '../../shared/utils/predicate'
 import { DEFAULT_FILTER_OPERATOR, PAGINATION_DEFAULTS } from '../constants/query-state'
 import type {
+  TableCountMode,
   TableFilterOperator,
   TableLayout,
   TableQueryStateFilterRule,
@@ -35,6 +36,14 @@ export function getPaginationMode(schema: {
     return 'cursor'
   }
   return 'offset'
+}
+
+/** Count a table asks its source for: the schema's `pagination.count`, else `exact` for offset pages and `none` for cursor pages. */
+export function getPaginationCountMode(schema: {
+  pagination?: TablePaginationSchema
+}): TableCountMode {
+  if (schema.pagination === false) return 'exact'
+  return schema.pagination?.count ?? (schema.pagination?.mode === 'cursor' ? 'none' : 'exact')
 }
 
 export function getDefaultPageSize(params: {

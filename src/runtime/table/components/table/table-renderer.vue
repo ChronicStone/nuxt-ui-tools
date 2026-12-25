@@ -27,6 +27,7 @@ import {
   TREE_COLUMN_ID,
 } from '../../utils/columns/types'
 import { distributeSpareWidth } from '../../utils/columns/widths'
+import { formatRowCount } from '../../utils/row-count'
 import {
   TREE_CHECK_WIDTH,
   TREE_GAP,
@@ -134,10 +135,14 @@ const columnSizing = computed({
     const sizing = columnState.value.columnSizing ?? {}
     const ids = new Set(columnDefs.value.map((def) => def.id))
     const hasTree = ids.has(TREE_COLUMN_ID)
-    if (!gutterExtra.value && !hasTree) {
+    const actionsWidth = ids.has(ROW_ACTIONS_COLUMN_ID)
+      ? dataListUi.ui.value.table?.actionsWidth
+      : undefined
+    if (!gutterExtra.value && !hasTree && actionsWidth === undefined) {
       return sizing
     }
     const next = { ...sizing }
+    if (actionsWidth !== undefined) next[ROW_ACTIONS_COLUMN_ID] = actionsWidth
     if (ids.has(SELECT_COLUMN_ID) && !(SELECT_COLUMN_ID in sizing) && gutterExtra.value) {
       next[SELECT_COLUMN_ID] = SELECT_COLUMN_WIDTH + gutterExtra.value
     }
@@ -187,6 +192,9 @@ const sourceRows = computed<GenericObject[]>(() => {
   if (tree.enabled.value) return tree.visibleRows.value
   return groups.enabled.value ? groups.displayRows.value : rows.value
 })
+if (sourceRows.value.length > 0) {
+  rowsMounted.value = true
+}
 const renderRows = computed(() => (rowsMounted.value ? sourceRows.value : []))
 const virtualized = computed(
   () =>
@@ -226,6 +234,9 @@ const rowVirtualizer = useVirtualizer(
     measureElement: (element: Element, entry: ResizeObserverEntry | undefined) =>
       measureRowHeight(element, entry),
     overscan: 16,
+    // Sizes read on the next frame: re-rendering rows inside the observer's callback resized
+    // the table again and logged « ResizeObserver loop completed » on every list
+    useAnimationFrameWithResizeObserver: true,
   })),
 )
 const virtualRows = computed(() =>
@@ -258,6 +269,7 @@ const columnVirtualizer = useVirtualizer(
     getItemKey: (index: number) => centerColumns.value[index]?.id ?? index,
     getScrollElement: () => scrollRef.value ?? null,
     horizontal: true,
+    useAnimationFrameWithResizeObserver: true,
     initialRect: { height: 0, width: bodyWidth.value },
     onChange: (instance: Virtualizer<HTMLElement, Element>) => {
       const width = instance.scrollRect?.width
@@ -449,8 +461,17 @@ function measureRow(target: Element | ComponentPublicInstance | null) {
   }
 }
 
+/** The sort a sortable column header announces: `ascending`, `descending`, or `none`. */
+function ariaSort(columnId: string) {
+  const cell = headerCellProps.value.get(columnId)
+  if (!cell?.sortable) return undefined
+  return cell.sortState === 'asc' ? 'ascending' : cell.sortState === 'desc' ? 'descending' : 'none'
+}
+
 const scrollbarsRef = useTemplateRef<{ measure: () => void }>('scrollbarsRef')
 const totalWidth = computed(() => table.getTotalSize())
+/** The overlay horizontal scrollbar sits on the bottom edge: the rows end above it. */
+const scrollsX = computed(() => bodyWidth.value > 0 && totalWidth.value > bodyWidth.value)
 const skeletonRows = computed(() => {
   const usable = bodyHeight.value - tokens.value.head
   if (usable <= 0) {
@@ -465,16 +486,23 @@ function measureBody() {
 }
 
 let resizeObserver: ResizeObserver | undefined
+let bodyFrame = 0
 onMounted(() => {
   measureBody()
   if (scrollRef.value) {
-    resizeObserver = new ResizeObserver(measureBody)
+    resizeObserver = new ResizeObserver(() => {
+      cancelAnimationFrame(bodyFrame)
+      bodyFrame = requestAnimationFrame(measureBody)
+    })
     resizeObserver.observe(scrollRef.value)
   }
-  rowMountFrame = requestAnimationFrame(() => (rowsMounted.value = true))
+  if (!rowsMounted.value) {
+    rowMountFrame = requestAnimationFrame(() => (rowsMounted.value = true))
+  }
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(rowMountFrame)
+  cancelAnimationFrame(bodyFrame)
   resizeObserver?.disconnect()
 })
 
@@ -587,6 +615,14 @@ const summaryLabel = computed(() => {
 })
 const summaryUnit = computed(() =>
   t(summaries.count.value === 1 ? 'table.summaries.rowOne' : 'table.summaries.rowOther'),
+)
+/** `10,000+` or `~9,870` when the server only gave a floor or an estimate. */
+const summaryCount = computed(() =>
+  // No break inside `10 000+` or `env. 9 870`.
+  formatRowCount(summaries.count.value, summaries.countFlags.value, locale.value).replaceAll(
+    /\s/gu,
+    '\u00A0',
+  ),
 )
 function formatNumber(value: TableSummaryValue) {
   return isNumber(value)
@@ -806,6 +842,7 @@ defineExpose({ resetColumnSizing })
                   mergeDataListUiClass(undefined, undefined, ui?.th),
                 ]"
                 :data-col="slot.columnId"
+                :aria-sort="ariaSort(slot.columnId)"
                 :style="pinnedOffset(headerByColumnId.get(slot.columnId)!.column)"
               >
                 <template
@@ -1021,9 +1058,7 @@ defineExpose({ resetColumnSizing })
                   >
                     {{ summaryLabel }}
                   </span>
-                  <span class="nut-dl-tf__count tabular-nums">{{
-                    formatNumber(summaries.count.value)
-                  }}</span>
+                  <span class="nut-dl-tf__count tabular-nums">{{ summaryCount }}</span>
                   <span class="nut-dl-tf__unit -ml-1 font-normal text-muted">{{
                     summaryUnit
                   }}</span>
@@ -1084,6 +1119,12 @@ defineExpose({ resetColumnSizing })
           />
         </slot>
       </div>
+      <div
+        v-if="scrollsX && !empty"
+        class="nut-dl-table__scrollbar-room shrink-0"
+        aria-hidden="true"
+        :style="{ height: 'calc(var(--nut-table-scrollbar-size, 5px) + 6px)' }"
+      />
       <OverlayInsetSpacer />
     </div>
     <ProgressLine

@@ -11,6 +11,8 @@ import type { FormText } from '../../types/utils'
 export type FormHierarchyOption<TValue extends FormOptionValue = FormOptionValue> = {
   label: FormText
   description?: FormText
+  /** An icon before the label, like a folder (any Iconify name). */
+  icon?: string
   disabled?: boolean
   children?: readonly FormHierarchyOption<TValue>[]
   /** `false` marks a remote node whose children load when it expands. */

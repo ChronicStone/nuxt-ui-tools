@@ -18,6 +18,7 @@ export type DisplayBreakdownSlot =
   | 'total'
   | 'totalLabel'
   | 'totalValue'
+  | 'totalDetail'
   | 'toggle'
   | 'body'
   | 'footnote'

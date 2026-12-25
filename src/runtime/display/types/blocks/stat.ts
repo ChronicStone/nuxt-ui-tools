@@ -13,6 +13,7 @@ export type DisplayStatSlot =
   | 'label'
   | 'value'
   | 'unit'
+  | 'previous'
   | 'caption'
   | 'status'
   | 'delta'
@@ -47,6 +48,8 @@ export interface DisplayStatProps extends DisplayBlockBase<DisplayStatSlot> {
   variant?: 'hero' | 'price' | 'row' | 'trend'
   label?: DisplayContent
   value?: DisplayContent
+  /** The value it replaces, struck before `value` with an arrow, such as an old price. */
+  previous?: DisplayContent
   /** Small text after the value, such as `HT`. */
   unit?: DisplayContent
   caption?: DisplayContent

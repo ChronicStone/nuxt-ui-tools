@@ -1,8 +1,18 @@
 import { markStatic, useRegle } from '@regle/core'
 import type { RegleRuleRaw } from '@regle/core'
 import { withMessage } from '@regle/rules'
-import { computed, nextTick, reactive, ref, unref, watch } from 'vue'
-import type { Ref } from 'vue'
+import {
+  computed,
+  effectScope,
+  getCurrentScope,
+  nextTick,
+  onScopeDispose,
+  reactive,
+  ref,
+  unref,
+  watch,
+} from 'vue'
+import type { EffectScope, Ref } from 'vue'
 
 import { calendarSeedFromValue, isDateFamilyRange } from '../fields/date-family/utils'
 import type { FormDateFamilyType, FormDateSeedValue } from '../fields/date-family/utils'
@@ -76,92 +86,167 @@ export function useFormValidation(params: {
   const validatedMessages = ref<ReadonlyMap<string, readonly string[]>>(new Map())
   const validationRuns = new Map<string, number>()
 
-  const regle = useRegle(
-    params.state,
-    () =>
-      buildRegleRules({
-        apiFactory: params.apiFactory,
-        context: params.context,
-        getDateMaxMessage: params.getDateMaxMessage,
-        getDateMinMessage: params.getDateMinMessage,
-        getNumberBoundMessage: params.getNumberBoundMessage,
-        getRequiredMessage: params.getRequiredMessage,
-        getUniqueMessage: params.getUniqueMessage,
-        includeAsync: true,
-        mode: params.getValidationMode(),
-        schema: params.schema(),
-        state: params.state,
-      }),
-    { autoDirty: false, debounce: 0, lazy: true },
-  )
-  const syncRegle = useRegle(
-    params.state,
-    () =>
-      buildRegleRules({
-        apiFactory: params.apiFactory,
-        context: params.context,
-        getDateMaxMessage: params.getDateMaxMessage,
-        getDateMinMessage: params.getDateMinMessage,
-        getNumberBoundMessage: params.getNumberBoundMessage,
-        getRequiredMessage: params.getRequiredMessage,
-        getUniqueMessage: params.getUniqueMessage,
-        includeAsync: false,
-        mode: params.getValidationMode(),
-        schema: params.schema(),
-        state: params.state,
-      }),
-    { autoDirty: false, debounce: 0, lazy: true },
-  )
+  let regleScope: EffectScope | undefined
+  let regle: ReturnType<typeof useRegle> | undefined
+  let syncRegle: ReturnType<typeof useRegle> | undefined
+  let itemsMirror: FormObject | undefined
+  let itemsRegle: ReturnType<typeof useRegle> | undefined
+  let itemsSyncRegle: ReturnType<typeof useRegle> | undefined
+  let itemsWatcherActive = false
 
-  const itemsMirror = reactive<FormObject>({})
-  const itemsRegle = useRegle(
-    itemsMirror,
-    () =>
-      buildPrimitiveItemRules({
-        apiFactory: params.apiFactory,
-        context: params.context,
-        getDateMaxMessage: params.getDateMaxMessage,
-        getDateMinMessage: params.getDateMinMessage,
-        getNumberBoundMessage: params.getNumberBoundMessage,
-        getRequiredMessage: params.getRequiredMessage,
-        getUniqueMessage: params.getUniqueMessage,
-        includeAsync: true,
-        mode: params.getValidationMode(),
-        schema: params.schema(),
-        state: params.state,
-      }),
-    { autoDirty: false, debounce: 0, lazy: true },
-  )
-  const itemsSyncRegle = useRegle(
-    itemsMirror,
-    () =>
-      buildPrimitiveItemRules({
-        apiFactory: params.apiFactory,
-        context: params.context,
-        getDateMaxMessage: params.getDateMaxMessage,
-        getDateMinMessage: params.getDateMinMessage,
-        getNumberBoundMessage: params.getNumberBoundMessage,
-        getRequiredMessage: params.getRequiredMessage,
-        getUniqueMessage: params.getUniqueMessage,
-        includeAsync: false,
-        mode: params.getValidationMode(),
-        schema: params.schema(),
-        state: params.state,
-      }),
-    { autoDirty: false, debounce: 0, lazy: true },
-  )
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      regleScope?.stop()
+      regleScope = undefined
+    })
+  }
 
-  watch(
-    () =>
-      collectPrimitiveArraysForSchema(params.schema(), params.state).map((target) => ({
-        items: getPathValue(params.state, target.path),
-        key: target.key,
-      })),
-    syncItemsMirror,
-    { deep: true, flush: 'sync', immediate: true },
-  )
+  function ensureRegleScope() {
+    if (!regleScope) {
+      regleScope = effectScope(true)
+    }
+    return regleScope
+  }
+
+  function ensureRegle() {
+    if (!regle) {
+      regle = ensureRegleScope().run(() =>
+        useRegle(
+          params.state,
+          () =>
+            buildRegleRules({
+              apiFactory: params.apiFactory,
+              context: params.context,
+              getDateMaxMessage: params.getDateMaxMessage,
+              getDateMinMessage: params.getDateMinMessage,
+              getNumberBoundMessage: params.getNumberBoundMessage,
+              getRequiredMessage: params.getRequiredMessage,
+              getUniqueMessage: params.getUniqueMessage,
+              includeAsync: true,
+              mode: params.getValidationMode(),
+              schema: params.schema(),
+              state: params.state,
+            }),
+          { autoDirty: false, debounce: 0, lazy: true },
+        ),
+      )
+    }
+    return regle!
+  }
+
+  function ensureSyncRegle() {
+    if (!syncRegle) {
+      syncRegle = ensureRegleScope().run(() =>
+        useRegle(
+          params.state,
+          () =>
+            buildRegleRules({
+              apiFactory: params.apiFactory,
+              context: params.context,
+              getDateMaxMessage: params.getDateMaxMessage,
+              getDateMinMessage: params.getDateMinMessage,
+              getNumberBoundMessage: params.getNumberBoundMessage,
+              getRequiredMessage: params.getRequiredMessage,
+              getUniqueMessage: params.getUniqueMessage,
+              includeAsync: false,
+              mode: params.getValidationMode(),
+              schema: params.schema(),
+              state: params.state,
+            }),
+          { autoDirty: false, debounce: 0, lazy: true },
+        ),
+      )
+    }
+    return syncRegle!
+  }
+
+  function ensureItemsMirror() {
+    if (!itemsMirror) {
+      itemsMirror = reactive<FormObject>({})
+    }
+    if (!itemsWatcherActive) {
+      itemsWatcherActive = true
+      ensureRegleScope().run(() => {
+        watch(
+          () =>
+            collectPrimitiveArraysForSchema(params.schema(), params.state).map((target) => ({
+              items: getPathValue(params.state, target.path),
+              key: target.key,
+            })),
+          syncItemsMirror,
+          { deep: true, flush: 'sync', immediate: true },
+        )
+      })
+    }
+    return itemsMirror
+  }
+
+  function ensureItemsRegle() {
+    if (!itemsRegle) {
+      const targets = collectPrimitiveArraysForSchema(params.schema(), params.state)
+      if (!targets.length) {
+        return undefined
+      }
+      const mirror = ensureItemsMirror()
+      itemsRegle = ensureRegleScope().run(() =>
+        useRegle(
+          mirror,
+          () =>
+            buildPrimitiveItemRules({
+              apiFactory: params.apiFactory,
+              context: params.context,
+              getDateMaxMessage: params.getDateMaxMessage,
+              getDateMinMessage: params.getDateMinMessage,
+              getNumberBoundMessage: params.getNumberBoundMessage,
+              getRequiredMessage: params.getRequiredMessage,
+              getUniqueMessage: params.getUniqueMessage,
+              includeAsync: true,
+              mode: params.getValidationMode(),
+              schema: params.schema(),
+              state: params.state,
+            }),
+          { autoDirty: false, debounce: 0, lazy: true },
+        ),
+      )
+    }
+    return itemsRegle
+  }
+
+  function ensureItemsSyncRegle() {
+    if (!itemsSyncRegle) {
+      const targets = collectPrimitiveArraysForSchema(params.schema(), params.state)
+      if (!targets.length) {
+        return undefined
+      }
+      const mirror = ensureItemsMirror()
+      itemsSyncRegle = ensureRegleScope().run(() =>
+        useRegle(
+          mirror,
+          () =>
+            buildPrimitiveItemRules({
+              apiFactory: params.apiFactory,
+              context: params.context,
+              getDateMaxMessage: params.getDateMaxMessage,
+              getDateMinMessage: params.getDateMinMessage,
+              getNumberBoundMessage: params.getNumberBoundMessage,
+              getRequiredMessage: params.getRequiredMessage,
+              getUniqueMessage: params.getUniqueMessage,
+              includeAsync: false,
+              mode: params.getValidationMode(),
+              schema: params.schema(),
+              state: params.state,
+            }),
+          { autoDirty: false, debounce: 0, lazy: true },
+        ),
+      )
+    }
+    return itemsSyncRegle
+  }
 
   function syncItemsMirror(targets: readonly { key: string; items: FormValue }[]) {
+    if (!itemsMirror) {
+      return
+    }
     const keys = new Set(targets.map((target) => target.key))
     for (const key of Object.keys(itemsMirror)) {
       if (!keys.has(key)) {
@@ -192,10 +277,24 @@ export function useFormValidation(params: {
   }
 
   function resetRegleRoots() {
-    regle.r$.$reset()
-    syncRegle.r$.$reset()
-    itemsRegle.r$.$reset()
-    itemsSyncRegle.r$.$reset()
+    regle?.r$.$reset()
+    syncRegle?.r$.$reset()
+    itemsRegle?.r$.$reset()
+    itemsSyncRegle?.r$.$reset()
+  }
+
+  function resolveMainRoots(): RegleRoots {
+    return {
+      items: ensureItemsRegle()?.r$,
+      main: ensureRegle().r$,
+    }
+  }
+
+  function resolveSyncRoots(): RegleRoots {
+    return {
+      items: ensureItemsSyncRegle()?.r$,
+      main: ensureSyncRegle().r$,
+    }
   }
 
   const validationErrors = computed<readonly FormValidationError[]>(() =>
@@ -218,38 +317,44 @@ export function useFormValidation(params: {
     resetRegleRoots()
     const paths = collectFormFieldsPathsForSchema(params.schema(), params.state)
     clearValidatedMessages(paths)
-    const prepared = prepareReglePaths(
-      { items: itemsRegle.r$, main: regle.r$ },
-      { items: itemsSyncRegle.r$, main: syncRegle.r$ },
-      paths,
-      params.state,
-    )
-    const potentialAsyncPaths = prepared.regleStatuses
+    const regleStatuses = collectRegleStatuses(resolveMainRoots(), paths, params.state)
+    regleStatuses.forEach(({ status }) => status.$reset())
+    const potentialAsyncPaths = regleStatuses
       .filter(({ status }) => hasAsyncRegleRule(status))
       .map(({ fieldPath: currentPath }) => currentPath)
+    if (!potentialAsyncPaths.length) {
+      const syncResult = await validateSyncRegleStatuses(regleStatuses)
+      storeValidatedMessages(regleStatuses)
+      touchPaths(paths)
+      if (validationRuns.get('$form') !== run) {
+        return syncResult.valid
+      }
+      return syncResult.valid && !hasBlockingErrors(paths) && !hasInputErrors(paths)
+    }
+
+    const syncStatuses = collectRegleStatuses(resolveSyncRoots(), paths, params.state)
+    syncStatuses.forEach(({ status }) => status.$reset())
+    const syncResults = new Map<string, boolean>()
     const pendingToken = `form:${run}`
     addPendingPaths(pendingPaths, potentialAsyncPaths, pendingToken)
     let asyncPaths: readonly string[] = []
     let asyncValid = true
     try {
-      const syncResult = await validateSyncRegleStatuses(prepared.syncStatuses)
-      prepared.syncResults = syncResult.results
-      storeValidatedMessages(prepared.syncStatuses)
+      const syncResult = await validateSyncRegleStatuses(syncStatuses)
+      for (const [path, valid] of syncResult.results) {
+        syncResults.set(path, valid)
+      }
+      storeValidatedMessages(syncStatuses)
       touchPaths(paths)
-      asyncPaths = prepared.regleStatuses
-        .filter(
-          ({ path, status }) =>
-            prepared.syncResults.get(path) !== false && hasAsyncRegleRule(status),
-        )
+      asyncPaths = regleStatuses
+        .filter(({ path, status }) => syncResults.get(path) !== false && hasAsyncRegleRule(status))
         .map(({ fieldPath: currentPath }) => currentPath)
       removePendingPaths(
         pendingPaths,
         potentialAsyncPaths.filter((path) => !asyncPaths.includes(path)),
         pendingToken,
       )
-      const nextAsyncStatuses = prepared.regleStatuses.filter(
-        ({ path }) => prepared.syncResults.get(path) !== false,
-      )
+      const nextAsyncStatuses = regleStatuses.filter(({ path }) => syncResults.get(path) !== false)
       asyncValid = await validateRegleStatuses(nextAsyncStatuses.map(({ status }) => status))
       storeValidatedMessages(nextAsyncStatuses)
       if (validationRuns.get('$form') !== run) {
@@ -274,38 +379,46 @@ export function useFormValidation(params: {
     }
 
     clearValidatedMessages(paths)
-    const prepared = prepareReglePaths(
-      { items: itemsRegle.r$, main: regle.r$ },
-      { items: itemsSyncRegle.r$, main: syncRegle.r$ },
-      paths,
-      params.state,
-    )
-    const potentialAsyncPaths = prepared.regleStatuses
+    const regleStatuses = collectRegleStatuses(resolveMainRoots(), paths, params.state)
+    regleStatuses.forEach(({ status }) => status.$reset())
+    const potentialAsyncPaths = regleStatuses
       .filter(({ status }) => hasAsyncRegleRule(status))
       .map(({ fieldPath: currentPath }) => currentPath)
+    if (!potentialAsyncPaths.length) {
+      const syncResult = await validateSyncRegleStatuses(regleStatuses)
+      storeValidatedMessages(regleStatuses)
+      touchPaths(paths)
+      if (validationRuns.get(scope) !== run) {
+        return !validationErrors.value.some((error) =>
+          paths.some((path) => isScopedPath(error.path, path)),
+        )
+      }
+      return syncResult.valid && !hasBlockingErrors(paths) && !hasInputErrors(paths)
+    }
+
+    const syncStatuses = collectRegleStatuses(resolveSyncRoots(), paths, params.state)
+    syncStatuses.forEach(({ status }) => status.$reset())
+    const syncResults = new Map<string, boolean>()
     const pendingToken = `scope:${scope}:${run}`
     addPendingPaths(pendingPaths, potentialAsyncPaths, pendingToken)
     let asyncPaths: readonly string[] = []
     let asyncValid = true
     try {
-      const syncResult = await validateSyncRegleStatuses(prepared.syncStatuses)
-      prepared.syncResults = syncResult.results
-      storeValidatedMessages(prepared.syncStatuses)
+      const syncResult = await validateSyncRegleStatuses(syncStatuses)
+      for (const [path, valid] of syncResult.results) {
+        syncResults.set(path, valid)
+      }
+      storeValidatedMessages(syncStatuses)
       touchPaths(paths)
-      asyncPaths = prepared.regleStatuses
-        .filter(
-          ({ path, status }) =>
-            prepared.syncResults.get(path) !== false && hasAsyncRegleRule(status),
-        )
+      asyncPaths = regleStatuses
+        .filter(({ path, status }) => syncResults.get(path) !== false && hasAsyncRegleRule(status))
         .map(({ fieldPath: currentPath }) => currentPath)
       removePendingPaths(
         pendingPaths,
         potentialAsyncPaths.filter((path) => !asyncPaths.includes(path)),
         pendingToken,
       )
-      const nextAsyncStatuses = prepared.regleStatuses.filter(
-        ({ path }) => prepared.syncResults.get(path) !== false,
-      )
+      const nextAsyncStatuses = regleStatuses.filter(({ path }) => syncResults.get(path) !== false)
       asyncValid = await validateRegleStatuses(nextAsyncStatuses.map(({ status }) => status))
       storeValidatedMessages(nextAsyncStatuses)
       if (validationRuns.get(scope) !== run) {
@@ -433,9 +546,12 @@ export function useFormValidation(params: {
     if (pendingPaths.value.get(key)?.size) {
       return true
     }
+    if (!regle && !itemsRegle) {
+      return false
+    }
     const status =
-      resolveRegleStatus(regle.r$, toReglePath(path.join('.'), params.state)) ??
-      resolvePrimitiveItemStatus(itemsRegle.r$, path.join('.'))
+      (regle ? resolveRegleStatus(regle.r$, toReglePath(key, params.state)) : undefined) ??
+      (itemsRegle ? resolvePrimitiveItemStatus(itemsRegle.r$, key) : undefined)
     if (!isPendingRegleStatus(status)) {
       return false
     }
@@ -1297,25 +1413,6 @@ interface ReglePathStatus {
 interface RegleRoots {
   main: FormValue
   items: FormValue
-}
-
-function prepareReglePaths(
-  regle: RegleRoots,
-  syncRegle: RegleRoots,
-  paths: readonly string[],
-  state: FormObject,
-) {
-  const regleStatuses = collectRegleStatuses(regle, paths, state)
-  const syncStatuses = collectRegleStatuses(syncRegle, paths, state)
-
-  regleStatuses.forEach(({ status }) => status.$reset())
-  syncStatuses.forEach(({ status }) => status.$reset())
-
-  return {
-    regleStatuses,
-    syncResults: new Map<string, boolean>(),
-    syncStatuses,
-  }
 }
 
 async function validateSyncRegleStatuses(statuses: readonly ReglePathStatus[]) {

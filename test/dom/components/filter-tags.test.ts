@@ -43,6 +43,20 @@ describe('filter tags bar', () => {
     expect(w.find('.nut-dl-tag--clear').exists()).toBeFalsy()
   })
 
+  it('gives every chip label its full text as a title, and lets only the last chip shrink', async () => {
+    harness = await mountTags({
+      schema: createAccountsSchema({ statusDefault: ['active', 'pending'] }),
+    })
+    const chips = harness.wrapper.findAll('.nut-dl-tag__text')
+    expect(chips.map((chip) => chip.find('.truncate').attributes('title'))).toStrictEqual([
+      'Actif',
+      'En attente',
+    ])
+    expect(chips.map((chip) => chip.classes().filter((c) => c.startsWith('shrink')))).toStrictEqual(
+      [['shrink-[0.05]'], ['shrink']],
+    )
+  })
+
   it('renders active tags as plain text entries with colour dots', async () => {
     harness = await mountTags({
       schema: createAccountsSchema({ statusDefault: ['active', 'pending'] }),
@@ -188,6 +202,15 @@ describe('filter tags bar', () => {
     await head.find('.nut-dl-editor__back').trigger('click')
     await harness.flush()
     expect(harness.internals.filterPresentation.dynamicSessionDefinition.value).toBeUndefined()
+  })
+
+  it('lists filters without an order in the order the schema declares them', async () => {
+    harness = await mountTags({ schema: createAccountsSchema({ declaredOrder: true }) })
+    const w = harness.wrapper
+    await w.find('.nut-dl-tag--add').trigger('click')
+    await harness.flush()
+    const rows = w.findAll('[data-filter-stage-content] button.rounded-md')
+    expect(rows.map((row) => row.text())).toStrictEqual(['Synchronisation EDOF', 'Pays'])
   })
 
   it('keeps the picker mounted while editing the only dynamic filter', async () => {
@@ -338,10 +361,11 @@ describe('mobile filter sheet', () => {
     const w = harness.wrapper
     expect(w.find('.nut-dl-tag--dormant').exists()).toBeFalsy()
     const trigger = w.find('.nut-dl-sheet-trigger')
-    expect(trigger.text()).toBe('')
+    expect(trigger.text()).toBe('1')
     expect(trigger.attributes('data-icon')).toBe('i-lucide-funnel')
     expect(trigger.attributes('aria-label')).toBe('Filtres')
-    expect(trigger.find('[data-ui="UBadge"]').exists()).toBeFalsy()
+    // The default « Actif » narrows the list, so the button counts it.
+    expect(trigger.find('[data-ui="UBadge"]').attributes('data-label')).toBe('1')
     expect(w.find('[data-ui="UDrawer"]').attributes('data-open')).toBe('false')
 
     await trigger.trigger('click')

@@ -8,7 +8,7 @@ import { vRevealTruncated } from '../../directives/reveal-truncated'
 import type { DisplayTableColumn, DisplayTableProps, DisplayTableSlot } from '../../types'
 import { resolveDisplayClasses } from '../../utils/classes'
 import { isDisplayContentEmpty } from '../../utils/content'
-import { DISPLAY_SURFACE_CLASSES } from '../../utils/tone'
+import { DISPLAY_SURFACE_CLASSES, displayToneClass } from '../../utils/tone'
 import DisplayEmptyLine from '../parts/display-empty-line.vue'
 import DisplayMore from '../parts/display-more.vue'
 import DisplayRender from '../parts/display-render'
@@ -16,7 +16,8 @@ import DisplaySkeleton from '../parts/display-skeleton.vue'
 
 const {
   columns,
-  rows,
+  rows = [],
+  groups = undefined,
   footer = undefined,
   caption = undefined,
   note = undefined,
@@ -33,6 +34,9 @@ const ALIGN_CLASSES = { center: 'text-center', end: 'text-end', start: 'text-sta
 
 const appUi = useDisplayAppUi('table')
 const reveal = useDisplayReveal({ items: () => rows, max: () => max, step: () => step })
+const rowCount = computed(() =>
+  groups ? groups.reduce((sum, group) => sum + group.rows.length, 0) : rows.length,
+)
 const scrollerStyle = computed(() =>
   maxHeight === undefined
     ? undefined
@@ -44,6 +48,11 @@ const classes = computed(() =>
       cell: 'px-3 py-2 align-middle text-default',
       empty: '',
       foot: '',
+      groupCell: 'px-3 pt-3 pb-1.5',
+      groupCount: 'text-xs tabular-nums text-muted',
+      groupLabel:
+        'inline-flex items-center gap-1.5 text-xs font-semibold text-highlighted before:size-1.5 before:rounded-full before:bg-[var(--nut-tone)]',
+      groupRow: 'border-t border-default first:border-t-0',
       footCell:
         'sticky bottom-0 border-t border-default bg-elevated px-3 py-2 font-bold text-highlighted',
       head: '',
@@ -71,8 +80,8 @@ function alignClass(column: DisplayTableColumn) {
 </script>
 
 <template>
-  <DisplaySkeleton v-if="loading" layout="rows" :count="Math.min(Math.max(rows.length, 3), 6)" />
-  <DisplayEmptyLine v-else-if="!rows.length" :content="empty" :class="classes.empty" />
+  <DisplaySkeleton v-if="loading" layout="rows" :count="Math.min(Math.max(rowCount, 3), 6)" />
+  <DisplayEmptyLine v-else-if="!rowCount" :content="empty" :class="classes.empty" />
   <div v-else :class="classes.root" data-display="table">
     <div :class="classes.scroller" :style="scrollerStyle">
       <table :class="classes.table">
@@ -90,7 +99,36 @@ function alignClass(column: DisplayTableColumn) {
             </th>
           </tr>
         </thead>
-        <tbody>
+        <template v-if="groups">
+          <tbody v-for="(group, groupIndex) in groups" :key="groupIndex">
+            <tr :class="classes.groupRow">
+              <th
+                scope="rowgroup"
+                :colspan="columns.length"
+                :class="[classes.groupCell, 'text-start']"
+              >
+                <span
+                  :class="[classes.groupLabel, displayToneClass(group.tone ?? 'neutral')]"
+                  :data-tone="group.tone"
+                >
+                  <DisplayRender :content="group.label" />
+                  <span :class="classes.groupCount">{{ group.rows.length }}</span>
+                </span>
+              </th>
+            </tr>
+            <tr v-for="(row, index) in group.rows" :key="index" :class="classes.row">
+              <td
+                v-for="column in columns"
+                :key="column.key"
+                v-reveal-truncated
+                :class="[classes.cell, ...alignClass(column)]"
+              >
+                <DisplayRender :content="row[column.key]" />
+              </td>
+            </tr>
+          </tbody>
+        </template>
+        <tbody v-else>
           <tr v-for="(row, index) in reveal.visible.value" :key="index" :class="classes.row">
             <td
               v-for="column in columns"
@@ -116,7 +154,7 @@ function alignClass(column: DisplayTableColumn) {
       </table>
     </div>
     <DisplayMore
-      v-if="reveal.hidden.value"
+      v-if="!groups && reveal.hidden.value"
       :count="reveal.next.value"
       :class="classes.more"
       @reveal="reveal.reveal"

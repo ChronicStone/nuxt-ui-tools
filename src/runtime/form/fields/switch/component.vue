@@ -3,6 +3,7 @@ import UIcon from '@nuxt/ui/components/Icon.vue'
 import USwitch from '@nuxt/ui/components/Switch.vue'
 import { computed } from 'vue'
 
+import FormFieldDescriptionAffordance from '../../components/renderer/form-field-description-affordance.vue'
 import FormFieldShell from '../../components/renderer/form-field-shell.vue'
 import { useFieldControl } from '../../composables/use-field-control'
 import { useFormFieldBare } from '../../composables/use-form-field-chrome'
@@ -56,7 +57,7 @@ const model = computed<boolean>({
 
 <template>
   <FormFieldShell
-    v-slot="{ label, description, required }"
+    v-slot="{ label, description, descriptionTooltip, descriptionModal, required }"
     :field="field"
     :path="path"
     inline-label
@@ -74,14 +75,26 @@ const model = computed<boolean>({
       :ui="ui"
       @change="handleBlur"
     >
-      <template v-if="icon" #label>
+      <template v-if="!bare && (icon || descriptionTooltip || descriptionModal)" #label>
         <UIcon
+          v-if="icon"
           :name="icon"
           :class="mergeFormUiClass('row-span-2 size-5 text-muted', ui?.leadingIcon)"
           aria-hidden="true"
           data-switch-icon
         />
-        <span class="col-start-2 block">{{ label }}</span>
+        <span
+          :class="
+            icon ? 'col-start-2 flex items-center gap-1.5' : 'inline-flex items-center gap-1.5'
+          "
+        >
+          <span>{{ label }}</span>
+          <FormFieldDescriptionAffordance
+            :tooltip="descriptionTooltip"
+            :modal="descriptionModal"
+            :title="label"
+          />
+        </span>
       </template>
     </USwitch>
   </FormFieldShell>

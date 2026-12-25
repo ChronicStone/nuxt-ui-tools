@@ -1,14 +1,31 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 
+import { useDataListOverlayInset } from '../../composables/use-data-list-overlay-inset'
+
 const MIN_THUMB = 28
 const TRACK_INSET = 4
 
 const props = defineProps<{ target: HTMLElement | null }>()
 
+// The selection bar floats over the bottom of the rows: the bars end above it, not under it.
+const overlayInset = useDataListOverlayInset()
+const lift = computed(() => overlayInset?.bottom.value ?? 0)
+
 const hasVertical = ref(false)
 const hasHorizontal = ref(false)
 const verticalThumb = ref({ offset: 0, size: 0 })
+// The vertical bar runs beside the rows only: over the header it would cover its rounded end.
+const headSize = ref(0)
+
+let cachedHead: HTMLTableSectionElement | null = null
+
+function headHeight(el: HTMLElement) {
+  if (!cachedHead || !cachedHead.isConnected || !el.contains(cachedHead)) {
+    cachedHead = el.querySelector('thead')
+  }
+  return cachedHead?.offsetHeight ?? 0
+}
 const horizontalThumb = ref({ offset: 0, size: 0 })
 const dragging = shallowRef<'vertical' | 'horizontal' | null>(null)
 const hovered = ref(false)
@@ -28,37 +45,76 @@ function thumb(params: { offset: number; overflow: number; track: number }) {
   return { offset: Math.round(TRACK_INSET + travel * progress), size }
 }
 
+let lastScrolled = false
+let lastCanRight = false
+let lastScrolledY = false
+
 function read() {
   frame = 0
   const el = props.target
   if (!el) {
     return
   }
-  const overflowY = el.scrollHeight - el.clientHeight
-  const overflowX = el.scrollWidth - el.clientWidth
-  hasVertical.value = overflowY > 1
-  hasHorizontal.value = overflowX > 1
-  if (hasVertical.value) {
-    verticalThumb.value = thumb({
-      offset: el.scrollTop,
+  const scrollHeight = el.scrollHeight
+  const clientHeight = el.clientHeight
+  const scrollWidth = el.scrollWidth
+  const clientWidth = el.clientWidth
+  const scrollTop = el.scrollTop
+  const scrollLeft = el.scrollLeft
+  const overflowY = scrollHeight - clientHeight
+  const overflowX = scrollWidth - clientWidth
+  const nextHasVertical = overflowY > 1
+  const nextHasHorizontal = overflowX > 1
+  const nextHeadSize = nextHasVertical ? headHeight(el) : headSize.value
+
+  hasVertical.value = nextHasVertical
+  hasHorizontal.value = nextHasHorizontal
+  if (nextHasVertical) {
+    headSize.value = nextHeadSize
+    const nextVertical = thumb({
+      offset: scrollTop,
       overflow: overflowY,
-      track: el.clientHeight,
+      track: clientHeight - nextHeadSize,
     })
+    if (
+      verticalThumb.value.offset !== nextVertical.offset ||
+      verticalThumb.value.size !== nextVertical.size
+    ) {
+      verticalThumb.value = nextVertical
+    }
   }
-  if (hasHorizontal.value) {
-    horizontalThumb.value = thumb({
-      offset: el.scrollLeft,
+  if (nextHasHorizontal) {
+    const nextHorizontal = thumb({
+      offset: scrollLeft,
       overflow: overflowX,
-      track: el.clientWidth,
+      track: clientWidth,
     })
+    if (
+      horizontalThumb.value.offset !== nextHorizontal.offset ||
+      horizontalThumb.value.size !== nextHorizontal.size
+    ) {
+      horizontalThumb.value = nextHorizontal
+    }
   }
   const host = el.parentElement
   if (!host) {
     return
   }
-  host.classList.toggle('nut-dl-table--scrolled', el.scrollLeft > 2)
-  host.classList.toggle('nut-dl-table--can-right', overflowX - el.scrollLeft > 2)
-  host.classList.toggle('nut-dl-table--scrolled-y', el.scrollTop > 2)
+  const scrolled = scrollLeft > 2
+  const canRight = overflowX - scrollLeft > 2
+  const scrolledY = scrollTop > 2
+  if (scrolled !== lastScrolled) {
+    lastScrolled = scrolled
+    host.classList.toggle('nut-dl-table--scrolled', scrolled)
+  }
+  if (canRight !== lastCanRight) {
+    lastCanRight = canRight
+    host.classList.toggle('nut-dl-table--can-right', canRight)
+  }
+  if (scrolledY !== lastScrolledY) {
+    lastScrolledY = scrolledY
+    host.classList.toggle('nut-dl-table--scrolled-y', scrolledY)
+  }
 }
 
 function schedule() {
@@ -85,7 +141,7 @@ function startDrag(axis: 'vertical' | 'horizontal', event: PointerEvent) {
   const vertical = axis === 'vertical'
   const start = vertical ? event.clientY : event.clientX
   const startScroll = vertical ? el.scrollTop : el.scrollLeft
-  const track = vertical ? el.clientHeight : el.clientWidth
+  const track = vertical ? el.clientHeight - headSize.value : el.clientWidth
   const overflow = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth
   const size = vertical ? verticalThumb.value.size : horizontalThumb.value.size
   const travel = Math.max(1, track - TRACK_INSET * 2 - size)
@@ -119,18 +175,25 @@ function onLeave() {
 
 function attach(el: HTMLElement | null) {
   observer?.disconnect()
+  cachedHead = null
+  lastScrolled = false
+  lastCanRight = false
+  lastScrolledY = false
   if (!el) {
     return
   }
   el.addEventListener('scroll', onScroll, { passive: true })
   el.addEventListener('pointerenter', onEnter)
   el.addEventListener('pointerleave', onLeave)
-  observer = new ResizeObserver(schedule)
-  observer.observe(el)
-  for (const child of el.children) {
-    observer.observe(child)
+  if (typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(schedule)
+    observer.observe(el)
+    for (const child of el.children) {
+      observer.observe(child)
+    }
+  } else {
+    schedule()
   }
-  schedule()
 }
 
 function detach(el: HTMLElement | null) {
@@ -162,7 +225,8 @@ defineExpose({ measure: schedule })
 <template>
   <div
     v-if="hasVertical"
-    class="nut-dl-sb [pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] absolute top-1 right-[3px] bottom-2 z-[6] w-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none"
+    :style="{ top: `${headSize + TRACK_INSET}px`, bottom: `${8 + lift}px` }"
+    class="nut-dl-sb nut-dl-sb--y [pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] absolute right-[3px] z-[6] w-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none"
     :class="{ 'pointer-events-auto! opacity-100': visible }"
   >
     <span
@@ -177,7 +241,8 @@ defineExpose({ measure: schedule })
   </div>
   <div
     v-if="hasHorizontal"
-    class="nut-dl-sb [pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] absolute right-2 bottom-[3px] left-1 z-[6] h-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none"
+    :style="{ bottom: `${3 + lift}px` }"
+    class="nut-dl-sb nut-dl-sb--x [pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] absolute right-2 left-1 z-[6] h-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none"
     :class="{ 'pointer-events-auto! opacity-100': visible }"
   >
     <span

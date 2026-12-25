@@ -59,6 +59,7 @@ export type FormFieldType =
   | 'one-time-code'
   | 'tag'
   | 'rating'
+  | 'segmented'
   | 'button'
   | 'card'
   | 'column'

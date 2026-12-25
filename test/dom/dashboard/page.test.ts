@@ -83,6 +83,10 @@ describe('dashboard page', () => {
     const tabs = wrapper.findAll('[data-dashboard-view-tabs] button')
     expect(tabs.map((tab) => tab.text())).toEqual(['Margin', 'Sales'])
     expect(wrapper.find('[data-dashboard-filter="year"]').exists()).toBe(true)
+    // Pinned from md up only: on a phone the tabs and filters scroll away with the page.
+    const pinned = wrapper.find('.md\\:sticky')
+    expect(pinned.exists()).toBe(true)
+    expect(pinned.classes()).not.toContain('sticky')
     expect(wrapper.find('[data-view="sales"]').exists()).toBe(true)
     expect(wrapper.find('[data-view="margin"]').exists()).toBe(false)
 
@@ -265,5 +269,48 @@ describe('dashboard page', () => {
       ['Billing 3', true],
       ['Access', false],
     ])
+  })
+
+  it('keeps visited view instances alive across tab switches instead of remounting them', async () => {
+    const { schema } = createSchema()
+    let salesMounts = 0
+    let marginMounts = 0
+    const SalesTab = defineComponent({
+      setup() {
+        salesMounts += 1
+        return () => h('p', { 'data-view': 'sales' }, 'sales')
+      },
+    })
+    const MarginTab = defineComponent({
+      setup() {
+        marginMounts += 1
+        return () => h('p', { 'data-view': 'margin' }, 'margin')
+      },
+    })
+    const { dashboard, flush, wrapper } = await mountDashboard({
+      query: { view: 'sales' },
+      render: (api) =>
+        h(
+          DashboardPage,
+          { dashboard: api },
+          { margin: () => h(MarginTab), sales: () => h(SalesTab) },
+        ),
+      schema,
+    })
+
+    expect(salesMounts).toBe(1)
+    expect(marginMounts).toBe(0)
+
+    dashboard.view.current = 'margin'
+    await flush()
+    expect(marginMounts).toBe(1)
+    expect(wrapper.find('[data-view="margin"]').exists()).toBe(true)
+    expect(wrapper.find('[data-view="sales"]').exists()).toBe(false)
+
+    dashboard.view.current = 'sales'
+    await flush()
+    expect(salesMounts).toBe(1)
+    expect(wrapper.find('[data-view="sales"]').exists()).toBe(true)
+    expect(wrapper.find('[data-view="margin"]').exists()).toBe(false)
   })
 })

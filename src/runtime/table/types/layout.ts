@@ -13,6 +13,7 @@ import type {
   GenericObject,
   TableDefaultSort,
   TableGridSortOption,
+  TableCountMode,
   TableLayout,
   TableGridRenderParams,
   TableRowRenderParams,
@@ -81,12 +82,19 @@ export interface PaginationConfig {
 
 export type TableOffsetPaginationSchema = PaginationConfig & {
   mode?: 'offset'
+  /**
+   * Count the source is asked for, as `pagination.count`. Defaults to `exact`. The footer follows
+   * the count each page reports, so a server that lowers `exact` to `capped` still pages past
+   * the cap.
+   */
+  count?: TableCountMode
 }
 
 export interface TableCursorPaginationSchema {
   mode: 'cursor'
   pageSize?: number | Partial<Record<TableLayout, number>>
-  count?: 'none' | 'exact'
+  /** Count the source is asked for, as `pagination.count`. Defaults to `none`. */
+  count?: TableCountMode
 }
 
 export type TablePaginationSchema =

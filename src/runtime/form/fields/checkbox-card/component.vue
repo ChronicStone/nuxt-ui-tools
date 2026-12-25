@@ -30,6 +30,7 @@ const { fieldProps, form, controlProps, disabled, handleBlur, options } = useFie
 const cards = useChoiceCard({
   custom: () => props.field.renderOption !== undefined,
   kind: 'checkbox',
+  options: () => options.items.value,
   props: () => fieldProps.value,
   ui: () => controlProps.value.ui,
 })

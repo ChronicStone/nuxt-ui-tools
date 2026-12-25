@@ -10,6 +10,10 @@ export interface FormPageSurfaceClasses {
   root: string
   /** Gap between the sections. */
   sections: string
+  /** Grid holding the main and the side column, on top of the gap it takes from the sections. */
+  sectionsColumns: string
+  /** The side column, on top of its `sectionsAside` UI slot. */
+  sectionsAside: string
   /** The box of a card, or the spacing, hairline, and modified marker of a plain section. */
   section: string
   /** The bar of a panel heading. */
@@ -46,6 +50,8 @@ const FORM_PAGE_SURFACES: Record<FormPageSurface, FormPageSurfaceClasses> = {
     sectionHeader: '',
     sectionSkeleton: 'rounded-xl border border-default bg-default px-6 pt-[22px] pb-6',
     sections: 'gap-[18px]',
+    sectionsAside: '',
+    sectionsColumns: '',
   },
   panel: {
     root: 'bg-muted',
@@ -57,6 +63,8 @@ const FORM_PAGE_SURFACES: Record<FormPageSurface, FormPageSurfaceClasses> = {
       'min-h-13 border-b border-default bg-elevated/60 px-4 py-2.5 @3xl/form-page:px-5',
     sectionSkeleton: 'rounded-xl border border-default bg-default px-6 pt-[22px] pb-6',
     sections: 'gap-4',
+    sectionsAside: '',
+    sectionsColumns: '',
   },
   plain: {
     root: 'bg-default',
@@ -67,6 +75,8 @@ const FORM_PAGE_SURFACES: Record<FormPageSurface, FormPageSurfaceClasses> = {
     sectionHeader: '',
     sectionSkeleton: 'border-t border-default py-8 first:border-t-0 first:pt-0',
     sections: 'gap-0',
+    sectionsAside: '@max-3xl/form-sections:mt-8',
+    sectionsColumns: '@3xl/form-sections:gap-x-10',
   },
 }
 

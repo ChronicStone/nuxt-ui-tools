@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { computed, effectScope, ref } from 'vue'
 
-import { defineTableSchema, tableSource } from '#ui-tools/table'
+import { defineTableSchema, exactTableCountState, tableSource } from '#ui-tools/table'
 import { useTableTree } from '#ui-tools/table/composables/use-table-tree'
 import type { TableChildrenKey, TableSchemaView } from '#ui-tools/table/types'
 
@@ -38,7 +38,9 @@ function mount(tree: { children: 'creditNotes'; defaultExpanded?: boolean | numb
   const scope = effectScope()
   const api = scope.run(() =>
     useTableTree({
-      queryContent: { data: computed(() => ({ rowCount: rows.value.length, rows: rows.value })) },
+      queryContent: {
+        data: computed(() => ({ ...exactTableCountState(rows.value.length), rows: rows.value })),
+      },
       // SAFETY: a defined schema is the runtime schema view the composable reads.
       schema: computed(() => schema as unknown as TableSchemaView),
     }),
@@ -145,7 +147,7 @@ describe('useTableTree', () => {
     })
     const api = effectScope().run(() =>
       useTableTree({
-        queryContent: { data: computed(() => ({ rowCount: 3, rows: invoices })) },
+        queryContent: { data: computed(() => ({ ...exactTableCountState(3), rows: invoices })) },
         // SAFETY: a defined schema is the runtime schema view the composable reads.
         schema: computed(() => schema as unknown as TableSchemaView),
       }),

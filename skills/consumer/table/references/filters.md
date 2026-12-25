@@ -455,6 +455,38 @@ filter.option('departmentId', {
 })
 ```
 
+### Trailing Row Content
+
+`editor.row.renderTrailing` renders content after an option's label and before its count, for example an info button. It receives the option (`label`, `value`, `count`, `icon`, `color`) and returns a VNode, or nothing for rows that need none.
+
+```ts
+filter.option('certification', {
+  label: 'Certification',
+  editor: {
+    row: {
+      renderTrailing: (entry) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            'aria-label': `About ${entry.label}`,
+            onClick: (event: MouseEvent) => {
+              event.stopPropagation()
+              openCertificationInfo(entry.value)
+            },
+          },
+          h(UIcon, { name: 'i-lucide-info' }),
+        ),
+    },
+  },
+})
+```
+
+- the content sits outside the row's label control, so it may be interactive
+- call `stopPropagation()` in its click handler so the click does not also select the option
+- list presentation only (single and multiple selection); tree rows do not render it
+- it can also be set per operator under `editor.operators.<operator>.row`
+
 ### Remote Paginated Options
 
 Use `source.remote` when a list is too long to load at once (users, companies, projects). It follows the form engine's remote options and the shared `RemoteOptionsResult` contract:
@@ -490,6 +522,12 @@ filter.option('ownerId', {
   },
 })
 ```
+
+A facet result may come back as `{ key, status: 'skipped', reason: 'above-cap', values: [] }` when the
+server refuses to count values over a capped result. A filter with its own `options` (or a remote
+source) keeps listing and searching them, without counts, under a one-line note. A facet-only filter has
+nothing to list: its editor drops the search field and says to filter on something else first. Give
+high-cardinality filters their own value source so they stay usable past the cap.
 
 When the options come from an endpoint that speaks the table request protocol (a remote table's
 own endpoint), `remoteTableOptions` builds the whole source: requests with the search fields, the

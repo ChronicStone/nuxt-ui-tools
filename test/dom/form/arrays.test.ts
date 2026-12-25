@@ -125,6 +125,34 @@ describe('array table mutation', () => {
     expect(await actionsWidth(true)).toContain('width: 62px')
   })
 
+  it('puts the next step inside the empty state, then moves it under the rows', async () => {
+    const schema = defineFormSchema({
+      fields: [
+        {
+          addItemLabel: 'Add a commitment',
+          emptyDescription: 'Recommended before signing.',
+          emptyIcon: 'i-lucide-target',
+          emptyLabel: 'No commitment',
+          fields: [{ key: 'label', label: 'Label', type: 'text' }],
+          key: 'targets',
+          type: 'array-table',
+        },
+      ],
+    })
+    const harness = await mountForm({ input: { targets: [] }, schema })
+    const empty = harness.wrapper.find('[data-form-array-empty]')
+    expect(empty.text()).toContain('No commitment')
+    expect(empty.text()).toContain('Recommended before signing.')
+    expect(empty.html()).toContain('i-lucide-target')
+    expect(empty.find('[data-form-array-add]').exists()).toBeTruthy()
+    expect(harness.wrapper.find('tfoot').exists()).toBeFalsy()
+
+    await empty.find('[data-form-array-add]').trigger('click')
+    await harness.until(() => !harness.wrapper.find('[data-form-array-empty]').exists())
+    expect(harness.wrapper.find('tfoot [data-form-array-add]').text()).toContain('Add a commitment')
+    harness.unmount()
+  })
+
   it('mounts a cell tooltip only while the cell is invalid', async () => {
     const schema = defineFormSchema({
       fields: [
@@ -206,5 +234,165 @@ describe('array list items', () => {
       ],
     })
     harness.unmount()
+  })
+})
+
+describe('array table handle and delete actions', () => {
+  const handleSchema = (handle: 'start' | 'end') =>
+    defineFormSchema({
+      fields: [
+        {
+          confirmDelete: false,
+          fields: [{ key: 'label', label: 'Label', type: 'text' }],
+          key: 'rows',
+          props: { handle },
+          type: 'array-table',
+        },
+      ],
+    })
+
+  it('gives the drag handle its own first column with `handle: start`, and still reorders', async () => {
+    const harness = await mountForm({
+      input: { rows: [{ label: 'A' }, { label: 'B' }] },
+      schema: handleSchema('start'),
+    })
+    await harness.until(() => harness.wrapper.findAll('tbody tr').length === 2)
+
+    const headers = harness.wrapper.findAll('thead th')
+    expect(headers).toHaveLength(3)
+    expect(must(headers[0]).find('.sr-only').text()).toBe(
+      must(harness.wrapper.find('.array-table-drag-handle').attributes('aria-label')),
+    )
+    const firstRow = harness.wrapper.findAll('tbody tr')[0]
+    const cells = must(firstRow).findAll('td')
+    expect(cells[0]?.find('.array-table-drag-handle').exists()).toBeTruthy()
+    expect(cells.at(-1)?.find('.array-table-drag-handle').exists()).toBeFalsy()
+    expect(cells.at(-1)?.find('[data-icon="i-lucide-trash-2"]').exists()).toBeTruthy()
+    expect(harness.wrapper.findAll('.array-table-drag-handle')).toHaveLength(2)
+
+    const draggable = harness.wrapper.findComponent({ name: 'VueDraggable' })
+    expect(draggable.attributes('handle')).toBe('.array-table-drag-handle')
+    draggable.vm.$emit('update:modelValue', [{ label: 'B' }, { label: 'A' }])
+    await harness.until(
+      () => JSON.stringify(harness.output().rows) === '[{"label":"B"},{"label":"A"}]',
+    )
+    expect(harness.output()).toStrictEqual({ rows: [{ label: 'B' }, { label: 'A' }] })
+    harness.unmount()
+  })
+
+  it('keeps the handle with the row actions by default', async () => {
+    const harness = await mountForm({
+      input: { rows: [{ label: 'A' }] },
+      schema: handleSchema('end'),
+    })
+    await harness.until(() => harness.wrapper.findAll('tbody tr').length === 1)
+    expect(harness.wrapper.findAll('thead th')).toHaveLength(2)
+    const cells = must(harness.wrapper.findAll('tbody tr')[0]).findAll('td')
+    expect(cells[0]?.find('.array-table-drag-handle').exists()).toBeFalsy()
+    expect(cells.at(-1)?.find('.array-table-drag-handle').exists()).toBeTruthy()
+    harness.unmount()
+  })
+
+  it('counts the handle column in the empty and add rows', async () => {
+    const harness = await mountForm({ input: { rows: [] }, schema: handleSchema('start') })
+    await harness.until(() => harness.wrapper.find('[data-form-array-empty]').exists())
+    // Empty, no row shows actions: the handle column alone joins the field column.
+    expect(harness.wrapper.find('tbody td').attributes('colspan')).toBe('2')
+    await harness.wrapper.find('[data-form-array-empty] [data-form-array-add]').trigger('click')
+    await harness.until(() => harness.wrapper.find('tfoot').exists())
+    expect(harness.wrapper.find('tfoot td').attributes('colspan')).toBe('3')
+    harness.unmount()
+  })
+
+  it('pins `stickyStart` leading cells and keeps the actions shadow off while nothing overflows', async () => {
+    const schema = defineFormSchema({
+      fields: [
+        {
+          fields: [
+            { key: 'label', label: 'Label', type: 'text' },
+            { key: 'note', label: 'Note', type: 'text' },
+          ],
+          key: 'rows',
+          props: { handle: 'start', stickyStart: 2 },
+          type: 'array-table',
+        },
+      ],
+    })
+    const harness = await mountForm({
+      input: { rows: [{ label: 'A', note: '' }] },
+      schema,
+      ui: { arrayTable: { ui: { stickyCell: 'pinned-cell' } } },
+    })
+    await harness.until(() => harness.wrapper.findAll('tbody tr').length === 1)
+    const headers = harness.wrapper.findAll('thead th')
+    expect(headers.map((header) => header.classes().includes('pinned-cell'))).toStrictEqual([
+      true,
+      true,
+      false,
+      false,
+    ])
+    expect(harness.wrapper.find('thead th:last-child').classes().join(' ')).not.toContain('shadow-')
+    harness.unmount()
+  })
+
+  it('takes the delete icon from `actions.deleteItem.icon` in table, list and collapse', async () => {
+    for (const type of ['array-table', 'array-list', 'array-collapse'] as const) {
+      const schema = defineFormSchema({
+        fields: [
+          {
+            actions: { deleteItem: { icon: 'i-lucide-x' } },
+            fields: [{ key: 'label', label: 'Label', type: 'text' }],
+            key: 'rows',
+            type,
+          },
+        ],
+      })
+      // oxlint-disable-next-line no-await-in-loop -- one mounted form at a time
+      const harness = await mountForm({ input: { rows: [{ label: 'A' }] }, schema })
+      // oxlint-disable-next-line no-await-in-loop -- one mounted form at a time
+      await harness.until(() => harness.wrapper.find('[data-icon="i-lucide-x"]').exists())
+      expect(harness.wrapper.find('[data-icon="i-lucide-trash-2"]').exists()).toBeFalsy()
+      harness.unmount()
+    }
+  })
+
+  it('lets `actions.deleteItem.confirm` decide whether removing asks, over `confirmDelete`', async () => {
+    const remove = async (
+      confirmDelete: boolean | string | undefined,
+      rule: boolean | ((params: { item: { label?: unknown } }) => boolean) | undefined,
+      label = 'A',
+    ) => {
+      const confirm = vi.fn<(request: { message: string }) => boolean>(() => true)
+      const schema = defineFormSchema({
+        fields: [
+          {
+            actions: { deleteItem: rule === undefined ? true : { confirm: rule } },
+            confirmDelete,
+            fields: [{ key: 'label', label: 'Label', type: 'text' }],
+            key: 'rows',
+            type: 'array-table',
+          },
+        ],
+      })
+      const harness = await mountForm({ confirm, input: { rows: [{ label }] }, schema })
+      await harness.until(() => harness.wrapper.findAll('tbody tr').length === 1)
+      await harness.wrapper.find('[data-icon="i-lucide-trash-2"]').trigger('click')
+      await harness.until(() => JSON.stringify(harness.output().rows) === '[]')
+      harness.unmount()
+      return confirm.mock.calls.map(([request]) => request.message)
+    }
+
+    // No rule: confirmDelete decides, as before.
+    expect(await remove(false, undefined)).toHaveLength(0)
+    expect(await remove(true, undefined)).toHaveLength(1)
+    // The rule wins over confirmDelete both ways.
+    expect(await remove(true, false)).toHaveLength(0)
+    expect(await remove(false, true)).toHaveLength(1)
+    // Text in confirmDelete stays the question.
+    expect(await remove('Drop this line?', true)).toStrictEqual(['Drop this line?'])
+    // A function decides per row.
+    const filledOnly = ({ item }: { item: { label?: unknown } }) => Boolean(item.label)
+    expect(await remove(true, filledOnly, '')).toHaveLength(0)
+    expect(await remove(false, filledOnly, 'Filled')).toHaveLength(1)
   })
 })

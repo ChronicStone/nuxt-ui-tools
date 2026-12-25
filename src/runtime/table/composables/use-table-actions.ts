@@ -14,6 +14,7 @@ import type {
   TableTextValue,
 } from '../types'
 import { resolveTableActionDefinitions, resolveTableActionLabel } from '../utils/actions'
+import { resolveTableRowCountFlags } from '../utils/row-count'
 import type { UseTableDataReturn } from './use-table-data'
 import type { useTableSelection } from './use-table-selection'
 
@@ -62,6 +63,7 @@ export function useTableActions(options: UseTableActionsParams) {
   >(() => ({
     context: toPlainRecord(options.queryContent.contextData.value),
     matchingCount: options.queryContent.data.value.rowCount ?? null,
+    matchingCountFlags: resolveTableRowCountFlags(options.queryContent.data.value),
     pageContext: toPlainRecord(options.queryContent.pageContextData.value),
     request: options.queryContent.sourceRequest.value,
     scope: options.selection.bulkScope.value,
@@ -74,7 +76,9 @@ export function useTableActions(options: UseTableActionsParams) {
 
   function resolveState(definition: TableActionDefinition): TableActionState {
     const actionContext = context.value
-    const condition = resolveCondition(definition.condition, actionContext.context)
+    const condition =
+      resolveCondition(definition.condition, actionContext.context) &&
+      !resolveFlag(definition.hidden, actionContext)
     const disabled = resolveFlag(definition.disabled, actionContext)
     const loading = resolveFlag(definition.loading, actionContext)
     const requiresSelection = 'requiresSelection' in definition && definition.requiresSelection

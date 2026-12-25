@@ -1,3 +1,4 @@
+import type { FormBandTone } from './api'
 import type { FormFieldType } from './field-base'
 
 export type FormDensity = 'compact' | 'default' | 'comfortable'
@@ -36,6 +37,26 @@ export interface FormRootUi {
   skeletonControl?: FormUiClass
   footer?: FormUiClass
   close?: FormUiClass
+  /** Band (error, warning, info, success, loading) a submit leaves inside the form: every tone. */
+  band?: FormUiClass
+  bandIcon?: FormUiClass
+  bandTitle?: FormUiClass
+  bandDescription?: FormUiClass
+  /**
+   * One tone of the band. These classes come after the defaults and the shared `band*` slots, so an
+   * app sets its own palette here (`bands.error.root: 'bg-pink-100 dark:bg-pink-950'`).
+   */
+  bands?: Partial<Record<FormBandTone, FormBandToneUi>>
+  /** Soft shadow at the scrolled edges of an overlay body (its colour is a `from-*` class). */
+  scrollEdge?: FormUiClass
+}
+
+export interface FormBandToneUi {
+  /** Surface, text colour and hairlines of the strip. */
+  root?: FormUiClass
+  icon?: FormUiClass
+  title?: FormUiClass
+  description?: FormUiClass
 }
 
 /** Slots forwarded to UFormField plus form-engine-owned body controls. */
@@ -52,6 +73,8 @@ export interface FormFieldUi {
   help?: FormUiClass
   disabledReason?: FormUiClass
   disabledReasonIcon?: FormUiClass
+  /** The ⓘ of a field description shown as a tooltip or a "more" dialog (default `size-3.5`). */
+  descriptionIcon?: FormUiClass
   body?: FormUiClass
   content?: FormUiClass
   pending?: FormUiClass
@@ -198,10 +221,23 @@ export interface FormArrayTableUi {
   cell?: FormUiClass
   control?: FormUiClass
   actionsCell?: FormUiClass
+  /** The leading column that holds the drag handle (`props.handle: 'start'`). */
+  handleHeader?: FormUiClass
+  handleCell?: FormUiClass
+  /** A cell pinned to the start while the table scrolls sideways (`props.stickyStart`). */
+  stickyCell?: FormUiClass
   /** Tooltip that shows the message of an invalid cell on hover and focus. */
   error?: FormUiClass
   /** Empty state, kept in view when the table scrolls sideways. */
   empty?: FormUiClass
+  /** The empty state's icon (`emptyIcon`). */
+  emptyIcon?: FormUiClass
+  /** Holds the empty label and its description. */
+  emptyText?: FormUiClass
+  emptyTitle?: FormUiClass
+  emptyDescription?: FormUiClass
+  /** The add button inside the empty state (it replaces the footer one while the table is empty). */
+  emptyAdd?: FormUiClass
   addCell?: FormUiClass
   add?: FormUiClass
   action?: FormUiClass
@@ -293,6 +329,17 @@ export interface FormPageUi {
   /** The bold "3 sections" of the summary. */
   navigationSummaryCount?: FormUiClass
   sections?: FormUiClass
+  /**
+   * Main column of the sections, once the page declares an `aside` section. Stacks the
+   * sections that are not `aside`.
+   */
+  sectionsMain?: FormUiClass
+  /**
+   * Side column of the sections, for the `aside` sections. Its width is the
+   * `--nut-form-page-aside-width` variable (`372px` by default), set on the sections or an
+   * element around them.
+   */
+  sectionsAside?: FormUiClass
   /** Placeholder card shown while the schema context loads. */
   sectionSkeleton?: FormUiClass
   section?: FormUiClass
@@ -308,6 +355,25 @@ export interface FormPageUi {
   sectionActions?: FormUiClass
   sectionReset?: FormUiClass
   sectionBody?: FormUiClass
+}
+
+/** Parts of the `chip` variant of the radio and checkbox groups. Chips carry `data-state`. */
+export interface FormChoiceChipsUi {
+  root?: FormUiClass
+  chip?: FormUiClass
+  /** The square drawn from the option's `tone`. */
+  mark?: FormUiClass
+  /** The check of a chosen checkbox chip. */
+  check?: FormUiClass
+}
+
+/** Parts of the segmented control. The items carry `data-state` (`checked`) and `data-value`. */
+export interface FormSegmentedUi {
+  /** The track around the items. Carries `data-size` and `data-width`. */
+  root?: FormUiClass
+  item?: FormUiClass
+  itemIcon?: FormUiClass
+  itemLabel?: FormUiClass
 }
 
 export interface FormUiPartConfig<TUi> {
@@ -333,6 +399,10 @@ export interface FormUiConfig {
   actions?: FormUiPartConfig<FormActionsUi>
   section?: FormUiPartConfig<FormSectionUi>
   tabs?: FormUiPartConfig<FormTabsUi>
+  /** The segmented control: the `segmented` field and the tabs drawn as segments. */
+  segmented?: FormUiPartConfig<FormSegmentedUi>
+  /** The `chip` variant of the radio and checkbox groups. */
+  chips?: FormUiPartConfig<FormChoiceChipsUi>
   group?: FormUiPartConfig<FormGroupUi>
   tree?: FormUiPartConfig<FormTreeUi>
   treeSelect?: FormUiPartConfig<FormTreeSelectUi>

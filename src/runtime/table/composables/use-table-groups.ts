@@ -1,5 +1,13 @@
 import { usePreferredReducedMotion } from '@vueuse/core'
-import { computed, getCurrentInstance, onMounted, onScopeDispose, ref, shallowRef } from 'vue'
+import {
+  computed,
+  getCurrentInstance,
+  onMounted,
+  onScopeDispose,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue'
 import type { ComputedRef } from 'vue'
 
 import {
@@ -24,6 +32,8 @@ export interface UseTableGroupsParams {
   schema: ComputedRef<TableSchemaView>
   layout: ReturnType<typeof useTableLayout>
   queryContent: Pick<UseTableDataReturn, 'data'>
+  /** True while the reader searches: every group holding a match opens. */
+  searching?: ComputedRef<boolean>
 }
 
 /**
@@ -31,8 +41,10 @@ export interface UseTableGroupsParams {
  * one. The data stays flat; `displayRows` adds the header rows to what the table renders.
  *
  * Fold state is the schema's `collapsed` plus the groups the reader toggled, kept per table so a
- * trip to a record and back finds the list as it was left. A table with `table.tree` has its own
- * hierarchy and is not grouped.
+ * trip to a record and back finds the list as it was left. A search opens every group that holds a
+ * match, folded ones included; what the reader folds during it lasts until the search is cleared,
+ * which brings their own folds back. A table with `table.tree` has its own hierarchy and is not
+ * grouped.
  */
 export function useTableGroups(params: UseTableGroupsParams) {
   const reducedMotion = usePreferredReducedMotion()
@@ -97,12 +109,27 @@ export function useTableGroups(params: UseTableGroupsParams) {
       : Boolean(collapsed)
   }
 
+  /** Groups folded during the current search; never stored, forgotten when the search starts or ends. */
+  const foldedWhileSearching = ref<ReadonlySet<string>>(new Set<string>())
+  const searching = computed(() => params.searching?.value === true)
+  watch(searching, () => {
+    settle()
+    foldedWhileSearching.value = new Set<string>()
+  })
+
   /** What a chevron shows: a group that has started folding already reads as folded. */
   function isCollapsed(group: TableGroup) {
+    if (searching.value) return foldedWhileSearching.value.has(group.key)
     return startsCollapsed(group) !== toggled.value.has(group.key)
   }
 
   function flip(group: TableGroup) {
+    if (searching.value) {
+      const next = new Set(foldedWhileSearching.value)
+      if (!next.delete(group.key)) next.add(group.key)
+      foldedWhileSearching.value = next
+      return
+    }
     const next = new Set(toggled.value)
     if (!next.delete(group.key)) next.add(group.key)
     toggled.value = next

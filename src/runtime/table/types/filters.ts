@@ -1,4 +1,5 @@
 import type { QueryKey } from '@tanstack/vue-query'
+import type { VNodeChild } from 'vue'
 
 import type {
   RemoteOptionsPageRequest,
@@ -165,6 +166,12 @@ export interface TableOptionFilterUiRowConfig {
   selectedIcon?: string
   truncate?: boolean
   getIcon?: (entry: TableFilterOptionEntry) => string | undefined
+  /**
+   * Content after an option's label and before its count, such as an info button. List rows only
+   * (not the tree presentation). It sits outside the row's label control, so it may be interactive:
+   * call `stopPropagation()` in its click handler so the click does not also select the option.
+   */
+  renderTrailing?: (entry: TableFilterOptionEntry) => VNodeChild
 }
 
 export interface TableOptionFilterUiLabels {
@@ -480,6 +487,7 @@ export interface TableOptionFilterUiResolved {
     selectedIcon: string
     truncate: boolean
     getIcon: ((entry: TableFilterOptionEntry) => string | undefined) | undefined
+    renderTrailing: ((entry: TableFilterOptionEntry) => VNodeChild) | undefined
   }
   labels: {
     searchPlaceholder: string

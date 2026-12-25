@@ -13,6 +13,7 @@ import {
   MAX_COLUMN_SIZE,
   MIN_COLUMN_SIZE,
   ROW_ACTIONS_COLUMN_ID,
+  MIN_ACTIONS_COLUMN_WIDTH,
   ROW_ACTIONS_COLUMN_WIDTH,
   SELECT_COLUMN_ID,
   SELECT_COLUMN_WIDTH,
@@ -89,7 +90,8 @@ export function createColumnDefs(options: {
           render: ({ row, index }) => actions.cell({ row: { index, original: row } }),
           sortable: false,
         },
-        minSize: ROW_ACTIONS_COLUMN_WIDTH,
+        /* Below the default so `table.actionsWidth` can narrow it; it is never resizable. */
+        minSize: MIN_ACTIONS_COLUMN_WIDTH,
         size: ROW_ACTIONS_COLUMN_WIDTH,
       })
       continue

@@ -38,7 +38,9 @@ import {
   flattenTableCursorPages,
   resolveTableGlobalFacetDescriptors,
   isTableCursorPageResult,
+  exactTableCountState,
   paginateClientRows,
+  readTableCountState,
   resolveTableRowId,
   sortClientRows,
   toTableRemoteSourceRequest,
@@ -320,10 +322,7 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
     }),
   )
 
-  const rawDataState = shallowRef<TableExternalState>({
-    rowCount: 0,
-    rows: [],
-  })
+  const rawDataState = shallowRef<TableExternalState>({ ...exactTableCountState(0), rows: [] })
   const cursorRowOverrides = shallowRef<Map<string, GenericObject>>(new Map())
   const embeddedFacetsState = shallowRef<TableFacetResult<string>[]>([])
 
@@ -337,7 +336,7 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
     }
 
     return {
-      rowCount: flattened.rowCount,
+      ...flattened,
       rows: mergeRowsByKey({
         currentRows: flattened.rows,
         nextRows: [...cursorRowOverrides.value.values()],
@@ -379,21 +378,14 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
     })
   })
   const data = computed<TableExternalState>(() => {
-    if (!params.startup.isActive.value) {
-      return {
-        rowCount: 0,
-        rows: [],
-      }
-    }
+    if (!params.startup.isActive.value) return { ...exactTableCountState(0), rows: [] }
+    if (params.schema.value.source.mode !== 'client') return rawData.value
 
-    if (params.schema.value.source.mode !== 'client') {
-      return rawData.value
-    }
-
-    return paginateClientRows({
+    const page = paginateClientRows({
       pagination: requestPagination.value,
       rows: clientSortedRows.value,
     })
+    return { ...exactTableCountState(page.rowCount), rows: page.rows }
   })
   const selectableRows = computed<GenericObject[]>(() =>
     params.startup.isActive.value
@@ -691,10 +683,7 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
       return
     }
 
-    rawDataState.value = {
-      rowCount: rawDataState.value.rowCount,
-      rows: nextRawRows,
-    }
+    rawDataState.value = { ...rawDataState.value, rows: nextRawRows }
   }
 
   return {
@@ -726,31 +715,16 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
 }
 
 function normalizeExternalState<TValue>(result: TValue): TableExternalState {
-  if (isArray(result)) {
-    return {
-      rowCount: result.length,
-      rows: result,
-    }
-  }
-
-  if (isTableExternalState(result)) {
-    return {
-      rowCount: result.rowCount,
-      rows: result.rows,
-    }
-  }
-
+  if (isArray(result)) return { ...exactTableCountState(result.length), rows: result }
+  // Page info first: it says how the server counted, even when a root `rowCount` comes along.
   if (isTableOffsetPageResult(result)) {
-    return {
-      rowCount: result.pageInfo.rowCount,
-      rows: result.rows,
-    }
+    return { ...readTableCountState(result.pageInfo), rows: result.rows }
+  }
+  if (isTableExternalState(result)) {
+    return { ...exactTableCountState(result.rowCount), rows: result.rows }
   }
 
-  return {
-    rowCount: 0,
-    rows: [],
-  }
+  return { ...exactTableCountState(0), rows: [] }
 }
 
 function extractEmbeddedFacets<TValue>(result: TValue): TableFacetResult<string>[] | undefined {
@@ -766,7 +740,8 @@ function extractEmbeddedFacets<TValue>(result: TValue): TableFacetResult<string>
   return facets.filter(isTableFacetResult)
 }
 
-function isTableExternalState<TValue>(value: TValue): value is TValue & TableExternalState {
+/** A `{ rows, rowCount }` result of a source that counted every row. */
+function isTableExternalState<TValue>(value: TValue): value is TValue & TableSourceExecutionResult {
   if (!isObject(value)) {
     return false
   }
@@ -791,7 +766,8 @@ function isTableOffsetPageResult<TValue>(value: TValue): value is TValue & Table
     return false
   }
 
-  return isNumber(value.pageInfo.rowCount)
+  // `count: 'none'` pages carry a `null` row count.
+  return isNumber(value.pageInfo.rowCount) || value.pageInfo.rowCount === null
 }
 
 function isTableFacetResult<TValue>(value: TValue): value is TValue & TableFacetResult<string> {
@@ -809,7 +785,13 @@ function isStringKey<TValue>(value: TValue): value is TValue & string {
 }
 
 function sameExternalState(left: TableExternalState, right: TableExternalState) {
-  return left.rowCount === right.rowCount && sameRows(left.rows, right.rows)
+  return (
+    left.rowCount === right.rowCount &&
+    left.count === right.count &&
+    left.exact === right.exact &&
+    left.hasNextPage === right.hasNextPage &&
+    sameRows(left.rows, right.rows)
+  )
 }
 
 function sameRows(left: unknown[], right: unknown[]) {
@@ -857,8 +839,8 @@ function withEnabled<TData = unknown>(
   },
 ): TableQueryDefinition<TData> & { enabled: boolean; placeholderData?: typeof keepPreviousData } {
   return {
-    ...query,
     ...defaults,
+    ...query,
     enabled: enabled && query.enabled !== false,
   }
 }
@@ -971,8 +953,8 @@ function withInfiniteEnabled<TData = unknown>(
   defaults?: { staleTime?: number; refetchOnWindowFocus?: boolean },
 ): TableInfiniteQueryDefinition<TData> & { enabled: boolean } {
   return {
-    ...query,
     ...defaults,
+    ...query,
     enabled: enabled && query.enabled !== false,
   }
 }

@@ -140,6 +140,30 @@ describe('dashboard blocks', () => {
     expect(wrapper.text()).toMatch(/1\s200/u)
   })
 
+  it('titles a cut list label on hover, and clears it once the label fits', async () => {
+    const { flush, sources, wrapper } = await mountScenario('list')
+
+    sources.accounts.calls[0]?.resolve([
+      {
+        change: 12,
+        kind: 'Company',
+        name: 'LA PLATEFORME DE L’EMPLOI ET DE LA FORMATION',
+        units: 1200,
+      },
+      { change: -4, kind: 'School', name: 'Globex', units: 8 },
+    ])
+    await flush()
+    const row = wrapper.find('li')
+    const label = row.find('[data-dash-truncate]').element as HTMLElement
+    Object.defineProperty(label, 'clientWidth', { configurable: true, value: 120 })
+    Object.defineProperty(label, 'scrollWidth', { configurable: true, value: 300 })
+    await row.trigger('pointerenter')
+    expect(row.attributes('title')).toBe('LA PLATEFORME DE L’EMPLOI ET DE LA FORMATION')
+    Object.defineProperty(label, 'scrollWidth', { configurable: true, value: 120 })
+    await row.trigger('pointerenter')
+    expect(row.attributes('title')).toBeUndefined()
+  })
+
   it('shows the empty state when a ready source has no rows', async () => {
     const { flush, sources, wrapper } = await mountScenario('empty-list')
 

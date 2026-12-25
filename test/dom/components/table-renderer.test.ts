@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
 import TableRenderer from '#ui-tools/table/components/table/table-renderer.vue'
@@ -181,12 +181,12 @@ describe('TableRenderer structure', () => {
     const select = w.find('th[data-col="__select"]')
     expect(select.classes()).toContain('nut-dl-th--selection')
     expect(select.classes()).toContain('nut-dl-pin--start')
-    expect(select.find('input[type="checkbox"]').exists()).toBeTruthy()
+    expect(select.find('[role="checkbox"]').exists()).toBeTruthy()
     const name = w.find('th[data-col="name"]')
     expect(name.classes()).toStrictEqual(
       expect.arrayContaining(['nut-dl-pin', 'nut-dl-pin--start', 'nut-dl-pin--last-start']),
     )
-    expect(name.attributes('style')).toContain('left: 44px')
+    expect(name.attributes('style')).toContain('left: 32px')
     expect(name.find('.nut-dl-th__sort').attributes('data-name')).toBe('i-lucide-arrow-up')
     expect(name.find('.nut-dl-th__btn').classes()).toContain('nut-dl-th__btn--sorted')
     expect(w.find('th[data-col="status"] .nut-dl-th__sort').attributes('data-name')).toBe(
@@ -229,7 +229,7 @@ describe('TableRenderer structure', () => {
       w.find('td[data-col="__row-actions"] .nut-dl-rowbtn').attributes('data-icon'),
       w.find('.nut-dl-table').attributes('data-virtualized'),
     ]).toStrictEqual(['i-lucide-ellipsis', 'false'])
-    expect(w.find('colgroup col').attributes('style')).toContain('width: 44px')
+    expect(w.find('colgroup col').attributes('style')).toContain('width: 32px')
   })
 
   it('leaves row menu icons to the item color so destructive actions stay red', async () => {
@@ -316,21 +316,42 @@ describe('TableRenderer structure', () => {
   it('toggles selection from header and row checkboxes', async () => {
     harness = await mountTable({ schema: createAccountsSchema() })
     const w = harness.wrapper
-    await w.find('tr.nut-dl-row td[data-col="__select"] input').trigger('click')
+    await w.find('tr.nut-dl-row td[data-col="__select"] [role="checkbox"]').trigger('click')
     await harness.flush()
     expect(harness.internals.selection.selectedKeys.value).toStrictEqual(['acc-1'])
     expect(w.find('tr.nut-dl-row').classes()).toContain('nut-dl-row--selected')
-    expect(w.find('th[data-col="__select"] input').attributes('data-indeterminate')).toBe('true')
+    expect(w.find('th[data-col="__select"] [role="checkbox"]').attributes('aria-checked')).toBe(
+      'mixed',
+    )
 
-    await w.find('th[data-col="__select"] input').trigger('click')
+    await w.find('th[data-col="__select"] [role="checkbox"]').trigger('click')
     await harness.flush()
     expect([
       harness.internals.selection.selectedCount.value,
       w.findAll('tr.nut-dl-row--selected').length,
     ]).toStrictEqual([60, 20])
-    await w.find('th[data-col="__select"] input').trigger('click')
+    await w.find('th[data-col="__select"] [role="checkbox"]').trigger('click')
     await harness.flush()
     expect(harness.internals.selection.selectedCount.value).toBe(0)
+  })
+
+  it('ticks and unticks every row without reading any computed style', async () => {
+    harness = await mountTable({ schema: createAccountsSchema() })
+    const w = harness.wrapper
+    const selectAll = () => w.find('th[data-col="__select"] [role="checkbox"]')
+    await selectAll().trigger('click')
+    await harness.flush()
+    expect(w.findAll('tr.nut-dl-row [data-slot="indicator"]')).toHaveLength(20)
+
+    // An animated indicator reads each row's computed style as it leaves: a page of rows
+    // blocked the page for half a second when it was unticked
+    const read = vi.spyOn(window, 'getComputedStyle')
+    await selectAll().trigger('click')
+    await harness.flush()
+    expect(w.findAll('tr.nut-dl-row [data-slot="indicator"]')).toHaveLength(0)
+    expect(selectAll().attributes('aria-checked')).toBe('false')
+    expect(read).not.toHaveBeenCalled()
+    read.mockRestore()
   })
 
   it('renders row action menus per row', async () => {
@@ -414,7 +435,7 @@ describe('TableRenderer summaries', () => {
     expect(foot.find('td[data-col="contracts"]').text()).toBe('60:20')
 
     const firstRow = must(harness.wrapper.findAll('tbody tr.nut-dl-row')[0])
-    await firstRow.find('td[data-col="__select"] input[type="checkbox"]').trigger('click')
+    await firstRow.find('td[data-col="__select"] [role="checkbox"]').trigger('click')
     await harness.until(() => foot.findAll('tr.nut-dl-table__foot-row').length === 2)
     expect(foot.findAll('tr.nut-dl-table__foot-row')[1]?.find('td[data-col="name"]').text()).toBe(
       'Selected 1',
@@ -479,7 +500,7 @@ describe('TableRenderer summaries', () => {
       rows.some((element) => element.attributes('data-row-id') === row.id),
     )
     for (const row of rows) {
-      await row.find('td[data-col="__select"] input[type="checkbox"]').trigger('click')
+      await row.find('td[data-col="__select"] [role="checkbox"]').trigger('click')
     }
     await harness.until(() => w.find('tfoot .nut-dl-tf__caption').text() === 'Sélection')
     expect([
@@ -489,7 +510,7 @@ describe('TableRenderer summaries', () => {
     ]).toStrictEqual(['2', 'lignes', String(checked.reduce((t, r) => t + r.contracts, 0))])
 
     for (const row of rows) {
-      await row.find('td[data-col="__select"] input[type="checkbox"]').trigger('click')
+      await row.find('td[data-col="__select"] [role="checkbox"]').trigger('click')
     }
     await harness.until(() => w.find('tfoot .nut-dl-tf__caption').text() === 'Total')
     expect([
@@ -661,5 +682,44 @@ describe('TableRenderer internal columns', () => {
     harness = await mountTable({ schema })
     expect(harness.wrapper.find('th[data-col="__row-actions"]').exists()).toBeTruthy()
     expect(harness.wrapper.findAll('td[data-col="__row-actions"] .nut-dl-rowbtn')).toHaveLength(1)
+  })
+})
+
+describe('TableRenderer horizontal scrollbar room', () => {
+  function stubBodyWidth(width: number) {
+    return vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('nut-dl-table__scroll') ? width : 0
+    })
+  }
+
+  it('ends the rows above the overlay scrollbar only while the table scrolls sideways', async () => {
+    const narrow = stubBodyWidth(300)
+    harness = await mountTable({ schema: createAccountsSchema() })
+    expect(harness.wrapper.find('.nut-dl-table__scrollbar-room').exists()).toBeTruthy()
+    harness.unmount()
+    narrow.mockRestore()
+
+    const wide = stubBodyWidth(20_000)
+    harness = await mountTable({ schema: createAccountsSchema() })
+    expect(harness.wrapper.find('.nut-dl-table__scrollbar-room').exists()).toBeFalsy()
+    wide.mockRestore()
+  })
+})
+
+describe('TableRenderer sort announcement', () => {
+  it('sets aria-sort on the sorted header and none on the other sortable ones', async () => {
+    harness = await mountTable({ schema: createAccountsSchema() })
+    const sortOf = (col: string) =>
+      must(harness).wrapper.find(`thead th[data-col="${col}"]`).attributes('aria-sort')
+    harness.internals.tableColumns.setSortKey('status')
+    harness.internals.tableColumns.setSortDirection('desc')
+    await harness.flush()
+    expect(sortOf('status')).toBe('descending')
+    expect(sortOf('country')).toBe('none')
+    harness.internals.tableColumns.setSortDirection('asc')
+    await harness.flush()
+    expect(sortOf('status')).toBe('ascending')
   })
 })

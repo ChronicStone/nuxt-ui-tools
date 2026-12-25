@@ -126,6 +126,10 @@ describe('no pagination', () => {
     expect([pagination.currentPage.value, pagination.noneState.value]).toStrictEqual([
       1,
       {
+        countMode: 'exact',
+        isCapped: false,
+        isEstimated: false,
+        isExact: true,
         loadedCount: 60,
         mode: 'none',
         totalCount: 60,

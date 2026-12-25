@@ -26,6 +26,7 @@ const {
   chip = undefined,
   status = undefined,
   delta = undefined,
+  previous = undefined,
   trend = undefined,
   items = undefined,
   tone = 'primary',
@@ -87,6 +88,8 @@ const classes = computed(() =>
         variant === 'row'
           ? DISPLAY_SURFACE_CLASSES[resolvedSurface.value]
           : `flex min-w-0 ${variant === 'hero' ? 'flex-col items-center text-center' : variant === 'trend' ? 'items-end gap-4' : 'flex-col'} ${DISPLAY_SURFACE_CLASSES[resolvedSurface.value]} ${DISPLAY_SURFACE_PADDING[resolvedSurface.value]}`,
+      previous:
+        'inline-flex items-center gap-1.5 font-semibold text-muted tabular-nums line-through decoration-[color-mix(in_oklab,currentColor_55%,transparent)]',
       sparkline: 'h-11 min-w-0 flex-1 text-[var(--nut-tone)]',
       status: 'mt-1 flex items-center gap-1.5 text-sm font-semibold text-[var(--nut-tone-ink)]',
       unit: 'ms-1 text-sm font-semibold tracking-normal text-muted',
@@ -140,7 +143,23 @@ const classes = computed(() =>
       <div v-if="!isDisplayContentEmpty(label)" v-reveal-truncated :class="classes.label">
         <DisplayRender :content="label" />
       </div>
-      <div :class="variant === 'trend' ? 'flex items-center gap-2' : 'contents'">
+      <div
+        :class="
+          variant === 'trend' || !isDisplayContentEmpty(previous)
+            ? 'flex flex-wrap items-center gap-2'
+            : 'contents'
+        "
+      >
+        <template v-if="!isDisplayContentEmpty(previous)">
+          <span :class="classes.previous" data-display-previous
+            ><DisplayRender :content="previous"
+          /></span>
+          <UIcon
+            name="i-lucide-arrow-right"
+            class="size-4 shrink-0 text-dimmed"
+            aria-hidden="true"
+          />
+        </template>
         <div v-reveal-truncated :class="classes.value">
           <DisplayRender :content="value" />
           <span v-if="!isDisplayContentEmpty(unit)" :class="classes.unit"

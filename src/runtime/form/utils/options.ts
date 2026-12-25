@@ -135,9 +135,10 @@ function isFormOptionItem(value: FormValue): value is FormOptionItem {
 
 function normalizeOptionAvatar(raw: FormValue): FormOptionAvatar | undefined {
   if (!isRecord(raw)) return undefined
-  const { alt, src, text } = raw
+  const { alt, class: classes, src, text } = raw
   return {
     alt: isString(alt) ? alt : undefined,
+    class: isString(classes) ? classes : undefined,
     src: isString(src) ? src : undefined,
     text: isString(text) ? text : undefined,
   }

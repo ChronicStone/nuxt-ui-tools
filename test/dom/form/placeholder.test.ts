@@ -26,9 +26,14 @@ describe('field placeholders', () => {
     })
     const harness = await mountForm({ schema })
 
-    for (const key of ['name', 'notes', 'amount', 'secret', 'labels']) {
+    for (const key of ['name', 'notes', 'amount', 'secret']) {
       expect(harness.control(key).attributes('placeholder')).toBeUndefined()
     }
+    await harness.field('labels').find('[data-form-tag-add]').trigger('click')
+    await harness.until(() => harness.field('labels').find('[data-form-tag-item] input').exists())
+    expect(
+      harness.field('labels').find('[data-form-tag-item] input').attributes('placeholder'),
+    ).toBeUndefined()
     harness.unmount()
   })
 

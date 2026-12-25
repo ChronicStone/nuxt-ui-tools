@@ -15,6 +15,10 @@ export type DisplayDiffSlot =
   | 'table'
   | 'headCell'
   | 'cell'
+  | 'lines'
+  | 'line'
+  | 'lineSign'
+  | 'lineText'
 
 export interface DisplayDiffItem {
   label: DisplayContent
@@ -25,13 +29,27 @@ export interface DisplayDiffItem {
   note?: DisplayChip
 }
 
+/** One line of a text compared line by line. */
+export interface DisplayDiffLine {
+  /** Defaults to `same`. */
+  kind?: 'added' | 'removed' | 'same'
+  text: DisplayContent
+}
+
 export interface DisplayDiffProps extends DisplayBlockBase<DisplayDiffSlot> {
-  /** `inline` strikes the old value before the new one, `columns` sets them side by side. Defaults to `inline`. */
-  variant?: 'inline' | 'columns'
+  /**
+   * `inline` strikes the old value before the new one, `columns` sets them side by side, and
+   * `lines` shows a text line by line, removed lines struck and added lines marked. Defaults to
+   * `inline`.
+   */
+  variant?: 'inline' | 'columns' | 'lines'
   title?: DisplayContent
   /** `columns` headings: the field, the old value, the new value. Default to localized words. */
   columns?: readonly [DisplayContent, DisplayContent, DisplayContent]
-  items: readonly DisplayDiffItem[]
+  /** The compared fields of `inline` and `columns`. */
+  items?: readonly DisplayDiffItem[]
+  /** The text of `lines`. */
+  lines?: readonly DisplayDiffLine[]
   /** `inline`: also lists unchanged items, with their value as is. Defaults to `false`. */
   showUnchanged?: boolean
 }

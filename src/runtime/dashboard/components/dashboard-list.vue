@@ -25,6 +25,7 @@ import type {
 } from '../types'
 import { resolveDashboardColor } from '../utils/charts'
 import { toDashboardCell } from '../utils/export'
+import { revealTruncatedTitle } from '../utils/truncation'
 import {
   DASHBOARD_ROW_BUTTON,
   DASHBOARD_SELECTABLE_ROW,
@@ -227,6 +228,7 @@ function initials(text: string) {
             (onSelect || entry.target !== undefined) && DASHBOARD_SELECTABLE_ROW,
             entry.selected && DASHBOARD_SELECTED_ROW,
           ]"
+          @pointerenter="revealTruncatedTitle"
         >
           <slot name="item" :row="entry.row" :index="entry.index">
             <span v-if="leading === 'avatar'" :class="classes.avatar">{{ entry.leading }}</span>
@@ -242,7 +244,7 @@ function initials(text: string) {
             </DashboardRing>
             <UIcon v-else-if="entry.icon" :name="entry.icon" class="size-4 shrink-0 text-dimmed" />
             <div class="min-w-0 flex-1">
-              <b :class="classes.label">{{ entry.label }}</b>
+              <b :class="classes.label" data-dash-truncate>{{ entry.label }}</b>
               <small v-if="entry.description" :class="classes.description">
                 {{ entry.description }}
               </small>

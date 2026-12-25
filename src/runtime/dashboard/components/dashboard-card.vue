@@ -299,7 +299,7 @@ const hasHeader = computed(() =>
     <header v-if="hasHeader" :class="classes.header">
       <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
         <h2 :class="classes.title">
-          <span class="max-w-full truncate">{{ title }}</span>
+          <span class="max-w-full truncate" :title="title || undefined">{{ title }}</span>
           <small v-if="subtitle" :class="classes.subtitle">{{ subtitle }}</small>
         </h2>
         <div

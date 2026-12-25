@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import UIcon from '@nuxt/ui/components/Icon.vue'
 import { useMediaQuery } from '@vueuse/core'
 import { computed } from 'vue'
+
+import { useUiToolsLocale } from '#ui-tools/i18n'
 
 import { isNullish } from '../../../../shared/utils/predicate'
 import type { useOptionFilterEditorState } from '../../../composables/use-option-filter-editor-state'
@@ -27,6 +30,22 @@ const props = defineProps<{
 }>()
 
 const searchQuery = defineModel<string>('searchQuery', { default: '' })
+const { t } = useUiToolsLocale()
+const countsSkipped = computed(() => props.state.optionSource.countsSkipped.value)
+const showEmpty = computed(
+  () =>
+    !props.state.optionSource.isLoading.value &&
+    (props.state.filterUi.value.presentation === 'tree'
+      ? !props.state.visibleTreeEntries.value.length
+      : !props.state.displayEntries.value.length),
+)
+/**
+ * Past the server's count cap a facet-only list has no values at all: nothing to search or pick, so
+ * the editor drops its search field and says what to do instead of showing an empty state.
+ */
+const listSkipped = computed(
+  () => countsSkipped.value && showEmpty.value && !searchQuery.value.trim(),
+)
 
 /** Without caller sections, the `source.none` entry still gets its own first section. */
 const defaultSections = computed<FilterOptionMultipleListSection[]>(() => {
@@ -81,16 +100,11 @@ function handleSelect(options: {
 <template>
   <FilterSearchablePanel
     v-model:search-query="searchQuery"
-    :searchable="props.state.filterUi.value.searchable"
-    :autofocus="props.state.filterUi.value.searchable && finePointer"
+    :searchable="props.state.filterUi.value.searchable && !listSkipped"
+    :autofocus="props.state.filterUi.value.searchable && !listSkipped && finePointer"
     :search-placeholder="props.state.filterUi.value.labels.searchPlaceholder"
     :search-loading="props.state.optionSource.isStaleLoading.value"
-    :show-empty="
-      !props.state.optionSource.isLoading.value &&
-      (props.state.filterUi.value.presentation === 'tree'
-        ? !props.state.visibleTreeEntries.value.length
-        : !props.state.displayEntries.value.length)
-    "
+    :show-empty="showEmpty && !listSkipped"
     :empty-label="props.state.filterUi.value.labels.empty"
     :size="props.size"
     :ui="props.ui"
@@ -133,6 +147,7 @@ function handleSelect(options: {
         :count-loading="props.state.optionSource.isCountLoading.value"
         :selected-icon="props.state.filterUi.value.row.selectedIcon"
         :truncate="props.state.filterUi.value.row.truncate"
+        :render-trailing="props.state.filterUi.value.row.renderTrailing"
         :size="props.size"
         :ui="props.ui"
         @select="handleSelect($event)"
@@ -153,10 +168,34 @@ function handleSelect(options: {
         :count-loading="
           props.state.optionSource.showCounts.value && props.state.optionSource.isCountLoading.value
         "
+        :render-trailing="props.state.filterUi.value.row.renderTrailing"
         :size="props.size"
         :ui="props.ui"
       />
     </template>
+
+    <div
+      v-if="listSkipped"
+      class="nut-dl-editor__skipped flex items-start gap-2 px-2.5 py-2 text-[12.5px] leading-[18px]"
+      role="status"
+    >
+      <UIcon
+        name="i-lucide-list-filter"
+        class="mt-px size-3.5 shrink-0 text-dimmed"
+        aria-hidden="true"
+      />
+      <span class="grid gap-0.5">
+        <span class="text-default">{{ t('table.filters.options.skipped') }}</span>
+        <span class="text-dimmed">{{ t('table.filters.options.skippedHint') }}</span>
+      </span>
+    </div>
+
+    <p
+      v-if="countsSkipped && !showEmpty && !props.state.optionSource.isLoading.value"
+      class="nut-dl-editor__note px-2.5 pt-1 pb-2 text-[11.5px] leading-4 text-dimmed"
+    >
+      {{ t('table.filters.options.countsSkipped') }}
+    </p>
 
     <FilterOptionListEnd
       v-if="

@@ -14,10 +14,13 @@ const { t } = useUiToolsLocale()
 const extension = computed(
   () => importer.value.file.name.split('.').pop()?.toUpperCase().slice(0, 4) || 'XLSX',
 )
+function countLabel(path: string, count: number) {
+  return t(path, { count, value: count.toLocaleString() })
+}
 const summary = computed(() =>
   t('spreadsheet.file.summary', {
-    rows: importer.value.rows.all.length.toLocaleString(),
-    sheets: importer.value.file.sheets.length,
+    rows: countLabel('spreadsheet.file.rowCount', importer.value.rows.all.length),
+    sheets: countLabel('spreadsheet.file.sheetCount', importer.value.file.sheets.length),
   }),
 )
 </script>

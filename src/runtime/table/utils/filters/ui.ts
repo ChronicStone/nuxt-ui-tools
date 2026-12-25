@@ -136,6 +136,7 @@ export function resolveOptionFilterUi(
     reopenOnOperatorChange: definition.behavior?.reopenOnOperatorChange ?? true,
     row: {
       getIcon: row.getIcon,
+      renderTrailing: row.renderTrailing,
       selectedIcon: row.selectedIcon ?? 'i-lucide-check',
       showCounts: row.showCounts ?? true,
       truncate: row.truncate ?? true,
@@ -353,7 +354,7 @@ export function resolveDateFilterUi(
         months: scalar.calendar?.months,
         pagedNavigation: scalar.calendar?.pagedNavigation,
       },
-      display: scalar.display ?? 'calendar',
+      display: scalar.display ?? 'input-calendar',
       input: {
         fixed: scalar.input?.fixed ?? true,
         granularity: scalar.input?.granularity ?? 'day',

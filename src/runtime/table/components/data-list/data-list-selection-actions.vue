@@ -10,6 +10,7 @@ import { isString, isNullish } from '../../../shared/utils/predicate'
 import { useDataListBreakpoint } from '../../composables/use-data-list-breakpoint'
 import { useDataListOverlayInset } from '../../composables/use-data-list-overlay-inset'
 import { useDataListUi } from '../../composables/use-data-list-ui'
+import { useRowCountFormat } from '../../composables/use-row-count-format'
 import type { TableActionController } from '../../composables/use-table-actions'
 import { useTableInternals } from '../../composables/use-table-internals'
 import type {
@@ -43,7 +44,8 @@ const props = withDefaults(
 const internals = useTableInternals()
 const dataListUi = useDataListUi()
 const { isMobile } = useDataListBreakpoint()
-const { locale, t } = useUiToolsLocale()
+const { t } = useUiToolsLocale()
+const formatRowCount = useRowCountFormat()
 const config = computed(() => dataListUi.ui.value.selectionActions)
 const size = computed(() => props.size ?? config.value?.size ?? 'sm')
 const ui = computed<DataListSelectionActionsUi>(() => ({ ...config.value?.ui, ...props.ui }))
@@ -78,6 +80,10 @@ const dismissProps = computed(() =>
 const actions = computed(() => internals.actions.bulkActions.value)
 const selectedCount = computed(() => internals.selection.selectedCount.value)
 const matchingCount = computed(() => internals.pagination.rowCount.value)
+/** `10,000+` when the server capped its count: "all results" never claims fewer rows than match. */
+const formattedMatching = computed(() =>
+  formatRowCount(matchingCount.value ?? 0, internals.pagination.countFlags.value),
+)
 const scopeEnabled = computed(
   () =>
     props.scope &&
@@ -124,7 +130,7 @@ defineSlots<{
 }>()
 
 function formatCount(value: number) {
-  return new Intl.NumberFormat(locale.value.code).format(value)
+  return formatRowCount(value)
 }
 
 function clearSelection() {
@@ -160,13 +166,36 @@ watch(
   { flush: 'post' },
 )
 
-useResizeObserver(rootElement, () => void fit())
+// Distance from the docked bar to the bottom of the list, which an app can change through `ui.root`.
+const dockOffset = ref<number>(0)
+function measureDock() {
+  const element = rootElement.value
+  const parent = element?.offsetParent
+  dockOffset.value =
+    element && parent
+      ? Math.max(0, parent.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom)
+      : 0
+}
 
+useResizeObserver(rootElement, () => {
+  measureDock()
+  void fit()
+})
+
+// The rows end above the bar on every width, so it never hides the last row's cells.
 const overlayInset = useDataListOverlayInset()
 const { height: rootHeight } = useElementSize(rootElement)
 watchEffect(() => {
-  if (overlayInset)
-    overlayInset.bottom.value = isMobile.value && rootHeight.value ? rootHeight.value + 24 : 0
+  if (!overlayInset) return
+  if (!rootHeight.value) {
+    overlayInset.bottom.value = 0
+    return
+  }
+  overlayInset.bottom.value = isMobile.value
+    ? rootHeight.value + 24
+    : props.position === 'absolute'
+      ? rootHeight.value + dockOffset.value + 8
+      : 0
 })
 onBeforeUnmount(() => {
   if (overlayInset) overlayInset.bottom.value = 0
@@ -252,7 +281,7 @@ onBeforeUnmount(() => {
                   class="font-semibold"
                   :class="bulkScope === 'all' ? 'text-primary' : 'text-primary/70'"
                 >
-                  {{ formatCount(matchingCount ?? 0) }}
+                  {{ formattedMatching }}
                 </b>
               </button>
             </div>

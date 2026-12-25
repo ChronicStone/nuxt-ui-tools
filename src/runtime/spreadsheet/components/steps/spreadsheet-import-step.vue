@@ -86,7 +86,11 @@ const step = computed(() => steps.value?.step ?? null)
         </SpreadsheetImportHeading>
         <SpreadsheetImportStats />
         <div class="min-w-0 overflow-hidden rounded-xl border border-default">
-          <SpreadsheetImportTableToolbar />
+          <SpreadsheetImportTableToolbar>
+            <template v-if="$slots['review-selection']" #selection="selection">
+              <slot name="review-selection" v-bind="selection" />
+            </template>
+          </SpreadsheetImportTableToolbar>
           <div
             class="grid min-w-0"
             :class="importer.review.inspected ? 'lg:grid-cols-[minmax(0,1fr)_24rem]' : ''"

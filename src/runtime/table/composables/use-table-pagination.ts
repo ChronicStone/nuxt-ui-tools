@@ -1,8 +1,13 @@
-import { computed, ref, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import type { ComputedRef } from 'vue'
 
-import type { TableSchemaView } from '../types'
-import { getDefaultPageSize, getPageSizeOptions } from '../utils'
+import type { TableCountState, TableSchemaView } from '../types'
+import {
+  exactTableCountState,
+  getDefaultPageSize,
+  getPageSizeOptions,
+  resolveTableRowCountFlags,
+} from '../utils'
 import type { useTableData } from './use-table-data'
 import type { useTableLayout } from './use-table-layout'
 import type { useTableState } from './use-table-state'
@@ -15,14 +20,23 @@ export interface UseTablePaginationParams {
 }
 
 export function useTablePagination(options: UseTablePaginationParams) {
-  const stableRemoteRowCount = ref<number | null>(0)
+  /**
+   * Count of the last remote page that finished loading, and the page it was for: a remote table
+   * keeps showing it while the next page loads.
+   */
+  const settledRemoteCount = shallowRef<TableCountState & { pageIndex: number }>({
+    ...exactTableCountState(0),
+    pageIndex: 1,
+  })
   const mode = computed(() => options.state.queryState.pagination.value.mode)
   const loadedCount = computed(() => options.queryContent.data.value.rows.length)
-  const rowCount = computed<number | null>(() =>
-    options.schema.value.source.mode === 'remote'
-      ? stableRemoteRowCount.value
-      : options.queryContent.data.value.rowCount,
-  )
+  const countState = computed<TableCountState & { pageIndex: number }>(() => {
+    if (options.schema.value.source.mode === 'remote') return settledRemoteCount.value
+    const { count, exact, hasNextPage, rowCount } = options.queryContent.data.value
+    return { count, exact, hasNextPage, pageIndex: currentPage.value, rowCount }
+  })
+  const rowCount = computed<number | null>(() => countState.value.rowCount)
+  const countFlags = computed(() => resolveTableRowCountFlags(countState.value))
   const currentPage = computed(() => {
     const pagination = options.state.queryState.pagination.value
     return pagination.mode === 'offset' ? pagination.pageIndex : 1
@@ -34,9 +48,20 @@ export function useTablePagination(options: UseTablePaginationParams) {
     }
     return pagination.pageSize
   })
-  const totalPages = computed(() =>
-    Math.max(1, Math.ceil((rowCount.value ?? loadedCount.value) / Math.max(1, pageSize.value))),
-  )
+  /**
+   * Pages known to exist. An exact count gives them all. Otherwise the count does not reach the
+   * last page, so the server's `hasNextPage` for the settled page opens one more, or closes the
+   * list on it; without `hasNextPage`, a full page hints at another.
+   */
+  const totalPages = computed(() => {
+    const size = Math.max(1, pageSize.value)
+    const state = countState.value
+    const counted = Math.max(1, Math.ceil((state.rowCount ?? loadedCount.value) / size))
+    if (state.exact || mode.value !== 'offset') return counted
+    if (state.hasNextPage === false) return Math.max(1, state.pageIndex)
+    if (state.hasNextPage) return Math.max(counted, state.pageIndex + 1)
+    return Math.max(counted, state.pageIndex + (loadedCount.value >= size ? 1 : 0))
+  })
   const canPreviousPage = computed(() => mode.value === 'offset' && currentPage.value > 1)
   const canNextPage = computed(() => {
     if (mode.value === 'cursor') {
@@ -55,6 +80,7 @@ export function useTablePagination(options: UseTablePaginationParams) {
       : null,
   )
   const state = computed(() => ({
+    ...countFlags.value,
     hasNextPage: canNextPage.value,
     hasPreviousPage: canPreviousPage.value,
     isLoadingMore: isLoadingMore.value,
@@ -67,6 +93,7 @@ export function useTablePagination(options: UseTablePaginationParams) {
     totalCount: rowCount.value,
   }))
   const offsetState = computed(() => ({
+    ...countFlags.value,
     hasNextPage: canNextPage.value,
     hasPreviousPage: canPreviousPage.value,
     loadedCount: loadedCount.value,
@@ -77,6 +104,7 @@ export function useTablePagination(options: UseTablePaginationParams) {
     totalCount: rowCount.value ?? loadedCount.value,
   }))
   const cursorState = computed(() => ({
+    ...countFlags.value,
     hasNextPage: canNextPage.value,
     isLoadingMore: isLoadingMore.value,
     loadMoreError: loadMoreError.value,
@@ -85,6 +113,7 @@ export function useTablePagination(options: UseTablePaginationParams) {
     totalCount: rowCount.value,
   }))
   const noneState = computed(() => ({
+    ...countFlags.value,
     loadedCount: loadedCount.value,
     mode: 'none' as const,
     totalCount: rowCount.value,
@@ -162,19 +191,24 @@ export function useTablePagination(options: UseTablePaginationParams) {
 
   watch(
     [
-      () => options.queryContent.data.value.rowCount,
+      () => options.queryContent.data.value,
       () => options.queryContent.status.value.isDataFetching,
+      () => options.queryContent.query.isPlaceholderData.value,
+      () => options.queryContent.query.isError.value && !options.queryContent.query.data.value,
     ],
-    ([nextRowCount, isFetching]) => {
-      if (options.schema.value.source.mode !== 'remote') {
-        stableRemoteRowCount.value = nextRowCount
-        return
+    ([data, isFetching, isPlaceholder, failedEmpty]) => {
+      // While this page's request is pending, or failed with nothing to show, the rows on screen are
+      // the previous page's: their count and `hasNextPage` must not be filed under the current page.
+      if (options.schema.value.source.mode !== 'remote' || isFetching || isPlaceholder) return
+      if (failedEmpty) return
+      const { count, exact, hasNextPage, rowCount: nextRowCount } = data
+      settledRemoteCount.value = {
+        count,
+        exact,
+        hasNextPage,
+        pageIndex: currentPage.value,
+        rowCount: nextRowCount,
       }
-
-      if (isFetching) {
-        return
-      }
-      stableRemoteRowCount.value = nextRowCount
     },
     { immediate: true },
   )
@@ -182,6 +216,7 @@ export function useTablePagination(options: UseTablePaginationParams) {
   return {
     canNextPage,
     canPreviousPage,
+    countFlags,
     currentPage,
     cursorState,
     isLoadingMore,

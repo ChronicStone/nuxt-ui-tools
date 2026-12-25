@@ -10,6 +10,7 @@ import type {
   FormUiConfig,
   FormValue,
 } from '../../types'
+import { fieldPathOfInput } from '../../utils/field-input'
 import { FORM_PAGE_COLUMN } from '../../utils/page-surface'
 import { mergeFormUiClass } from '../../utils/ui'
 import FormPageHeader from './form-page-header.vue'
@@ -123,6 +124,7 @@ const BODY_UI = {
     "
     :data-surface="page.surface.value"
     data-form-page
+    @input="root.runtime.noteFieldInput(fieldPathOfInput($event))"
     @submit.prevent="root.submit"
   >
     <slot>

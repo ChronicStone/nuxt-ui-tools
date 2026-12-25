@@ -16,7 +16,7 @@ import type {
 import { TREE_CHECK_WIDTH, TREE_LEAD, getTreeColumnWidth } from '../tree'
 
 export const SELECT_COLUMN_ID = '__select'
-export const SELECT_COLUMN_WIDTH = 44
+export const SELECT_COLUMN_WIDTH = 32
 export const TREE_COLUMN_ID = '__tree'
 /** The control column at depth zero; it grows from here by one gutter per level of depth. */
 export const TREE_COLUMN_WIDTH = getTreeColumnWidth({
@@ -26,6 +26,7 @@ export const TREE_COLUMN_WIDTH = getTreeColumnWidth({
 })
 export const ROW_ACTIONS_COLUMN_ID = '__row-actions'
 export const ROW_ACTIONS_COLUMN_WIDTH = 56
+export const MIN_ACTIONS_COLUMN_WIDTH = 32
 
 export type SchemaTableColumn = NonNullable<
   NonNullable<TableSchemaView['table']>['columns']

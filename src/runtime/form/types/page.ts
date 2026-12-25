@@ -77,6 +77,18 @@ export interface FormPageSection<
    * the section takes the whole row.
    */
   span?: number
+  /**
+   * Places the section in the page's side column, a second column beside the main one, so a short
+   * card (billing, documents) keeps its own height instead of stretching to a neighbour's. The
+   * main sections stack in the first column and the `aside` sections in the second, each in
+   * declaration order, and the two columns are not aligned row by row. The side column is 372px
+   * wide (`--nut-form-page-aside-width`) once the sections area is at least 48rem wide; below that
+   * width the page is one column: the main sections, then the `aside` ones. A page where no
+   * section is `aside` keeps its layout; once one is, `span` has no effect, whether the `aside`
+   * section shows or not. A column without a visible section is not drawn, and the other takes the
+   * whole row.
+   */
+  aside?: boolean
   /** Raw dependency paths read before evaluating `condition`. */
   dependencies?: readonly (string | readonly [string, string])[]
   /** Hides the section, its navigation entry, and its fields while it returns `false`. */
@@ -97,6 +109,14 @@ export interface FormPageNavigationConfig {
    * navigation. Without it, the navigation always shows.
    */
   minSections?: number
+}
+
+/** Widths of the main and side columns of a page with `aside` sections, as CSS lengths. */
+export interface FormPageAsideColumnConfig {
+  /** Width of the side column. Defaults to `--nut-form-page-aside-width`, else 372px. */
+  width?: string
+  /** Narrowest the main sections may get beside the side column. Defaults to 48rem. */
+  mainMin?: string
 }
 
 /**
@@ -136,6 +156,19 @@ export interface FormPageSchemaInput<
   }) => Promise<void> | void
   /** Side navigation of the page. */
   navigation?: FormPageNavigationConfig
+  /**
+   * Widths of the two columns of a page with `aside` sections. Set, the side column is `width`
+   * wide and stands beside the main sections as long as they keep at least `mainMin`; narrower,
+   * it moves under them, both full width. It replaces the default switch at 48rem of sections
+   * area, so the breakpoint follows the widths instead of a fixed size.
+   *
+   * @example
+   * ```ts
+   * // A 340px side column, beside sections at least 780px wide (from 1132px of sections area).
+   * asideColumn: { width: '340px', mainMin: '780px' }
+   * ```
+   */
+  asideColumn?: FormPageAsideColumnConfig
   /** Sections of the page, in navigation order. */
   sections: TSections
 }
@@ -202,6 +235,8 @@ export type FormPageSectionStatus = 'invalid' | 'pending' | 'complete' | 'option
 export interface FormPageSectionState {
   /** Section key. */
   key: string
+  /** True when the section sits in the side column of the page, see `FormPageSection.aside`. */
+  aside: boolean
   /** Position among the visible sections. */
   index: number
   /** Resolved title. */
@@ -219,7 +254,10 @@ export interface FormPageSectionState {
   missing: number
   /** Number of required fields, the fields of array items included. */
   required: number
-  /** Columns, out of twelve, the section takes on a wide sections area: 12 without a `span`. */
+  /**
+   * Columns, out of twelve, the section takes on a wide sections area: 12 without a `span`. Not
+   * applied while the page has a side column.
+   */
   span: number
   /** Where the section stands, see `FormPageSectionStatus`. */
   status: FormPageSectionStatus

@@ -8,6 +8,7 @@ import { useUiToolsLocale } from '#ui-tools/i18n'
 
 import { useDataListBreakpoint } from '../../composables/use-data-list-breakpoint'
 import { useDataListUi } from '../../composables/use-data-list-ui'
+import { useRowCountFormat } from '../../composables/use-row-count-format'
 import { useTableInternals } from '../../composables/use-table-internals'
 import type {
   DataListControlSize,
@@ -75,7 +76,8 @@ const internals = useTableInternals()
 const { isMobile } = useDataListBreakpoint()
 const compact = computed(() => props.compact ?? isMobile.value)
 const dataListUi = useDataListUi()
-const { dir, locale, t } = useUiToolsLocale()
+const { dir, t } = useUiToolsLocale()
+const formatRowCount = useRowCountFormat()
 const controlSize = computed(
   () => props.size ?? dataListUi.ui.value.pagination?.size ?? dataListUi.controlSize.value,
 )
@@ -127,32 +129,65 @@ const pageSizeProps = computed(() =>
 )
 
 const total = computed(() => internals.pagination.rowCount.value ?? 0)
+const flags = computed(() => internals.pagination.countFlags.value)
+const loadedCount = computed(() => internals.pagination.loadedCount.value)
+/** Without an exact total the loaded page decides: an empty page past a capped end has no range. */
+const hasRows = computed(() => (flags.value.isExact ? total.value > 0 : loadedCount.value > 0))
+/** The total as shown: `10,000+` when capped, `~10,000` when estimated, `null` when not counted. */
+const formattedTotal = computed(() =>
+  internals.pagination.rowCount.value == null ? null : formatRowCount(total.value, flags.value),
+)
+/**
+ * Pages handed to the pager. Without an exact total, the pages known so far: one past the
+ * current page while the server reports another, so "next" stays open past the cap.
+ */
+const pagerTotal = computed(() =>
+  flags.value.isExact
+    ? total.value
+    : internals.pagination.totalPages.value * internals.pagination.pageSize.value,
+)
+/** `400` when every page is known, `400+` (or `~400`) while more may follow. */
+const pageCountLabel = computed(() => {
+  const pages = internals.pagination.totalPages.value
+  if (flags.value.isExact || !internals.pagination.canNextPage.value) return formatCount(pages)
+  return formatRowCount(pages, {
+    isCapped: !flags.value.isEstimated,
+    isEstimated: flags.value.isEstimated,
+  })
+})
+/** A page button's label: the last known page reads `400+` while more may follow. */
+function pageLabel(value: number) {
+  return value === internals.pagination.totalPages.value ? pageCountLabel.value : String(value)
+}
 const booting = computed(
   () =>
     internals.queryContent.status.value.isBooting ||
     (internals.queryContent.status.value.isPending &&
       internals.queryContent.data.value.rows.length === 0),
 )
+/** A page that failed to load has no rows to count: the last range read would describe another page. */
+const failed = computed(() => Boolean(internals.queryContent.error.value))
 const from = computed(() =>
-  total.value === 0
-    ? 0
-    : (internals.pagination.currentPage.value - 1) * internals.pagination.pageSize.value + 1,
+  hasRows.value
+    ? (internals.pagination.currentPage.value - 1) * internals.pagination.pageSize.value + 1
+    : 0,
 )
+// Past a cap the count is a floor: the page's own rows end the range (never `10,001 – 10,000`).
 const to = computed(() =>
-  Math.min(
-    total.value,
-    internals.pagination.currentPage.value * internals.pagination.pageSize.value,
-  ),
+  flags.value.isExact
+    ? Math.min(
+        total.value,
+        internals.pagination.currentPage.value * internals.pagination.pageSize.value,
+      )
+    : from.value + Math.max(loadedCount.value - 1, 0),
 )
-const summary = computed(() =>
-  total.value === 0
-    ? t('table.footer.rangeEmpty')
-    : t('table.footer.range', {
-        from: formatCount(from.value),
-        to: formatCount(to.value),
-        total: formatCount(total.value),
-      }),
-)
+const summary = computed(() => {
+  if (!hasRows.value) return t('table.footer.rangeEmpty')
+  const range = { from: formatCount(from.value), to: formatCount(to.value) }
+  return formattedTotal.value == null
+    ? t('table.footer.rangeOpen', range)
+    : t('table.footer.range', { ...range, total: formattedTotal.value })
+})
 const pageSizeItems = computed(() =>
   internals.pagination.pageSizeOptions.value.map((size: number) => ({
     label: formatCount(size),
@@ -185,7 +220,7 @@ const showFooter = computed(
 )
 
 function formatCount(value: number) {
-  return new Intl.NumberFormat(locale.value.code).format(value)
+  return formatRowCount(value)
 }
 </script>
 
@@ -212,8 +247,10 @@ function formatCount(value: number) {
       <slot
         v-if="paginationControls.showPagesCount"
         name="selected-count"
+        v-bind="flags"
         :selected="internals.selection.selectedCount.value"
         :total="total"
+        :formatted-total="formattedTotal"
         :from="from"
         :to="to"
       >
@@ -223,7 +260,7 @@ function formatCount(value: number) {
           aria-hidden="true"
         />
         <span
-          v-else
+          v-else-if="!failed"
           :class="mergeDataListUiClass('nut-dl-footer__range tabular-nums', undefined, ui.summary)"
           role="status"
         >
@@ -288,8 +325,10 @@ function formatCount(value: number) {
     >
       <slot
         name="page-count"
+        v-bind="flags"
         :current="internals.pagination.currentPage.value"
         :total="internals.pagination.totalPages.value"
+        :total-label="pageCountLabel"
       />
 
       <slot
@@ -300,7 +339,7 @@ function formatCount(value: number) {
         :previous="internals.pagination.previous"
       >
         <div
-          v-if="compact && total > 0 && !booting"
+          v-if="compact && hasRows && !booting"
           :class="
             mergeDataListUiClass(
               'nut-dl-pager nut-dl-pager--compact flex items-center gap-1.5',
@@ -326,7 +365,7 @@ function formatCount(value: number) {
             {{
               t('table.footer.pageOf', {
                 current: formatCount(internals.pagination.currentPage.value),
-                total: formatCount(internals.pagination.totalPages.value),
+                total: pageCountLabel,
               })
             }}
           </span>
@@ -343,10 +382,10 @@ function formatCount(value: number) {
           />
         </div>
         <UPagination
-          v-else-if="internals.pagination.totalPages.value > 0 && total > 0 && !booting"
+          v-else-if="internals.pagination.totalPages.value > 0 && hasRows && !booting"
           v-bind="paginationProps"
           v-model:page="page"
-          :total="total"
+          :total="pagerTotal"
           :items-per-page="internals.pagination.pageSize.value"
           :ui="{
             root: mergeDataListUiClass('nut-dl-pager', undefined, ui.controls),
@@ -360,7 +399,8 @@ function formatCount(value: number) {
             prev: mergeDataListUiClass('nut-dl-pager__btn', undefined, ui.button),
             next: mergeDataListUiClass('nut-dl-pager__btn', undefined, ui.button),
             last: mergeDataListUiClass(
-              `nut-dl-pager__btn ${controlProps.firstLast === false ? 'hidden' : ''}`,
+              // The last page is unknown without an exact total.
+              `nut-dl-pager__btn ${controlProps.firstLast === false || !flags.isExact ? 'hidden' : ''}`,
               undefined,
               ui.button,
             ),
@@ -369,7 +409,7 @@ function formatCount(value: number) {
           <template v-for="control in pagerControls" #[control.slot]>
             <UButton v-bind="control.props" :aria-label="control.label" />
           </template>
-          <template #item="{ item, page: current, pageCount }">
+          <template #item="{ item, page: current }">
             <UButton
               v-if="item.type === 'page'"
               :color="current === item.value ? paginationProps.activeColor : paginationProps.color"
@@ -377,9 +417,10 @@ function formatCount(value: number) {
                 current === item.value ? paginationProps.activeVariant : paginationProps.variant
               "
               :size="paginationProps.size"
-              :label="String(item.value)"
-              :aria-label="t('table.footer.page', { current: item.value, total: pageCount })"
+              :label="pageLabel(item.value)"
+              :aria-label="t('table.footer.page', { current: item.value, total: pageCountLabel })"
               :to="paginationProps.to?.(item.value)"
+              :class="pageLabel(item.value).length > 2 ? 'w-auto px-1.5' : undefined"
               :ui="{ label: 'min-w-5 text-center' }"
               square
             />
