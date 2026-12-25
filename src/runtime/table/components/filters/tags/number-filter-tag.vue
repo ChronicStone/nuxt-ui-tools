@@ -322,7 +322,6 @@ function resolveIncrementConfig(hideStepper: boolean) {
 <template>
   <FilterPopoverShell
     :open="session.isOpen.value"
-    :anchored="!$slots.trigger"
     :embedded="embedded"
     :transitioning="stageTransitioning"
     :content-class="
@@ -346,7 +345,6 @@ function resolveIncrementConfig(hideStepper: boolean) {
       }"
     >
       <TableFilterTrigger
-        :expanded="session.isOpen.value"
         :label="internals.filters.getFilterLabelText({ label: definition.label })"
         :leading-icon="resolveFilterTriggerIcon(definition)"
         :operator="operator"

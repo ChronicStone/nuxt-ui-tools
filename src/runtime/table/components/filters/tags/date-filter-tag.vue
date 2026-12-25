@@ -471,7 +471,6 @@ function areSameCalendarDay(left: CalendarDate | undefined, right: CalendarDate 
 <template>
   <FilterPopoverShell
     :open="session.isOpen.value"
-    :anchored="!$slots.trigger"
     :embedded="embedded"
     :transitioning="stageTransitioning"
     :content-class="
@@ -495,7 +494,6 @@ function areSameCalendarDay(left: CalendarDate | undefined, right: CalendarDate 
       }"
     >
       <TableFilterTrigger
-        :expanded="session.isOpen.value"
         :label="internals.filters.getFilterLabelText({ label: definition.label })"
         :leading-icon="resolveFilterTriggerIcon(definition)"
         :operator="operator"
