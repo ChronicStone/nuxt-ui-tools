@@ -78,6 +78,18 @@ function isPasswordVisibilityConfig(
   return isObject(value)
 }
 
+/**
+ * The popover only follows the field: the input is its anchor, not a trigger, since a text field takes
+ * no `aria-expanded`. The focus stays in the field while it opens.
+ */
+const requirementsContent = computed(() => ({
+  align: 'start' as const,
+  'aria-label': t('form.fields.password.requirements'),
+  onOpenAutoFocus: (event: Event) => event.preventDefault(),
+  side: 'bottom' as const,
+  sideOffset: 8,
+}))
+
 function handleInputBlur(event: FocusEvent) {
   requirementsOpen.value = false
   handleBlur(event)
@@ -96,36 +108,38 @@ const model = computed<string | undefined>({
   <div v-if="bare" class="w-full">
     <UPopover
       :open="requirementsPopover && requirementsOpen && requirements.length > 0"
-      :content="{ align: 'start', side: 'bottom', sideOffset: 8 }"
+      :content="requirementsContent"
       :ui="{ content: 'w-[min(22rem,calc(100vw-2rem))] p-3.5' }"
     >
-      <UInput
-        v-model="model"
-        v-bind="controlProps"
-        class="w-full"
-        :type="inputType"
-        :placeholder="placeholder"
-        :disabled="disabled"
-        @focus="requirementsOpen = true"
-        @blur="handleInputBlur"
-      >
-        <template v-if="visibilityToggleEnabled" #trailing>
-          <UButton
-            type="button"
-            color="neutral"
-            variant="link"
-            :size="controlSize"
-            :icon="visibilityIcon"
-            :aria-label="visibilityLabel"
-            :title="visibilityLabel"
-            :aria-pressed="visible"
-            :disabled="disabled"
-            :ui="{ base: 'p-0' }"
-            @mousedown.prevent
-            @click="visible = !visible"
-          />
-        </template>
-      </UInput>
+      <template #anchor>
+        <UInput
+          v-model="model"
+          v-bind="controlProps"
+          class="w-full"
+          :type="inputType"
+          :placeholder="placeholder"
+          :disabled="disabled"
+          @focus="requirementsOpen = true"
+          @blur="handleInputBlur"
+        >
+          <template v-if="visibilityToggleEnabled" #trailing>
+            <UButton
+              type="button"
+              color="neutral"
+              variant="link"
+              :size="controlSize"
+              :icon="visibilityIcon"
+              :aria-label="visibilityLabel"
+              :title="visibilityLabel"
+              :aria-pressed="visible"
+              :disabled="disabled"
+              :ui="{ base: 'min-h-6 min-w-6 justify-center p-0' }"
+              @mousedown.prevent
+              @click="visible = !visible"
+            />
+          </template>
+        </UInput>
+      </template>
 
       <template #content>
         <FormPasswordRequirements
@@ -145,36 +159,38 @@ const model = computed<string | undefined>({
   <FormFieldShell v-else :field="field" :path="path">
     <UPopover
       :open="requirementsPopover && requirementsOpen && requirements.length > 0"
-      :content="{ align: 'start', side: 'bottom', sideOffset: 8 }"
+      :content="requirementsContent"
       :ui="{ content: 'w-[min(22rem,calc(100vw-2rem))] p-3.5' }"
     >
-      <UInput
-        v-model="model"
-        v-bind="controlProps"
-        class="w-full"
-        :type="inputType"
-        :placeholder="placeholder"
-        :disabled="disabled"
-        @focus="requirementsOpen = true"
-        @blur="handleInputBlur"
-      >
-        <template v-if="visibilityToggleEnabled" #trailing>
-          <UButton
-            type="button"
-            color="neutral"
-            variant="link"
-            :size="controlSize"
-            :icon="visibilityIcon"
-            :aria-label="visibilityLabel"
-            :title="visibilityLabel"
-            :aria-pressed="visible"
-            :disabled="disabled"
-            :ui="{ base: 'p-0' }"
-            @mousedown.prevent
-            @click="visible = !visible"
-          />
-        </template>
-      </UInput>
+      <template #anchor>
+        <UInput
+          v-model="model"
+          v-bind="controlProps"
+          class="w-full"
+          :type="inputType"
+          :placeholder="placeholder"
+          :disabled="disabled"
+          @focus="requirementsOpen = true"
+          @blur="handleInputBlur"
+        >
+          <template v-if="visibilityToggleEnabled" #trailing>
+            <UButton
+              type="button"
+              color="neutral"
+              variant="link"
+              :size="controlSize"
+              :icon="visibilityIcon"
+              :aria-label="visibilityLabel"
+              :title="visibilityLabel"
+              :aria-pressed="visible"
+              :disabled="disabled"
+              :ui="{ base: 'min-h-6 min-w-6 justify-center p-0' }"
+              @mousedown.prevent
+              @click="visible = !visible"
+            />
+          </template>
+        </UInput>
+      </template>
 
       <template #content>
         <FormPasswordRequirements
