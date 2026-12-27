@@ -127,6 +127,7 @@ function humanizeKey(value: string) {
       <template v-if="$slots.empty" #empty="scope"><slot name="empty" v-bind="scope" /></template>
       <template v-if="$slots['empty-table']" #empty-table><slot name="empty-table" /></template>
       <template v-if="$slots['empty-grid']" #empty-grid><slot name="empty-grid" /></template>
+      <template v-if="$slots['empty-board']" #empty-board><slot name="empty-board" /></template>
       <template v-if="$slots.refreshing" #refreshing><slot name="refreshing" /></template>
       <template #after>
         <DataListInfiniteLoader>

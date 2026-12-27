@@ -9,11 +9,10 @@ import type { InfiniteData, QueryKey } from '@tanstack/vue-query'
 import { computed, readonly, ref, shallowRef, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 
-import { isArray, isFunction, isNumber, isObject, isString } from '../../shared/utils/predicate'
+import { isFunction } from '../../shared/utils/predicate'
 import { QUERY_DEFAULTS } from '../constants/query-state'
 import type {
   GenericObject,
-  TableCursorPageResult,
   TableExternalState,
   TableFacetExecutionResult,
   TableFacetsContext,
@@ -21,12 +20,10 @@ import type {
   TableFacetRequestDescriptor,
   TableGlobalFacetDescriptor,
   TableInfiniteQueryDefinition,
-  TableOffsetPageResult,
   TableQueryDefinition,
   TableRemoteFacetSource,
   TableRemoteSourceRequest,
   TableSchemaView,
-  TableSourceExecutionResult,
   TableSourceRequestContext,
   TableRefreshResult,
   TableRuntimeRecord,
@@ -39,22 +36,31 @@ import {
   resolveTableGlobalFacetDescriptors,
   isTableCursorPageResult,
   exactTableCountState,
+  extractEmbeddedFacets,
+  normalizeExternalState,
   paginateClientRows,
-  readTableCountState,
   resolveTableRowId,
+  resolveTableSourceDefinition,
   sortClientRows,
   toTableRemoteSourceRequest,
 } from '../utils'
+import type { TableRuntimeSourceResult } from '../utils'
+import { useTableBoard } from './use-table-board'
+import type { UseTableBoardReturn } from './use-table-board'
+import type { useTableLayout } from './use-table-layout'
 import type { UseTableStartupReturn } from './use-table-startup'
 import type { useTableState } from './use-table-state'
 
 export interface UseTableDataParams {
   schema: ComputedRef<TableSchemaView>
+  layout: ReturnType<typeof useTableLayout>
   state: ReturnType<typeof useTableState>
   startup: UseTableStartupReturn
 }
 
 export interface UseTableDataReturn {
+  /** The board layout's columns and moves; idle in the other layouts. */
+  board: UseTableBoardReturn
   context: ReturnType<typeof useQueries>
   contextData: ComputedRef<TableRuntimeRecord>
   pageContext: ReturnType<typeof useQueries>
@@ -114,12 +120,6 @@ interface CombinedQueryResult {
   isRefetching?: boolean
   refetch: () => Promise<TableRefreshResult>
 }
-
-type TableRuntimeSourceResult =
-  | GenericObject[]
-  | TableSourceExecutionResult
-  | TableOffsetPageResult
-  | TableCursorPageResult
 
 export function useTableData(params: UseTableDataParams): UseTableDataReturn {
   const contextItems = computed(() =>
@@ -217,15 +217,41 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
   }))
   const sourceRequest = computed(() => toTableRemoteSourceRequest(requestContext.value))
 
+  /**
+   * A remote board loads each column on its own, so the table's query rests meanwhile. It only runs
+   * to bring facets a source sends along with its rows, and then asks for a single one.
+   */
+  const isRemoteBoard = computed(
+    () =>
+      remoteSource.value !== null &&
+      Boolean(params.schema.value.board) &&
+      params.layout.activeLayout.value === 'board',
+  )
+  const isMainQueryIdle = computed(
+    () =>
+      isRemoteBoard.value &&
+      !(usesEmbeddedRemoteFacets.value && globalFacetDescriptors.value.length > 0),
+  )
+  const mainRequest = computed<TableSourceRequestContext>(() => {
+    const { pagination } = requestContext.value
+    if (!isRemoteBoard.value || pagination.mode === 'none') return requestContext.value
+    return {
+      ...requestContext.value,
+      pagination:
+        pagination.mode === 'offset'
+          ? { ...pagination, pageIndex: 1, pageSize: 1 }
+          : { ...pagination, pageSize: 1 },
+    }
+  })
+
   const searchParams = requestContext
 
   const dataStaleTime = computed(() => QUERY_DEFAULTS.staleTime.data)
   const isCursorPagination = computed(() => requestPagination.value.mode === 'cursor')
   const sourceDefinition = computed(() =>
-    resolveSourceDefinition({
+    resolveTableSourceDefinition({
       context: contextData.value,
-      request: requestContext.value,
-      sourceRequest: sourceRequest.value,
+      request: mainRequest.value,
       source: params.schema.value.source,
     }),
   )
@@ -237,6 +263,7 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
     : sourceDefinition.value.queryKey
 
   if (
+    !isRemoteBoard.value &&
     isQueryDefinitionEnabled(sourceDefinition.value) &&
     useQueryClient().getQueryData(cachedSourceKey) !== undefined
   ) {
@@ -251,7 +278,7 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
 
       return withEnabled(
         sourceDefinition.value,
-        params.startup.isActive.value && isContextReady.value,
+        params.startup.isActive.value && isContextReady.value && !isMainQueryIdle.value,
         {
           placeholderData: keepPreviousData,
           refetchOnWindowFocus: QUERY_DEFAULTS.refetchOnWindowFocus,
@@ -275,12 +302,11 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
       return withInfiniteEnabled(
         createCursorQueryDefinition({
           context: contextData.value,
-          request: requestContext.value,
-          sourceRequest: sourceRequest.value,
+          request: mainRequest.value,
           revision: params.state.queryState.paginationRevision.value,
           source: params.schema.value.source,
         }),
-        params.startup.isActive.value && isContextReady.value,
+        params.startup.isActive.value && isContextReady.value && !isMainQueryIdle.value,
         {
           refetchOnWindowFocus: QUERY_DEFAULTS.refetchOnWindowFocus,
           staleTime: dataStaleTime.value,
@@ -344,11 +370,16 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
       }),
     }
   })
-  const rawData = computed<TableExternalState>(() =>
-    isCursorPagination.value ? cursorRawData.value : rawDataState.value,
-  )
+  const rawData = computed<TableExternalState>(() => {
+    if (isRemoteBoard.value) return board.data.value
+    return isCursorPagination.value ? cursorRawData.value : rawDataState.value
+  })
   const sourceData = computed<unknown>(() =>
-    isCursorPagination.value ? infiniteQuery.data.value?.pages.at(-1) : query.data.value,
+    isRemoteBoard.value
+      ? undefined
+      : isCursorPagination.value
+        ? infiniteQuery.data.value?.pages.at(-1)
+        : query.data.value,
   )
   const clientFilteredRows = computed(() => {
     if (!params.startup.isActive.value) {
@@ -379,6 +410,7 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
   })
   const data = computed<TableExternalState>(() => {
     if (!params.startup.isActive.value) return { ...exactTableCountState(0), rows: [] }
+    if (board.active.value) return board.data.value
     if (params.schema.value.source.mode !== 'client') return rawData.value
 
     const page = paginateClientRows({
@@ -389,7 +421,7 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
   })
   const selectableRows = computed<GenericObject[]>(() =>
     params.startup.isActive.value
-      ? params.schema.value.source.mode === 'client'
+      ? params.schema.value.source.mode === 'client' && !board.active.value
         ? clientSortedRows.value
         : data.value.rows
       : [],
@@ -431,24 +463,62 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
     return { facets: [] }
   })
 
+  const board = useTableBoard({
+    client: {
+      isFetching: computed(() => query.isFetching.value),
+      isPending: computed(() => query.isPending.value),
+      refetch: () => query.refetch(),
+      rows: clientSortedRows,
+      updatedAt: computed(() => query.dataUpdatedAt.value),
+    },
+    context: contextData,
+    contextReady: isContextReady,
+    facets: {
+      refetch: refetchFacets,
+      result: facets,
+      updatedAt: computed(() => {
+        if (hasRemoteFacetQuery.value) return globalFacetsQuery.dataUpdatedAt.value
+        return isCursorPagination.value
+          ? infiniteQuery.dataUpdatedAt.value
+          : query.dataUpdatedAt.value
+      }),
+    },
+    layout: params.layout,
+    schema: params.schema,
+    startup: params.startup,
+    state: params.state,
+  })
+
+  /** The counts filters show, when the table itself asks for them. */
+  async function refetchFacets() {
+    if (!globalFacetDescriptors.value.length) return
+    if (hasRemoteFacetQuery.value) await globalFacetsQuery.refetch()
+    else if (usesEmbeddedRemoteFacets.value) {
+      await (isCursorPagination.value ? infiniteQuery.refetch() : query.refetch())
+    }
+  }
+
   const pageContextItems = computed(() =>
     (params.schema.value.pageContext ?? []).filter((item) => item?.condition?.() ?? true),
   )
-  const isActiveDataSuccess = computed(() =>
-    isCursorPagination.value ? infiniteQuery.isSuccess.value : query.isSuccess.value,
-  )
-  const isActiveDataFetching = computed(() =>
-    isCursorPagination.value ? infiniteQuery.isFetching.value : query.isFetching.value,
-  )
-  const isActiveDataPending = computed(() =>
-    isCursorPagination.value ? infiniteQuery.isPending.value : query.isPending.value,
-  )
-  const isActiveDataRefetching = computed(() =>
-    isCursorPagination.value ? infiniteQuery.isRefetching.value : query.isRefetching.value,
-  )
-  const activeDataError = computed(() =>
-    isCursorPagination.value ? infiniteQuery.error.value : query.error.value,
-  )
+  /** The request that decides whether the list is loading, loaded or in error. */
+  const activeQuery = computed(() => {
+    if (isRemoteBoard.value) return board.status.value
+    const source = isCursorPagination.value ? infiniteQuery : query
+    return {
+      error: source.error.value,
+      isFetching: source.isFetching.value,
+      isPending: source.isPending.value,
+      isRefetching: source.isRefetching.value,
+      isReplacing: !isCursorPagination.value && query.isPlaceholderData.value,
+      isSuccess: source.isSuccess.value,
+    }
+  })
+  const isActiveDataSuccess = computed(() => activeQuery.value.isSuccess)
+  const isActiveDataFetching = computed(() => activeQuery.value.isFetching)
+  const isActiveDataPending = computed(() => activeQuery.value.isPending)
+  const isActiveDataRefetching = computed(() => activeQuery.value.isRefetching)
+  const activeDataError = computed(() => activeQuery.value.error)
 
   const isPageContextEnabled = computed(
     () =>
@@ -473,7 +543,8 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
         withEnabled(
           item.query({
             context: contextData.value,
-            rows: data.value.rows,
+            /* A move on the board changes no record worth asking about again. */
+            rows: isRemoteBoard.value ? board.sourceRows.value : data.value.rows,
           }),
           isPageContextEnabled.value,
           {
@@ -570,11 +641,7 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
         (!isActiveDataSuccess.value && isDataPending) ||
         (!initialized.value && isPageContextPending.value),
       isRefreshing,
-      isReplacing:
-        !isCursorPagination.value &&
-        query.isPlaceholderData.value &&
-        isDataFetching &&
-        rawData.value.rows.length > 0,
+      isReplacing: activeQuery.value.isReplacing && isDataFetching && rawData.value.rows.length > 0,
       isRevalidating: isActiveDataRefetching.value && rawData.value.rows.length > 0,
       phase: params.startup.phase.value,
     }
@@ -643,6 +710,7 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
     return (...args: Parameters<typeof query.refetch>) => {
       refreshes.value += 1
       params.startup.start()
+      if (isRemoteBoard.value) return board.refresh()
       if (isCursorPagination.value) {
         cursorRowOverrides.value = new Map()
         return infiniteQuery.refetch(...args)
@@ -658,6 +726,11 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
 
   function updateRows(rows: GenericObject[]) {
     if (!rows.length) {
+      return
+    }
+
+    if (isRemoteBoard.value) {
+      board.updateRows(rows)
       return
     }
 
@@ -687,6 +760,7 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
   }
 
   return {
+    board,
     context,
     contextData,
     data,
@@ -712,76 +786,6 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
     status,
     updateRows,
   }
-}
-
-function normalizeExternalState<TValue>(result: TValue): TableExternalState {
-  if (isArray(result)) return { ...exactTableCountState(result.length), rows: result }
-  // Page info first: it says how the server counted, even when a root `rowCount` comes along.
-  if (isTableOffsetPageResult(result)) {
-    return { ...readTableCountState(result.pageInfo), rows: result.rows }
-  }
-  if (isTableExternalState(result)) {
-    return { ...exactTableCountState(result.rowCount), rows: result.rows }
-  }
-
-  return { ...exactTableCountState(0), rows: [] }
-}
-
-function extractEmbeddedFacets<TValue>(result: TValue): TableFacetResult<string>[] | undefined {
-  if (!isObject(result) || !('facets' in result)) {
-    return undefined
-  }
-
-  const { facets } = result
-  if (!isArray(facets)) {
-    return undefined
-  }
-
-  return facets.filter(isTableFacetResult)
-}
-
-/** A `{ rows, rowCount }` result of a source that counted every row. */
-function isTableExternalState<TValue>(value: TValue): value is TValue & TableSourceExecutionResult {
-  if (!isObject(value)) {
-    return false
-  }
-  if (!('rows' in value) || !('rowCount' in value)) {
-    return false
-  }
-
-  return isArray(value.rows) && isNumber(value.rowCount)
-}
-
-function isTableOffsetPageResult<TValue>(value: TValue): value is TValue & TableOffsetPageResult {
-  if (!isObject(value) || !('rows' in value) || !('pageInfo' in value)) {
-    return false
-  }
-  if (!isArray(value.rows) || !isObject(value.pageInfo)) {
-    return false
-  }
-  if (!('mode' in value.pageInfo) || value.pageInfo.mode !== 'offset') {
-    return false
-  }
-  if (!('rowCount' in value.pageInfo)) {
-    return false
-  }
-
-  // `count: 'none'` pages carry a `null` row count.
-  return isNumber(value.pageInfo.rowCount) || value.pageInfo.rowCount === null
-}
-
-function isTableFacetResult<TValue>(value: TValue): value is TValue & TableFacetResult<string> {
-  return (
-    isObject(value) &&
-    'key' in value &&
-    isStringKey(value.key) &&
-    'options' in value &&
-    isArray(value.options)
-  )
-}
-
-function isStringKey<TValue>(value: TValue): value is TValue & string {
-  return isString(value)
 }
 
 function sameExternalState(left: TableExternalState, right: TableExternalState) {
@@ -857,25 +861,13 @@ function isRemoteFacetQuery<
   return isFunction(value)
 }
 
-function resolveSourceDefinition(options: {
-  source: TableSchemaView['source']
-  request: TableSourceRequestContext
-  sourceRequest: TableRemoteSourceRequest
-  context: TableRuntimeRecord
-}): TableQueryDefinition<TableRuntimeSourceResult> {
-  return options.source.mode === 'remote'
-    ? options.source.query(options.sourceRequest, options.context)
-    : options.source.query({ ...options.request, context: options.context })
-}
-
 function createCursorQueryDefinition(options: {
   source: TableSchemaView['source']
   request: TableSourceRequestContext
-  sourceRequest: TableRemoteSourceRequest
   context: TableRuntimeRecord
   revision: number
 }): TableInfiniteQueryDefinition<TableRuntimeSourceResult> {
-  const firstPageDefinition = resolveSourceDefinition(options)
+  const firstPageDefinition = resolveTableSourceDefinition(options)
   const { pagination } = options.request
   if (pagination.mode !== 'cursor') {
     throw new Error('Cursor query definitions require cursor pagination.')
@@ -891,19 +883,10 @@ function createCursorQueryDefinition(options: {
     },
     initialPageParam: null,
     async queryFn(queryContext) {
-      const definition = resolveSourceDefinition({
+      const definition = resolveTableSourceDefinition({
         ...options,
         request: {
           ...options.request,
-          pagination: {
-            count: pagination.count,
-            cursor: queryContext.pageParam,
-            mode: 'cursor',
-            pageSize: pagination.pageSize,
-          },
-        },
-        sourceRequest: {
-          ...options.sourceRequest,
           pagination: {
             count: pagination.count,
             cursor: queryContext.pageParam,

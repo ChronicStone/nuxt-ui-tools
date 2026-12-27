@@ -33,7 +33,7 @@ const props = withDefaults(
     ui?: DataListSortMenuUi
     props?: DataListSortMenuProps
   }>(),
-  { layouts: () => ['grid'] },
+  { layouts: () => ['grid', 'board'] },
 )
 const internals = useTableInternals()
 const dataListUi = useDataListUi()
@@ -55,7 +55,8 @@ const resolvedUi = computed<DataListSortMenuUi>(() => ({
 /** Summary rows have no column headers to sort by, so the menu stands in for them. */
 const visible = computed(
   () =>
-    props.layouts.includes(internals.controls.tableLayout.value) ||
+    (props.layouts.includes(internals.controls.tableLayout.value) &&
+      (internals.controls.tableLayout.value !== 'board' || boardSortKeys.value.length > 0)) ||
     (internals.rowSummary.active.value && sortKeys.value.length > 0),
 )
 const triggerControlProps = computed(() =>
@@ -80,7 +81,10 @@ const sheetTriggerProps = computed(() =>
 )
 const sortLabels = computed(() => {
   const labels = new Map<string, string>()
-  for (const option of internals.schema.value.grid?.sortOptions ?? []) {
+  for (const option of [
+    ...(internals.schema.value.grid?.sortOptions ?? []),
+    ...(internals.schema.value.board?.sortOptions ?? []),
+  ]) {
     labels.set(option.key, isString(option.label) ? option.label : String(option.label()))
   }
   for (const column of internals.tableColumns.runtimeColumns.value) {
@@ -88,8 +92,18 @@ const sortLabels = computed(() => {
       labels.set(column.sortableKey, column.label)
     }
   }
+  if (manualKey.value) labels.set(manualKey.value, t('table.board.manualOrder'))
   return labels
 })
+/** The board's hand-made order: a key like the others, with no direction to choose. */
+const manualKey = computed(() =>
+  internals.controls.tableLayout.value === 'board'
+    ? internals.schema.value.board?.manualOrder
+    : undefined,
+)
+const isManual = computed(
+  () => manualKey.value !== undefined && activeKey.value === manualKey.value,
+)
 const activeKey = computed(() => internals.tableColumns.sortingState.value.key)
 const activeDirection = computed(() => internals.tableColumns.sortingState.value.dir)
 const directionIcon = computed(() =>
@@ -100,11 +114,22 @@ const directionIcon = computed(() =>
 const gridSortKeys = computed(() =>
   (internals.schema.value.grid?.sortOptions ?? []).map((option) => option.key),
 )
-const sortKeys = computed(() =>
-  internals.controls.tableLayout.value === 'grid' && gridSortKeys.value.length
-    ? gridSortKeys.value
-    : [...new Set([...internals.tableColumns.sortKeys.value, ...gridSortKeys.value])],
-)
+const boardSortKeys = computed(() => [
+  ...(manualKey.value ? [manualKey.value] : []),
+  ...(internals.schema.value.board?.sortOptions ?? [])
+    .map((option) => option.key)
+    .filter((key) => key !== manualKey.value),
+])
+const sortKeys = computed(() => {
+  const layout = internals.controls.tableLayout.value
+  if (layout === 'board' && boardSortKeys.value.length) return boardSortKeys.value
+  if (layout === 'grid' && gridSortKeys.value.length) return gridSortKeys.value
+  return [...new Set([...internals.tableColumns.sortKeys.value, ...gridSortKeys.value])]
+})
+function selectKey(key: string) {
+  if (key === manualKey.value) internals.tableColumns.setSorting({ dir: 'asc', key })
+  else internals.tableColumns.setSortKey(key)
+}
 const activeLabel = computed(() =>
   activeKey.value ? (sortLabels.value.get(activeKey.value) ?? humanize(activeKey.value)) : null,
 )
@@ -150,7 +175,8 @@ function humanize(value: string) {
         :labels="sortLabels"
         :active-key="activeKey"
         :active-direction="activeDirection"
-        @select-key="internals.tableColumns.setSortKey($event)"
+        :directionless-key="manualKey"
+        @select-key="selectKey"
         @select-direction="internals.tableColumns.setSortDirection($event)"
       />
     </template>
@@ -199,7 +225,7 @@ function humanize(value: string) {
             activeLabel
           }}</span>
           <UIcon
-            v-if="activeLabel"
+            v-if="activeLabel && !isManual"
             :name="activeDirection === 'asc' ? 'i-lucide-arrow-up' : 'i-lucide-arrow-down'"
             class="size-3.5 text-primary"
           />
@@ -214,7 +240,8 @@ function humanize(value: string) {
         :labels="sortLabels"
         :active-key="activeKey"
         :active-direction="activeDirection"
-        @select-key="internals.tableColumns.setSortKey($event)"
+        :directionless-key="manualKey"
+        @select-key="selectKey"
         @select-direction="internals.tableColumns.setSortDirection($event)"
       />
     </template>

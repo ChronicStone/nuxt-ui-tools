@@ -22,6 +22,13 @@ grid: {
 }
 ```
 
+```ts
+board: {
+  manualOrder: 'rank', // the default sort, listed first as « Manual order »
+  sortOptions: [{ key: 'amount', label: 'Amount' }],
+}
+```
+
 ## Composite Sort Key
 
 ```ts

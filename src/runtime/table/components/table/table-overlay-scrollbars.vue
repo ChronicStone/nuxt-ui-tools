@@ -6,7 +6,14 @@ import { useDataListOverlayInset } from '../../composables/use-data-list-overlay
 const MIN_THUMB = 28
 const TRACK_INSET = 4
 
-const props = defineProps<{ target: HTMLElement | null }>()
+const props = defineProps<{
+  target: HTMLElement | null
+  /**
+   * Keeps the horizontal bar in view while there is something to scroll to, larger and with a track
+   * that answers a click. A mouse has no other way to reach what is past the edge.
+   */
+  horizontalPinned?: boolean
+}>()
 
 // The selection bar floats over the bottom of the rows: the bars end above it, not under it.
 const overlayInset = useDataListOverlayInset()
@@ -166,6 +173,22 @@ function startDrag(axis: 'vertical' | 'horizontal', event: PointerEvent) {
   window.addEventListener('pointercancel', onUp)
 }
 
+/** A press beside the thumb goes one screen towards it, as on a native bar. */
+function pageTowards(event: PointerEvent) {
+  const el = props.target
+  if (!el || !(event.currentTarget instanceof HTMLElement)) {
+    return
+  }
+  event.preventDefault()
+  const pressed = event.clientX - event.currentTarget.getBoundingClientRect().left
+  const direction = pressed < horizontalThumb.value.offset ? -1 : 1
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  el.scrollBy({
+    behavior: reduced ? 'auto' : 'smooth',
+    left: direction * el.clientWidth * 0.8,
+  })
+}
+
 function onEnter() {
   return (hovered.value = true)
 }
@@ -242,8 +265,16 @@ defineExpose({ measure: schedule })
   <div
     v-if="hasHorizontal"
     :style="{ bottom: `${3 + lift}px` }"
-    class="nut-dl-sb nut-dl-sb--x [pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] absolute right-2 left-1 z-[6] h-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none"
-    :class="{ 'pointer-events-auto! opacity-100': visible }"
+    class="nut-dl-sb nut-dl-sb--x absolute z-[6]"
+    :class="
+      horizontalPinned
+        ? 'inset-x-0 h-2'
+        : [
+            '[pointer-events:var(--nut-table-scrollbar-idle-pointer-events)] right-2 left-1 h-(--nut-table-scrollbar-size) opacity-(--nut-table-scrollbar-idle-opacity) transition-opacity duration-200 ease-out motion-reduce:transition-none',
+            { 'pointer-events-auto! opacity-100': visible },
+          ]
+    "
+    @pointerdown.self="pageTowards"
   >
     <span
       class="absolute top-0 left-0 h-full rounded-full bg-(--nut-scrollbar-thumb) transition-colors duration-150 will-change-transform hover:bg-(--nut-scrollbar-thumb-hover)"

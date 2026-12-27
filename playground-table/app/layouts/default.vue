@@ -17,6 +17,7 @@ const nav = [
   {
     items: [
       { icon: 'i-lucide-building-2', label: 'Comptes', to: '/accounts' },
+      { icon: 'i-lucide-file-text', label: 'Contrats', to: '/contracts' },
       { icon: 'i-lucide-scroll-text', label: 'Journal d’audit', to: '/audit' },
       { icon: 'i-lucide-activity', label: 'Événements', to: '/events' },
     ],

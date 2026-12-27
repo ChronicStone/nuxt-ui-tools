@@ -36,7 +36,11 @@ export function useTableSelection(options: UseTableSelectionParams) {
       return mode
     }
 
-    return hasConfiguredTableActions(options.schema.value)
+    const { board } = options.queryContent
+    return (
+      hasConfiguredTableActions(options.schema.value) ||
+      (board.active.value && board.isMovable.value)
+    )
   })
   const selectionScope = computed<'page' | 'all'>(() => {
     if (options.schema.value.source.mode === 'remote') {

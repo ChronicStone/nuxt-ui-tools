@@ -5,6 +5,7 @@ Current layout surface:
 - `defaultLayout`
 - `table`
 - `grid`
+- `board`: one column per value of a field, cards moved by drag; see `board.md`
 
 ## Default Layout
 
@@ -79,7 +80,7 @@ When the active layout changes, the table runtime keeps using the same table ins
 
 ## Responsive Layouts
 
-`table.enabled` and `grid.enabled` accept responsive values. Disabling the table below a breakpoint switches phones to the grid while desktop keeps the table and the layout toggle:
+`table.enabled`, `grid.enabled` and `board.enabled` accept responsive values. Disabling the table below a breakpoint switches phones to the grid while desktop keeps the table and the layout toggle:
 
 ```ts
 table: {

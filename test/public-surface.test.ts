@@ -62,4 +62,12 @@ describe('public package surface', () => {
     expect(componentsSource).toContain("'ViewToggle'")
     expect(part).toContain('rowSummary')
   })
+
+  it('registers the board as a part, and loads its drag library on demand', () => {
+    const renderer = readRepositoryFile('src/runtime/table/components/board/board-renderer.vue')
+
+    expect(readRepositoryFile('src/components.ts')).toContain("'Board'")
+    expect(renderer).toContain("import('./board-drag')")
+    expect(renderer).not.toContain('@atlaskit')
+  })
 })

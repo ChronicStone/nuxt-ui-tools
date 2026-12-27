@@ -223,6 +223,9 @@
     "dev:prepare:table": "nuxt-module-build build --stub && nuxt-module-build prepare && nuxt prepare playground-table"
   },
   "dependencies": {
+    "@atlaskit/pragmatic-drag-and-drop": "4.0.2",
+    "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "3.2.3",
+    "@atlaskit/pragmatic-drag-and-drop-hitbox": "3.0.1",
     "@nuxt/kit": "4.5.2",
     "@regle/core": "1.29.3",
     "@regle/rules": "1.29.3",

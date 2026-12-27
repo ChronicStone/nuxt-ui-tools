@@ -38,7 +38,7 @@ Set `size="xs" | "sm" | "md" | "lg" | "xl"` on `UiDataList` or `UiDataListRoot` 
 </UiDataListRoot>
 ```
 
-Public parts include search, filter tags, add/clear/panel filters, result count, refresh, column panel, sort menu, layout switch, view toggle, content, forced table/grid renderers, offset pagination, and cursor infinite loading.
+Public parts include search, filter tags, add/clear/panel filters, result count, refresh, column panel, sort menu, layout switch, view toggle, content, forced table/grid/board renderers, offset pagination, and cursor infinite loading.
 
 `UiDataListFilterPanel` accepts `mode="panel"` for a raw inline panel and
 `commit-mode="live" | "submit"` for its filter update contract. Action surfaces
@@ -77,13 +77,13 @@ Each popup-backed filter tag can replace its trigger without replacing the filte
 
 ## State slots
 
-`UiDataListContent` exposes `initial-loading` (`loading` remains an alias), `empty`, `error`, `refreshing`, `content`, `table`, `grid`, `before`, and `after`. Those states work for offset, cursor, and unpaginated data.
+`UiDataListContent` exposes `initial-loading` (`loading` remains an alias), `empty`, `error`, `refreshing`, `content`, `table`, `grid`, `board`, `before`, and `after`. Those states work for offset, cursor, and unpaginated data.
 
 The `empty` slot receives `layout`, `refresh`, `hasActiveQuery`, and `clearQuery`. Use `hasActiveQuery` to distinguish a truly empty collection from a search or filter with no matches; `clearQuery` clears both the search term and active UI filters without coupling the empty-state component to the table instance.
 
 A list with no record at all shows the schema's `empty` copy and first action (see `layouts.md`), in the table, summary rows, and the grid. A list hidden by a search or a filter shows a reset button instead. Style that button with `ui.table.ui.emptyAction`.
 
-`UiDataListInfiniteLoader` separately exposes `loading`, `error`, and `end`, so a failed next page keeps already loaded content visible. The default `<UiDataList />` forwards `initial-loading`, `loading`, `empty`, `empty-table`, `empty-grid`, `error`, `refreshing`, `loading-more`, `load-more-error`, and `end`.
+`UiDataListInfiniteLoader` separately exposes `loading`, `error`, and `end`, so a failed next page keeps already loaded content visible. The default `<UiDataList />` forwards `initial-loading`, `loading`, `empty`, `empty-table`, `empty-grid`, `empty-board`, `error`, `refreshing`, `loading-more`, `load-more-error`, and `end`.
 
 `UiDataListPagination` can be replaced through its default slot, or customized in pieces through `selected-count`, `page-size`, `page-count`, `view-toggle`, and `navigation`.
 

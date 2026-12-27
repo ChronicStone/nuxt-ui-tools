@@ -25,6 +25,9 @@ import type {
 } from '../../types'
 import { mergeDataListProps, mergeDataListUiClass } from '../../utils'
 import { resolveTableActionLabel } from '../../utils/actions'
+import BoardMoveMark from '../board/board-move-mark.vue'
+import { useBoardMoveMenu } from '../board/board-move-menu'
+import BoardMoveState from '../board/board-move-state.vue'
 import DataListSelectionSheet from './data-list-selection-sheet.vue'
 
 const props = withDefaults(
@@ -78,6 +81,13 @@ const dismissProps = computed(() =>
 )
 
 const actions = computed(() => internals.actions.bulkActions.value)
+/** On a board, the selection can change column from here too. It never reaches cards not loaded. */
+const move = useBoardMoveMenu({
+  onMoved: () => internals.selection.clearSelection(),
+  rowIds: () => internals.selection.selectedKeys.value,
+})
+const movable = computed(() => move.available.value && bulkScope.value === 'selection')
+const shown = computed(() => selectedCount.value > 0 && (actions.value.length > 0 || movable.value))
 const selectedCount = computed(() => internals.selection.selectedCount.value)
 const matchingCount = computed(() => internals.pagination.rowCount.value)
 /** `10,000+` when the server capped its count: "all results" never claims fewer rows than match. */
@@ -87,6 +97,7 @@ const formattedMatching = computed(() =>
 const scopeEnabled = computed(
   () =>
     props.scope &&
+    actions.value.length > 0 &&
     internals.schema.value.selection?.scope !== 'page' &&
     !isNullish(matchingCount.value) &&
     matchingCount.value > 0,
@@ -160,6 +171,7 @@ watch(
     selectedCount.value > 0,
     isMobile.value,
     maxVisible.value,
+    movable.value,
     actions.value.map((action) => resolveTableActionLabel(action.definition.label)).join('\n'),
   ],
   () => void fit(),
@@ -205,7 +217,7 @@ onBeforeUnmount(() => {
 <template>
   <Transition name="nut-dl-selbar">
     <div
-      v-if="selectedCount > 0 && actions.length"
+      v-if="shown"
       ref="rootElement"
       :class="
         mergeDataListUiClass(
@@ -310,6 +322,35 @@ onBeforeUnmount(() => {
                 )
               "
             >
+              <UDropdownMenu
+                v-if="movable"
+                :items="move.items.value"
+                :content="{ side: 'top', align: 'start', sideOffset: 8 }"
+                :modal="false"
+                :ui="{ content: 'min-w-56', item: 'gap-2 text-[13px]' }"
+              >
+                <UButton
+                  v-bind="actionProps"
+                  icon="i-lucide-arrow-right-left"
+                  trailing-icon="i-lucide-chevron-up"
+                  :label="move.label.value"
+                  :ui="{
+                    base: mergeDataListUiClass(
+                      'nut-dl-selbar__action nut-dl-selbar__move h-8 shrink-0 px-2.5 text-[12.5px] font-medium text-inverted/90 hover:bg-white/12 hover:text-inverted active:bg-white/16 active:text-inverted data-[state=open]:bg-white/16',
+                      undefined,
+                      ui.action,
+                    ),
+                    leadingIcon: 'size-3.5',
+                    trailingIcon: 'size-3.5 opacity-60',
+                  }"
+                />
+                <template #board-column-leading="{ item }">
+                  <BoardMoveMark :item="item" />
+                </template>
+                <template #board-column-trailing="{ item }">
+                  <BoardMoveState :item="item" />
+                </template>
+              </UDropdownMenu>
               <template v-for="action in visibleActions" :key="action.definition.key">
                 <slot name="action" v-bind="action">
                   <UButton

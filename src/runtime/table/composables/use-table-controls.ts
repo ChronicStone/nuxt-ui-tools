@@ -24,8 +24,6 @@ export function useTableControls(options: UseTableControlsParams) {
   const columnsPanelSearch = ref<string>('')
 
   const tableLayout = options.layout.activeLayout
-  const { gridEnabled } = options.layout
-  const { tableEnabled } = options.layout
   const rawControls = {
     actions: responsiveControl('actions'),
     columns: responsiveControl('columns'),
@@ -48,27 +46,23 @@ export function useTableControls(options: UseTableControlsParams) {
       Boolean(options.schema.value.filters?.ui?.length),
     layout:
       Boolean(rawControls.layout[tableLayout.value].value) &&
-      gridEnabled.value &&
-      tableEnabled.value,
+      options.layout.available.value.length > 1,
     refresh: Boolean(rawControls.refresh[tableLayout.value].value),
     /* Summary rows have no column headers to sort by, so the menu stands in for them. */
     sort:
       Boolean(rawControls.sort[tableLayout.value].value) &&
-      ((tableLayout.value === 'grid' && Boolean(options.schema.value.grid?.sortOptions?.length)) ||
-        options.rowSummary.active.value),
+      (hasSortOptions(tableLayout.value) || options.rowSummary.active.value),
     summary:
       Boolean(rawControls.summary[tableLayout.value].value) && options.rowSummary.available.value,
   }))
-  const layoutState = computed(() => {
-    const available: TableLayout[] = []
-    if (options.layout.tableEnabled.value) {
-      available.push('table')
-    }
-    if (options.layout.gridEnabled.value) {
-      available.push('grid')
-    }
-    return { active: tableLayout.value, available }
-  })
+  const layoutState = computed(() => ({
+    active: tableLayout.value,
+    available: options.layout.available.value,
+  }))
+
+  function hasSortOptions(layout: TableLayout) {
+    return layout !== 'table' && Boolean(options.schema.value[layout]?.sortOptions?.length)
+  }
 
   function setTableLayout(layout: TableLayout) {
     options.layout.activeLayout.value = layout
@@ -76,6 +70,7 @@ export function useTableControls(options: UseTableControlsParams) {
 
   function responsiveControl(key: keyof TableControlsSchema) {
     return {
+      board: useResponsiveValue(() => resolveControl(key, 'board'), 'boolean'),
       grid: useResponsiveValue(() => resolveControl(key, 'grid'), 'boolean'),
       table: useResponsiveValue(() => resolveControl(key, 'table'), 'boolean'),
     }
@@ -94,12 +89,10 @@ export function useTableControls(options: UseTableControlsParams) {
   return {
     columnsPanelOpen,
     columnsPanelSearch,
-    gridEnabled,
     headerControls,
     layoutState,
     rawControls,
     setTableLayout,
-    tableEnabled,
     tableLayout,
   }
 }

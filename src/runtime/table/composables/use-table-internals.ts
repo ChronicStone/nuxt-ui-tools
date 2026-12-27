@@ -36,6 +36,7 @@ function createTableInternals<TSchema>(options: { rawSchema: MaybeComputedRef<TS
     schema,
   })
   const queryContent = useTableData({
+    layout,
     schema,
     startup,
     state,

@@ -665,6 +665,38 @@ export default defineUiToolsLocale<Messages>({
       },
     },
     table: {
+      board: {
+        announce: {
+          cancelled: 'Déplacement annulé',
+          instructions: 'Appuyez sur Espace pour déplacer la carte.',
+          moved: '{label} : déplacement vers {column}',
+          overColumn: '{column}, position {position}',
+          overPosition: 'Position {position} sur {total}',
+          overRefused: '{column} : {reason}',
+          pickedUp:
+            '{label} : prêt à déplacer. Flèches pour choisir la place, Espace pour déposer, Échap pour annuler.',
+          returned: '{label} : le déplacement n’a pas été enregistré, retour à sa place.',
+        },
+        cards: '{count} carte | {count} cartes',
+        collapse: 'Replier {label}',
+        create: 'Ajouter dans {label}',
+        currentColumn: 'Colonne actuelle',
+        empty: 'Aucune carte',
+        expand: 'Déplier {label}',
+        keys: {
+          cancel: 'annuler',
+          column: 'colonne',
+          drop: 'déposer',
+          position: 'position',
+        },
+        loadError: 'Chargement impossible',
+        manualOrder: 'Ordre manuel',
+        moveTo: 'Déplacer vers',
+        notSaved: 'Déplacement non enregistré',
+        refused: 'Impossible ici',
+        retry: 'Réessayer',
+        saving: 'Enregistrement…',
+      },
       columnsMenu: {
         clearSort: 'Ne plus trier',
         hideColumn: 'Masquer la colonne',
@@ -784,6 +816,7 @@ export default defineUiToolsLocale<Messages>({
         rowsSelected: '{selected} ligne(s) sélectionnée(s) sur {total}.',
       },
       header: {
+        boardView: 'Vue kanban',
         gridView: 'Vue grille',
         refreshData: 'Actualiser les données',
         summaryView: 'Vue liste',

@@ -9,7 +9,7 @@ It is the best current example of how this repository wants complex feature doma
 The table domain owns:
 
 - schema-driven data-list configuration
-- table and grid presentation modes
+- table, grid and board presentation modes
 - URL-backed table state
 - column and filter definitions
 - selection, actions, controls, and context-aware interactions
@@ -61,6 +61,9 @@ When you need the fastest understanding of current table wiring, start there.
 - row groups (groups of the loaded rows, fold state, fold motion): `use-table-groups.ts`, with the
   pure grouping in `utils/groups.ts`; the data stays flat and header rows exist only in what the
   table renders (`displayRows`) and in the grid's chunks
+- board (one query per open column, folds, moves): `use-table-board.ts`, created by
+  `use-table-data.ts`; the optimistic moves live in `use-table-board-moves.ts`, with the pure replay
+  in `utils/board/moves.ts` and the requests in `utils/board/{columns,request}.ts`
 - selection:
   `use-table-selection.ts`
 - columns:
@@ -89,6 +92,28 @@ This is where config/registry-driven behavior should live when the feature has m
   `src/runtime/table/components/DataList.vue`
 - layout/table/grid renderers under:
   `components/*`
+
+### Board rules
+
+- A move never edits the query cache. It joins a list that is replayed over whatever the source last
+  returned, and leaves the list once both columns were fetched after the save and agree with it.
+- Every way to move a card ends in `board.move(...)`: drag, keyboard, menus, `table.board.move`.
+  Feedback (highlight, announcement, clearing the selection) follows its `moved` signal in
+  `components/board/board-moving.ts`, so a new way to move needs nothing more.
+- `components/board/board-drag.ts` is the only file that knows the drag library. It is imported on
+  demand, and `src/module.ts` lists the library's entry points for Vite: they are reached from
+  inside `node_modules` and depend on CommonJS files. A new entry point must be added there, and
+  checked with a packed install, because the playground resolves it without the list.
+- A filter on the `groupBy` field narrows the open columns. On a movable board the values it leaves
+  out stay as folded columns (`filteredOut`) that take drops; opening one adds its value to the
+  filter.
+- Columns share the free width between `TABLE_BOARD_GEOMETRY.column` and `columnMax`. Spacing an app
+  may change belongs in `TABLE_BOARD_SLOT_CLASSES`, not in the stylesheet: unlayered CSS beats
+  `ui.board.ui`.
+- The board pins its horizontal bar (`horizontalPinned`): the table shows it on hover only, which a
+  mouse without a trackpad would not find.
+- `board-mark.vue` draws a column's icon or dot, in its colour, everywhere a column is named.
+- Reloads after a move are silent: `status.isFetching` stays false for them.
 
 ## Current Architecture Flow
 

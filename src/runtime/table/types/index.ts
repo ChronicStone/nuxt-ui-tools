@@ -1,4 +1,5 @@
 export type * from './actions'
+export type * from './board'
 export type * from './columns'
 export type * from './context'
 export type * from './data-list'

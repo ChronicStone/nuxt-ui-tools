@@ -53,6 +53,7 @@ Use these references depending on the question:
 - `url-state.md`
 - `schema-surface.md`
 - `layouts.md`
+- `board.md`
 - `pagination.md`
 - `sorting.md`
 - `filters.md`

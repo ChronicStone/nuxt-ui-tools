@@ -4,7 +4,7 @@ Table state is persisted in query params.
 
 Current URL keys used by the table runtime are:
 
-- layout: `l`
+- layout: `l` (`table`, `grid` or `board`)
 - pagination page index: `p.page`
 - pagination page size: `p.size`
 - sorting key: `s.key`
@@ -30,6 +30,8 @@ This means:
 - sorted by `hiredAt`
 - descending order
 - search query `emma`
+
+A board adds nothing of its own: folded columns are remembered in local storage, and going back to the table lands on the page it was left on.
 
 ## Filter Serialization
 

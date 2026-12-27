@@ -16,6 +16,7 @@ defineTableSchema({
   filters,
   table,
   grid,
+  board,
   selection,
   actions,
   toolbarActions,
@@ -52,7 +53,7 @@ In most setups you will use:
 - `filters`
 - `pagination`
 - `table`
-- optionally `grid`
+- optionally `grid` or `board`
 
 ## Record Names And First Use
 

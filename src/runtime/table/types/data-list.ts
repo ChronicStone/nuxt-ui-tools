@@ -499,6 +499,34 @@ export interface DataListSearchConfig extends DataListPartConfig<
   width?: string
 }
 
+/** UI slots rendered by the board layout. */
+export interface DataListBoardUi {
+  root?: DataListUiClass
+  /** The strip that holds the columns and scrolls sideways. */
+  columns?: DataListUiClass
+  column?: DataListUiClass
+  /** A folded column. */
+  rail?: DataListUiClass
+  header?: DataListUiClass
+  dot?: DataListUiClass
+  title?: DataListUiClass
+  count?: DataListUiClass
+  summary?: DataListUiClass
+  /** The part of a column that scrolls. */
+  body?: DataListUiClass
+  card?: DataListUiClass
+  leading?: DataListUiClass
+  cardTitle?: DataListUiClass
+  details?: DataListUiClass
+  footer?: DataListUiClass
+  /** The line under a card whose move was refused. */
+  failure?: DataListUiClass
+  empty?: DataListUiClass
+  /** The column names a phone shows above the board. */
+  tabs?: DataListUiClass
+  tab?: DataListUiClass
+}
+
 /**
  * Page-wide defaults for the granular DataList components.
  *
@@ -534,6 +562,7 @@ export interface DataListUiConfig {
   table?: DataListTableConfig
   summary?: DataListPartConfig<DataListSummaryUi>
   grid?: DataListGridConfig
+  board?: DataListPartConfig<DataListBoardUi>
   pagination?: DataListPartConfig<DataListPaginationUi, DataListPaginationProps>
   infiniteLoader?: DataListPartConfig<DataListInfiniteLoaderUi, DataListInfiniteLoaderProps>
   selectionActions?: DataListPartConfig<DataListSelectionActionsUi, DataListSelectionActionsProps>

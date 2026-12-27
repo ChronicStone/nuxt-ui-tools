@@ -6,8 +6,54 @@ export interface UiToolsTableMessages {
     /** Names the table layout, and the toggle that leaves summary rows for the table. */
     tableView: string
     gridView: string
+    boardView: string
     /** Toggle that brings summary rows back from the table. */
     summaryView: string
+  }
+  /** The board layout. */
+  board: {
+    /** Cards seen as a number: "{count} card | {count} cards". */
+    cards: string
+    collapse: string
+    /** The « + » of a column: "Add to {label}". */
+    create: string
+    currentColumn: string
+    /** A column without cards. */
+    empty: string
+    expand: string
+    loadError: string
+    /** The sort in which cards are arranged by hand. */
+    manualOrder: string
+    moveTo: string
+    /** Under a card whose move could not be saved. */
+    notSaved: string
+    /** Over a column that takes none of the held cards, when `canMove` gives no reason. */
+    refused: string
+    retry: string
+    saving: string
+    /** What the keys do while a card is held from the keyboard. */
+    keys: {
+      cancel: string
+      column: string
+      drop: string
+      position: string
+    }
+    /** Read aloud by screen readers. */
+    announce: {
+      cancelled: string
+      /** "Press Space to pick the card up." */
+      instructions: string
+      /** "{label} moved to {column}". */
+      moved: string
+      /** "{column}, position {position}". */
+      overColumn: string
+      /** "Position {position} of {total}". */
+      overPosition: string
+      /** "{column}: {reason}". */
+      overRefused: string
+      pickedUp: string
+      returned: string
+    }
   }
   /** A row count the server did not count exactly; `{count}` is the formatted number. */
   count: {

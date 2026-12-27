@@ -1,6 +1,6 @@
 ---
 name: nuxt-ui-tools-table
-description: Use this skill when building or debugging table usage with nuxt-ui-tools as a package consumer. Covers defineTableSchema, useTable, DataList, granular composition, columns, filters, sorting, offset or cursor loading, layouts, summary rows on phones, first-use empty states, actions, selection, accessible row names, context, and URL state with concrete examples.
+description: Use this skill when building or debugging table usage with nuxt-ui-tools as a package consumer. Covers defineTableSchema, useTable, DataList, granular composition, columns, filters, sorting, offset or cursor loading, layouts, kanban board with drag and drop, summary rows on phones, first-use empty states, actions, selection, accessible row names, context, and URL state with concrete examples.
 ---
 
 # nuxt-ui-tools Table
@@ -19,6 +19,7 @@ Use this skill for package-consumer tasks involving:
 - cursor infinite loading and no-pagination mode
 - tree rows (`table.tree`) and the `expansion` API
 - row groups (`table.groupBy`, `grid.groupBy`)
+- boards (`board`): columns, moving cards, optimistic saves, manual order
 - summary rows (`table.summary`) and the view toggle for phones
 - first-use empty states (`empty`) and record names for assistive technology (`rowLabel`)
 - touch targets below the `md` breakpoint (`ui.mobile`)
@@ -35,6 +36,7 @@ Then use the focused references:
 - `skills/consumer/table/references/url-state.md`
 - `skills/consumer/table/references/schema-surface.md`
 - `skills/consumer/table/references/layouts.md`
+- `skills/consumer/table/references/board.md`
 - `skills/consumer/table/references/pagination.md`
 - `skills/consumer/table/references/sorting.md`
 - `skills/consumer/table/references/filters.md`

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import UIcon from '@nuxt/ui/components/Icon.vue'
+import { computed } from 'vue'
 
 import { useUiToolsLocale } from '#ui-tools/i18n'
 
@@ -10,6 +11,8 @@ const props = withDefaults(
     activeKey?: string
     activeDirection?: 'asc' | 'desc'
     compact?: boolean
+    /** A key sorted one way only: no arrow beside it, and no direction to choose while it is active. */
+    directionlessKey?: string
   }>(),
   { compact: false },
 )
@@ -18,6 +21,9 @@ const emit = defineEmits<{
   selectDirection: [direction: 'asc' | 'desc']
 }>()
 const { t } = useUiToolsLocale()
+const directional = computed(
+  () => props.directionlessKey === undefined || props.activeKey !== props.directionlessKey,
+)
 
 function labelFor(key: string) {
   return props.labels.get(key) ?? humanize(key)
@@ -42,7 +48,7 @@ function humanize(value: string) {
     >
       {{ t('table.filters.sheet.sortBy') }}
     </div>
-    <div :class="compact ? 'px-1' : 'px-[10px]'">
+    <div :class="[compact ? 'px-1' : 'px-[10px]', directional ? '' : compact ? 'pb-1' : 'pb-3']">
       <button
         v-for="key in keys"
         :key="key"
@@ -66,13 +72,13 @@ function humanize(value: string) {
         />
         <span class="min-w-0 flex-1 truncate">{{ labelFor(key) }}</span>
         <UIcon
-          v-if="activeKey === key"
+          v-if="activeKey === key && key !== directionlessKey"
           :name="activeDirection === 'asc' ? 'i-lucide-arrow-up' : 'i-lucide-arrow-down'"
           class="size-3.5 text-muted"
         />
       </button>
     </div>
-    <div class="w-full min-w-0" :class="compact ? 'mt-1.5 px-1' : 'mt-2'">
+    <div v-if="directional" class="w-full min-w-0" :class="compact ? 'mt-1.5 px-1' : 'mt-2'">
       <div
         class="nut-dl-sort__caption border-t border-default font-semibold tracking-[0.06em] text-dimmed uppercase"
         :class="compact ? 'px-1.5 pt-2 pb-1 text-[10.5px]' : 'px-5 pt-4 pb-2 text-[11px]'"
@@ -81,6 +87,7 @@ function humanize(value: string) {
       </div>
     </div>
     <div
+      v-if="directional"
       class="nut-dl-sort__dir-wrap w-full min-w-0"
       :class="compact ? 'px-2.5 pb-2.5' : 'px-4 pb-5'"
     >

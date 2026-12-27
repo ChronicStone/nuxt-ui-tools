@@ -16,6 +16,7 @@ Supporting files:
 - [`05-decisions-log.md`](./05-decisions-log.md): compact current decision summary
 - [`09-v1-architecture-reference.md`](./09-v1-architecture-reference.md): preserved reference for the original organization style
 - [`13-granular-rendering-api-spec.md`](./13-granular-rendering-api-spec.md): draft root-and-parts rendering, UI configuration, and cursor-loading proposal
+- [`14-board-layout-spec.md`](./14-board-layout-spec.md): board (kanban) layout: decisions, optimistic moves and evidence
 
 Important:
 

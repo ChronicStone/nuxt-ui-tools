@@ -1,3 +1,23 @@
+## Unreleased
+
+### 🚀 Enhancements
+
+- **table:** a third layout, `board` (kanban): one column per value of `groupBy`, one card per record, next to `table` and `grid` in the same schema. Every column runs the table's own source with its own paging and loads ahead of the scroll, so a backend that filters the field needs no change. Columns take a colour, an icon, a `limit` and `collapsed`; cards are described like `table.summary` (`card`) or drawn with `renderItem`
+- **table:** `board.onMove` makes cards movable by drag (one card or the selection), from « Move to » in the card's menu and the selection bar, and from the keyboard. Moves are optimistic: the card and both counts change before `onMove` runs; a rejection puts the card back with a retry, `false` or `{ success: false }` puts it back quietly. `canMove` refuses a column, with a reason. `manualOrder` lets cards be arranged by hand
+- **table:** `table.board` drives it from the page: `columns`, `move`, `setCollapsed`, `loadMore`. New part `<UiDataListBoard>`, `ui.board`, and the `board` and `empty-board` slots
+- **table:** a filter on the board's field keeps the columns it leaves out as folded columns that still take drops, when cards can move; opening one adds its value to the filter
+- **table:** when columns run past the edge, the board keeps a horizontal scrollbar in view: drag it, or click beside it to go one screen further, so a mouse without a trackpad reaches every column
+- **table:** `prefetchTable` loads the first page of each open column of a board
+
+### 🩹 Fixes
+
+- **table:** on a phone, a row action with `children` opens them inside the sheet; it did nothing before
+
+### ⚠️ Behaviour changes
+
+- **table:** `TableLayout` and the `layout` that render and action callbacks receive can now be `'board'`
+- **table:** new dependency on `@atlaskit/pragmatic-drag-and-drop` (with `-hitbox` and `-auto-scroll`), loaded only by a board whose cards can move
+
 ## v1.51.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.50.0...v1.51.0)

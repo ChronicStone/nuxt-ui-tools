@@ -82,6 +82,8 @@ Inside a grid card rendered by the same table, use `<RowActions>` as a lightweig
 
 `<RowActions>` does not render its own trigger. It wraps the trigger you provide and resolves the current row actions from parent table scope automatically.
 
+On a board whose schema has `onMove`, the same menu starts with « Move to » and its columns, even when the schema has no `rowActions`. On a phone, children of an action open inside the sheet.
+
 ## Supported Row Action Shape
 
 `rowActions` stays close to Nuxt UI dropdown items and adds table-specific behavior:

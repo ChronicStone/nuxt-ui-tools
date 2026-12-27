@@ -35,7 +35,9 @@ export type TypeFromPath<
     ? TValue[TPath]
     : never
 
-export type TableLayout = 'table' | 'grid'
+export type TableLayout = 'table' | 'grid' | 'board'
+/** The layouts that show one page of rows. A board pages each of its columns, by `board.pageSize`. */
+export type TablePagedLayout = Exclude<TableLayout, 'board'>
 export type TableTextValue = LazyTextValue
 
 export type TableColumnPinned = 'left' | 'right'

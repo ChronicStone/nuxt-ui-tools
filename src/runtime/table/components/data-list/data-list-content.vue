@@ -12,6 +12,7 @@ import type {
   DataListControlSize,
 } from '../../types'
 import { mergeDataListUiClass, resolveDataListContentShellClass } from '../../utils'
+import DataListBoard from './data-list-board.vue'
 import DataListErrorState from './data-list-error-state.vue'
 import DataListGrid from './data-list-grid.vue'
 import DataListTable from './data-list-table.vue'
@@ -51,6 +52,14 @@ const refreshing = computed(
     (internals.queryContent.status.value.isRefreshing ||
       internals.queryContent.status.value.isRevalidating),
 )
+/** The board shows its own loading, empty and failed states, column by column. */
+const isBoard = computed(() => internals.controls.tableLayout.value === 'board')
+const transitionName = computed(() => {
+  if (!props.transition) return undefined
+  return internals.controls.tableLayout.value === 'table'
+    ? 'data-list-slide-reverse'
+    : 'data-list-slide'
+})
 const normalizedHeight = computed(() =>
   isNumber(props.height) ? `${props.height}px` : props.height,
 )
@@ -158,16 +167,7 @@ watch(
       :empty="empty"
       :error="error"
     >
-      <Transition
-        :name="
-          transition
-            ? internals.controls.tableLayout.value === 'grid'
-              ? 'data-list-slide'
-              : 'data-list-slide-reverse'
-            : undefined
-        "
-        mode="out-in"
-      >
+      <Transition :name="transitionName" mode="out-in">
         <slot v-if="internals.controls.tableLayout.value === 'table'" name="table" :rows="rows">
           <DataListTable
             :key="presentation"
@@ -190,6 +190,24 @@ watch(
               </slot>
             </template>
           </DataListTable>
+        </slot>
+        <slot v-else-if="isBoard" name="board" :rows="rows">
+          <DataListBoard :size="resolvedSize" :fill="fit !== 'content'" class="min-h-0 flex-1">
+            <template v-if="$slots.error" #error="scope">
+              <slot name="error" v-bind="scope" />
+            </template>
+            <template v-if="$slots['empty-board'] || $slots.empty" #empty>
+              <slot name="empty-board">
+                <slot
+                  name="empty"
+                  :layout="'board'"
+                  :refresh="refresh"
+                  :has-active-query="hasActiveQuery"
+                  :clear-query="clearQuery"
+                />
+              </slot>
+            </template>
+          </DataListBoard>
         </slot>
         <slot v-else name="grid" :rows="rows">
           <DataListGrid :size="resolvedSize" :fill="fit !== 'content'" class="min-h-0 flex-1">
