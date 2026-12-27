@@ -1,3 +1,11 @@
+## v1.54.1
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.54.0...v1.54.1)
+
+### 🩹 Fixes
+
+- **table:** a filter on the board's `groupBy` field whose `layouts` leave the board out no longer folds its columns there. Its default (« open tickets only ») stays in the table; on the board every column opens and loads its first cards
+
 ## v1.54.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.53.0...v1.54.0)

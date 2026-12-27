@@ -134,6 +134,8 @@ export interface DealsSchemaOptions {
   stageLayouts?: TableLayout[]
   /** Adds a filter on the name, shown in these layouts. */
   nameLayouts?: TableLayout[]
+  /** The stages the filter on the stage keeps until the reader changes it. */
+  stageDefault?: string[]
   /** Turns the filter on the stage into another condition. */
   resolveStage?: () => TableResolvedFilterNode<string>
   backend: ReturnType<typeof createDealBackend>
@@ -225,6 +227,9 @@ export function createDealsSchema(options: DealsSchemaOptions) {
         {
           key: 'stage',
           kind: 'option',
+          behavior: options.stageDefault
+            ? { defaultOperator: 'isAnyOf' as const, defaultValue: options.stageDefault }
+            : undefined,
           label: 'Étape',
           layouts: options.stageLayouts,
           resolve: options.resolveStage,
