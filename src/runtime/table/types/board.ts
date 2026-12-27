@@ -30,6 +30,11 @@ export interface TableBoardColumn<TValue extends TableBoardValue = TableBoardVal
   limit?: number
   /** Starts folded to a strip. A column the reader has folded or opened keeps that state. */
   collapsed?: boolean
+  /**
+   * What the column says while it has no card: name the records, « No signed contract ». A column
+   * the search or a filter emptied says so instead.
+   */
+  empty?: TableTextValue
 }
 
 /**

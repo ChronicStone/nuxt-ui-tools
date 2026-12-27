@@ -103,6 +103,11 @@ export function useTableBoard(params: UseTableBoardParams) {
       schema: params.schema.value,
     }),
   )
+  /** Whether a filter reaches the source, so it hides cards rather than picking columns. */
+  function hidesCards(filterKey: string) {
+    return filters.value.source.ui.some((rule) => rule.key === filterKey)
+  }
+
   type Definition = TableBoardColumn & Pick<TableBoardColumnState, 'filteredOut' | 'key'>
   /**
    * A column the filter leaves out goes away, unless cards can move: « Done » is where they are
@@ -334,6 +339,8 @@ export function useTableBoard(params: UseTableBoardParams) {
     }
     const facetCount = facetCounts.value?.(column.key) ?? null
     const complete = last !== undefined && !query?.hasNextPage.value
+    /* A phone shows folded columns in full, and reads each one when the reader gets to it. */
+    const isUnread = isMobile.value && !column.filteredOut && facetCount !== 0
     return {
       ...column,
       collapsed: isFolded(column),
@@ -343,7 +350,7 @@ export function useTableBoard(params: UseTableBoardParams) {
       error: query?.error.value ?? null,
       hasNextPage: query?.hasNextPage.value ?? false,
       isFetching: query?.isFetching.value ?? false,
-      isLoading: isWanted(column.key) && !last && !query?.error.value,
+      isLoading: (isWanted(column.key) || isUnread) && !last && !query?.error.value,
       isLoadingMore: query?.isFetchingNextPage.value ?? false,
       rows: [...rows.values()],
       updatedAt: last
@@ -517,6 +524,7 @@ export function useTableBoard(params: UseTableBoardParams) {
     active,
     data,
     definitions,
+    hidesCards,
     isMobile,
     isRemote,
     loadMore,

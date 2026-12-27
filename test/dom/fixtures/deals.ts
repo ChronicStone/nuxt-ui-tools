@@ -1,5 +1,9 @@
 import { defineTableSchema, tableSource } from '#ui-tools/table'
-import type { TableBoardMoveParams, TableRemoteSourceRequest } from '#ui-tools/table/types'
+import type {
+  TableBoardMoveParams,
+  TableRemoteSourceRequest,
+  TableResolvedFilterNode,
+} from '#ui-tools/table/types'
 import { executeClientFacets, filterClientRows, sortClientRows } from '#ui-tools/table/utils'
 
 export interface DealRow {
@@ -27,6 +31,7 @@ export interface DealBackendOptions {
   delay?: number
   /** Keeps answering with the rows as they were, like a search index that lags. */
   lagging?: boolean
+  failingStage?: string
 }
 
 /** An in-memory server that only speaks the table's remote protocol. */
@@ -41,14 +46,25 @@ export function createDealBackend(options: DealBackendOptions) {
       search: request.search,
     })
 
+  const failingStage: string | undefined = options.failingStage
   const state = {
     failing: false,
+    /** The one column whose requests fail. */
+    failingStage,
     lagging: options.lagging ?? false,
     requests,
     async page(request: TableRemoteSourceRequest) {
       requests.push(request)
       await wait()
-      if (state.failing) throw new Error('down')
+      const asked = request.filters[0]?.type === 'group' ? request.filters[0].children.at(-1) : null
+      if (
+        state.failing ||
+        (asked?.type === 'condition' &&
+          state.failingStage !== undefined &&
+          asked.value === state.failingStage)
+      ) {
+        throw new Error('down')
+      }
       const rows = sortClientRows({ rows: matching(request), sorting: request.sorting })
       const facets = request.facets
         ? executeClientFacets({
@@ -113,6 +129,8 @@ export function createDealBackend(options: DealBackendOptions) {
 }
 
 export interface DealsSchemaOptions {
+  /** Turns the filter on the stage into another condition. */
+  resolveStage?: () => TableResolvedFilterNode<string>
   backend: ReturnType<typeof createDealBackend>
   onMove?: (params: TableBoardMoveParams<DealRow, string>) => unknown
   canMove?: (params: { row: DealRow; to: string | null }) => boolean | string
@@ -134,7 +152,12 @@ export interface DealsSchemaOptions {
 const STAGES = [
   { label: 'Prospect', value: 'lead' },
   { color: 'info', label: 'Devis', limit: 3, value: 'quote' },
-  { color: 'success', label: 'Gagné', value: 'won' },
+  {
+    color: 'success',
+    empty: 'Aucune affaire gagnée',
+    label: 'Gagné',
+    value: 'won',
+  },
   { label: 'Sans étape', value: null },
 ]
 
@@ -198,6 +221,7 @@ export function createDealsSchema(options: DealsSchemaOptions) {
           key: 'stage',
           kind: 'option',
           label: 'Étape',
+          resolve: options.resolveStage,
           source: {
             facet: options.facets ? { limit: options.facetLimit, mode: 'exclude-self' } : undefined,
             none: { label: 'Sans étape' },

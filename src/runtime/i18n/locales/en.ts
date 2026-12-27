@@ -674,7 +674,9 @@ export default defineUiToolsLocale<Messages>({
         collapse: 'Collapse {label}',
         create: 'Add to {label}',
         currentColumn: 'Current column',
-        empty: 'No cards',
+        dropHere: 'Drop here',
+        empty: 'Nothing here yet',
+        emptyFiltered: 'No results',
         expand: 'Expand {label}',
         keys: {
           cancel: 'cancel',
@@ -843,7 +845,7 @@ export default defineUiToolsLocale<Messages>({
       states: {
         empty: {
           description: 'Items will appear here as soon as they are created.',
-          filteredDescription: 'Broaden the search or reset the filters to see rows again.',
+          filteredDescription: 'Broaden the search or reset the filters.',
           filteredTitle: 'No results for these filters',
           reset: 'Reset filters',
           title: 'Nothing to show yet',

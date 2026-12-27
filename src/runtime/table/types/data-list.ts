@@ -521,6 +521,7 @@ export interface DataListBoardUi {
   footer?: DataListUiClass
   /** The line under a card whose move was refused. */
   failure?: DataListUiClass
+  /** The place of a card, outlined, in a column without any. */
   empty?: DataListUiClass
   /** The column names a phone shows above the board. */
   tabs?: DataListUiClass

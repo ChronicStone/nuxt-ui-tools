@@ -18,8 +18,12 @@ export interface UiToolsTableMessages {
     /** The « + » of a column: "Add to {label}". */
     create: string
     currentColumn: string
+    /** In a column without cards, while a card held over it may be dropped. */
+    dropHere: string
     /** A column without cards. */
     empty: string
+    /** A column whose cards are all hidden by the search or the filters. */
+    emptyFiltered: string
     expand: string
     loadError: string
     /** The sort in which cards are arranged by hand. */

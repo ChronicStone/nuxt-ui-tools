@@ -7,6 +7,7 @@ import type { ComponentPublicInstance } from 'vue'
 import { useUiToolsLocale } from '#ui-tools/i18n'
 
 import { isNumber } from '../../../shared/utils/predicate'
+import { resolveTextValue } from '../../../shared/utils/render'
 import { useRowCountFormat } from '../../composables/use-row-count-format'
 import { useTableInternals } from '../../composables/use-table-internals'
 import {
@@ -29,6 +30,8 @@ import BoardSkeleton from './board-skeleton.vue'
 const props = defineProps<{
   column: TableBoardColumnState
   instructionsId: string
+  /** No column of the board has a card: only its name shows, and the board says the rest. */
+  bare?: boolean
   ui?: DataListBoardUi
 }>()
 
@@ -41,11 +44,14 @@ const { board } = moving
 const options = computed(() => internals.schema.value.board)
 const label = computed(() => labelOf(props.column.label))
 /** Below `md` one column fills the screen, so none is folded. */
-const folded = computed(() => props.column.collapsed && !board.isMobile.value)
+const folded = computed(() => props.column.collapsed && !board.isMobile.value && !props.bare)
 const rows = computed(() => props.column.rows)
 const rowIds = computed(() => rows.value.map(board.rowId))
+/** Something the reader asked for hides cards here, not only columns. */
 const filtered = computed(
-  () => internals.filters.hasActiveUiFilters.value || internals.filters.hasActiveSearch.value,
+  () =>
+    internals.filters.hasActiveSearch.value ||
+    internals.filters.activeUiFilters.value.some((rule) => board.hidesCards(rule.key)),
 )
 const count = computed(() =>
   props.column.count === null
@@ -70,6 +76,15 @@ const receives = computed(
       moving.target.value?.after ?? null,
     ),
 )
+
+/* ── a column without cards ──────────────────────────────────── */
+const emptyText = computed(() => {
+  if (props.column.error) return t('table.board.loadError')
+  if (receives.value) return t('table.board.dropHere')
+  return filtered.value
+    ? t('table.board.emptyFiltered')
+    : resolveTextValue(props.column.empty, t('table.board.empty'))
+})
 
 /* ── the cards on screen ─────────────────────────────────────── */
 const rootElement = useTemplateRef<HTMLElement>('rootElement')
@@ -217,7 +232,8 @@ function create() {
     :class="css('column')"
     :aria-label="count ? `${label}, ${count}` : label"
     :data-column="column.key"
-    :data-collapsed="folded || undefined"
+    :data-bare="bare || undefined"
+    :data-collapsed="(bare ? column.collapsed : folded) || undefined"
     :data-receives="receives || undefined"
     :data-refuses="refusal !== null || undefined"
   >
@@ -253,7 +269,7 @@ function create() {
           {{ refusal }}
         </span>
         <template v-else>
-          <span v-if="options?.summary && !column.isLoading" :class="css('summary')">
+          <span v-if="options?.summary && !column.isLoading && !bare" :class="css('summary')">
             <BoardContent
               :render="
                 () =>
@@ -268,7 +284,7 @@ function create() {
           </span>
           <div class="nut-dl-board__tools flex shrink-0 items-center">
             <UButton
-              v-if="!board.isMobile.value"
+              v-if="!board.isMobile.value && !bare"
               color="neutral"
               variant="ghost"
               size="xs"
@@ -296,7 +312,7 @@ function create() {
         </template>
       </header>
 
-      <div ref="scrollElement" :class="css('body')">
+      <div v-if="!bare" ref="scrollElement" :class="css('body')">
         <div v-if="column.isLoading" class="grid gap-2" aria-hidden="true">
           <BoardSkeleton
             v-for="index in TABLE_BOARD_SKELETON_CARDS"
@@ -304,19 +320,22 @@ function create() {
             :style="{ '--nut-dl-i': index }"
           />
         </div>
-        <p v-else-if="column.error && !rows.length" :class="css('empty')" role="alert">
-          <span>{{ t('table.board.loadError') }}</span>
+        <div
+          v-else-if="!rows.length"
+          :class="css('empty')"
+          :role="column.error ? 'alert' : undefined"
+          :data-receives="receives || undefined"
+        >
+          <span>{{ emptyText }}</span>
           <button
+            v-if="column.error"
             type="button"
             class="font-semibold text-highlighted underline underline-offset-2"
             @click="board.retryColumn(column.key)"
           >
             {{ t('table.board.retry') }}
           </button>
-        </p>
-        <p v-else-if="!rows.length" :class="css('empty')">
-          {{ filtered ? t('table.states.empty.filteredTitle') : t('table.board.empty') }}
-        </p>
+        </div>
         <template v-else>
           <div
             class="nut-dl-board__cards relative"
@@ -346,7 +365,11 @@ function create() {
             />
           </div>
           <BoardSkeleton v-if="column.isLoadingMore" aria-hidden="true" />
-          <p v-else-if="column.error" :class="css('empty')" role="alert">
+          <p
+            v-else-if="column.error"
+            class="flex flex-wrap items-center gap-x-1.5 px-1.5 py-2.5 text-[13px] text-muted"
+            role="alert"
+          >
             <span>{{ t('table.board.loadError') }}</span>
             <button
               type="button"
@@ -359,7 +382,10 @@ function create() {
         </template>
         <OverlayInsetSpacer />
       </div>
-      <div class="nut-dl-board__bars pointer-events-none absolute inset-x-0 top-9 bottom-0">
+      <div
+        v-if="!bare"
+        class="nut-dl-board__bars pointer-events-none absolute inset-x-0 top-9 bottom-0"
+      >
         <TableOverlayScrollbars :target="scrollElement" />
       </div>
     </template>
