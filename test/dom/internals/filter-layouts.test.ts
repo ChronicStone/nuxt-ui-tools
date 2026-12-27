@@ -76,6 +76,24 @@ describe('a filter on the field of the board columns', () => {
 })
 
 describe('a filter with `layouts`', () => {
+  it('a board column filtered out by a default filter on its own groupBy field still loads when the board replaces that filter', async () => {
+    const { mounted } = await open({ stageDefault: ['lead'], stageLayouts: ['table'] })
+    const columns = () =>
+      mounted.internals.queryContent.board.columns.value.map(({ collapsed, key }) => ({
+        collapsed,
+        key,
+      }))
+    await mounted.until(() => ids(mounted).length === 6)
+    expect(offered(mounted)).toStrictEqual([])
+    expect(columns().every((column) => !column.collapsed)).toBe(true)
+    expect(ids(mounted)).toHaveLength(6)
+
+    mounted.table.layout.set('table')
+    await mounted.until(() => ids(mounted).length === 2)
+    expect(offered(mounted)).toStrictEqual(['stage'])
+    expect(ids(mounted)).toStrictEqual(['lead-1', 'lead-2'])
+  })
+
   it('narrows nothing where it is not shown, and keeps its value', async () => {
     const { backend, mounted } = await open(
       { nameLayouts: ['table'] },

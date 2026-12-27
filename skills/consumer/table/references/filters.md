@@ -230,8 +230,10 @@ In the other layouts the filter is hidden and does not narrow the rows. It keeps
 URL too, and applies again when the reader comes back. « Reset » only touches the filters on screen.
 
 Without `layouts` a filter shows everywhere, with one exception: a board hides the filter on its own
-`groupBy` field, because its columns already say it. Whatever its `layouts`, that filter still
-decides which columns start open. Add `layouts: ['table', 'board']` to show it above the board as well. A filter that `resolve`s
+`groupBy` field, because its columns already say it. Without `layouts`, that filter still decides
+which columns start open. Add `layouts: ['table', 'board']` to show it above the board as well. With
+`layouts` that leave the board out (`['table']`), it says nothing there: a list that opens on the open
+tickets in the table shows every column on the board, each with its first cards. A filter that `resolve`s
 to another field, or that only feeds the query, is not hidden.
 
 ### Favorite filters (opt-in)

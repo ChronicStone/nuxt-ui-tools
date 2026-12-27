@@ -21,14 +21,16 @@ export function resolveOfferedTableFilters(
 
 /**
  * The filters whose value counts in a layout: the ones it shows, and on a board the filter its
- * columns stand for, which says which of them are open.
+ * columns stand for, which says which of them are open. A filter whose `layouts` leave the board
+ * out says nothing there: every column opens and loads its first cards.
  */
 export function resolveAppliedTableFilters(
   options: TableFilterLayoutOptions,
 ): TableUiFilterDefinition[] {
   return (options.schema.filters?.ui ?? []).filter(
     (definition) =>
-      isOffered({ ...options, definition }) || isBoardColumnFilter({ ...options, definition }),
+      isOffered({ ...options, definition }) ||
+      (definition.layouts === undefined && isBoardColumnFilter({ ...options, definition })),
   )
 }
 
