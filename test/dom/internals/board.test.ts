@@ -99,7 +99,12 @@ describe('board columns', () => {
       {},
       { query: { 'f.ui.stage': 'lead,~none' } },
     )
-    expect(shown().map((column) => column.split('(')[0])).toStrictEqual(['lead', '~none'])
+    expect(board().columns.value.map((column) => [column.key, column.collapsed])).toStrictEqual([
+      ['lead', false],
+      ['quote', true],
+      ['won', true],
+      ['~none', false],
+    ])
     expect(backend.requests).toHaveLength(2)
     expect(backend.requests[0]?.filters[0]?.children).toHaveLength(1)
   })
@@ -217,6 +222,14 @@ describe('board columns', () => {
       '~none(1)',
     ])
     expect(board().columns.value[0]?.rows).toHaveLength(30)
+  })
+
+  it('counts the rows of a client source its filter leaves out', async () => {
+    const rows = createDeals({ lead: 3, quote: 2 })
+    await open({}, { client: () => rows }, { query: { 'f.ui.stage': 'lead' } })
+    expect(board().columns.value[1]).toMatchObject({ collapsed: true, count: 2 })
+    expect(harness?.internals.queryContent.data.value).toMatchObject({ rowCount: 3 })
+    expect(harness?.internals.queryContent.data.value.rows).toHaveLength(3)
   })
 
   it('shows one column’s failure in that column, and the list’s only when all fail', async () => {

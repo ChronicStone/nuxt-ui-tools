@@ -149,8 +149,9 @@ export interface TableApi<TSchema = TableSchemaView> {
   filters: {
     state: ComputedRef<TableFilterState>
     search: WritableComputedRef<string>
-    /** Number of UI filter rules that differ from their configured defaults. */
+    /** Filters the layout on screen shows whose value differs from their configured default. */
     activeCount: ComputedRef<number>
+    /** Puts the filters the layout on screen shows back to their defaults. */
     clear: () => void
     remove: (key: string) => void
     replace: (rules: TableFilterState['ui']) => void

@@ -110,7 +110,8 @@ With a remote source each open column runs the table's own `source.query(request
 
 - A backend that serves the table serves the board, as long as it filters `groupBy` with `is` (and `isEmpty`).
 - A folded column loads nothing until it is opened. Its count comes from the facets, so give the `groupBy` filter `source: { facet: 'exclude-self' }` to have it. A count nobody knows stays blank rather than reading 0 (the facet has a `limit` that cut it short, or there is no `source.none` for the `null` column), and the list's total then shows as a floor (`120+`).
-- A filter on `groupBy` picks which columns are read; it is not repeated in the requests. On a movable board the columns it leaves out stay as folded strips: a list that opens on « To do, Doing » can still take a card to « Done ». Opening one adds its value to the filter, so the table and the board always agree. On a read-only board they go away.
+- The filter on `groupBy` is hidden on the board, since the columns already say it, but its value still picks which columns are read (it is not repeated in the requests). The columns it leaves out stay as folded strips: a list that opens on « To do, Doing » can still take a card to « Done ». Opening one adds its value to the filter, so the table and the board always agree. On a phone every column has its tab, and looking at one leaves the filter as it is.
+- To keep that filter above the board, name the layout: `layouts: ['table', 'board']`. The columns it leaves out then go away on a read-only board. See `layouts` in [filters](./filters.md).
 - `prefetchTable` loads the first page of every column that starts open.
 
 ## Ways To Move A Card

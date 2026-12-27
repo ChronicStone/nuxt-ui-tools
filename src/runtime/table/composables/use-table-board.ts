@@ -21,6 +21,7 @@ import type {
   TableBoardValue,
   TableExternalState,
   TableFacetExecutionResult,
+  TableFilterState,
   TableRefreshResult,
   TableRuntimeRecord,
   TableSchemaView,
@@ -37,6 +38,7 @@ import { replayTableBoardMoves } from '../utils/board/moves'
 import type { TableBoardMove } from '../utils/board/moves'
 import { createTableBoardColumnQuery, createTableBoardRequest } from '../utils/board/request'
 import { resolveTableGlobalFacetDescriptors } from '../utils/facets'
+import { resolveOfferedTableFilters } from '../utils/filters/layouts'
 import { parseStoredGroupKeys } from '../utils/groups'
 import { resolveTableRowId } from '../utils/rows'
 import type { TableRuntimeSourceResult } from '../utils/source-request'
@@ -54,9 +56,9 @@ export interface UseTableBoardParams {
   startup: UseTableStartupReturn
   context: ComputedRef<TableRuntimeRecord>
   contextReady: ComputedRef<boolean>
-  /** A client source: every row the filters leave, sorted, and the query that brought them. */
+  /** A client source: the rows some filters leave, sorted, and the query that brought them. */
   client: {
-    rows: ComputedRef<GenericObject[]>
+    readRows: (filters: TableFilterState) => GenericObject[]
     isPending: ComputedRef<boolean>
     isFetching: ComputedRef<boolean>
     updatedAt: ComputedRef<number>
@@ -99,9 +101,16 @@ export function useTableBoard(params: UseTableBoardParams) {
   const filters = computed(() =>
     splitTableBoardFilters({
       context: params.context.value,
-      filters: params.state.queryState.filters.value,
+      filters: params.state.appliedFilters.value,
       schema: params.schema.value,
     }),
+  )
+  /** The columns are the only control over which stages show: no filter on them is in the bar. */
+  const replacesFilter = computed(
+    () =>
+      !resolveOfferedTableFilters({ layout: 'board', schema: params.schema.value }).some(
+        (definition) => definition.key === groupBy.value,
+      ),
   )
   /** Whether a filter reaches the source, so it hides cards rather than picking columns. */
   function hidesCards(filterKey: string) {
@@ -110,8 +119,9 @@ export function useTableBoard(params: UseTableBoardParams) {
 
   type Definition = TableBoardColumn & Pick<TableBoardColumnState, 'filteredOut' | 'key'>
   /**
-   * A column the filter leaves out goes away, unless cards can move: « Done » is where they are
-   * headed even when the list only shows what is left to do.
+   * A column the filter leaves out stays within reach as a folded strip: opening it is how the
+   * reader gets it back, and « Done » is where cards are headed even when the list only shows what
+   * is left to do. It goes away on a read-only board whose bar shows the filter itself.
    */
   const definitions = computed<Definition[]>(() =>
     active.value && params.contextReady.value
@@ -121,7 +131,9 @@ export function useTableBoard(params: UseTableBoardParams) {
             filteredOut: !filters.value.showsColumn(column.value),
             key: tableBoardColumnKey(column.value),
           }))
-          .filter((column) => !column.filteredOut || Boolean(board.value?.onMove))
+          .filter(
+            (column) => !column.filteredOut || replacesFilter.value || Boolean(board.value?.onMove),
+          )
       : [],
   )
 
@@ -129,6 +141,8 @@ export function useTableBoard(params: UseTableBoardParams) {
   const toggled = ref<ReadonlySet<string>>(new Set<string>())
   /** Folded columns the reader has reached on a phone, where every column shows in full. */
   const visited = ref<ReadonlySet<string>>(new Set<string>())
+  /** The one on a phone's screen. */
+  const onScreen = ref<string | null>(null)
 
   function storage() {
     try {
@@ -185,13 +199,23 @@ export function useTableBoard(params: UseTableBoardParams) {
   }
 
   function visit(key: string) {
+    onScreen.value = key
     if (!visited.value.has(key)) visited.value = new Set([...visited.value, key])
+  }
+
+  /**
+   * On a phone, going to a column the filter leaves out shows it and leaves the filter as it is:
+   * the strip slides over others on its way. Its cards join the list only while it is on screen, so
+   * « Select all » never takes cards the reader does not see.
+   */
+  function isReached(column: Pick<TableBoardColumnState, 'filteredOut' | 'key'>) {
+    if (!column.filteredOut) return visited.value.has(column.key)
+    return isMobile.value && replacesFilter.value && onScreen.value === column.key
   }
 
   function isWanted(key: string) {
     const column = definitions.value.find((candidate) => candidate.key === key)
-    if (!column || column.filteredOut) return false
-    return !isFolded(column) || visited.value.has(key)
+    return column !== undefined && (!isFolded(column) || isReached(column))
   }
 
   /* ── loading ───────────────────────────────────────────────── */
@@ -290,7 +314,7 @@ export function useTableBoard(params: UseTableBoardParams) {
   const clientRows = computed(() => {
     const dealt = new Map<string, GenericObject[]>()
     if (!active.value || isRemote.value) return dealt
-    for (const row of params.client.rows.value) {
+    for (const row of params.client.readRows(filters.value.source)) {
       const key = tableBoardKeyOfRow(row, groupBy.value)
       const rows = dealt.get(key)
       if (rows) rows.push(row)
@@ -340,7 +364,8 @@ export function useTableBoard(params: UseTableBoardParams) {
     const facetCount = facetCounts.value?.(column.key) ?? null
     const complete = last !== undefined && !query?.hasNextPage.value
     /* A phone shows folded columns in full, and reads each one when the reader gets to it. */
-    const isUnread = isMobile.value && !column.filteredOut && facetCount !== 0
+    const isUnread =
+      isMobile.value && (!column.filteredOut || replacesFilter.value) && facetCount !== 0
     return {
       ...column,
       collapsed: isFolded(column),
@@ -436,10 +461,14 @@ export function useTableBoard(params: UseTableBoardParams) {
   /* ── the table's view of the board ─────────────────────────── */
   const columns = moves.columns
   const openColumns = computed(() =>
-    columns.value.filter((column) => !column.filteredOut && (!column.collapsed || isMobile.value)),
+    columns.value.filter((column) =>
+      column.filteredOut ? isReached(column) : !column.collapsed || isMobile.value,
+    ),
   )
-  /** The columns the filter keeps: the ones the list's own total is about. */
-  const listedColumns = computed(() => columns.value.filter((column) => !column.filteredOut))
+  /** The columns the list's own total is about: the ones the filter keeps, and the one looked at. */
+  const listedColumns = computed(() =>
+    columns.value.filter((column) => !column.filteredOut || isReached(column)),
+  )
 
   /** The cards on screen as one list, for selection, exports and everything else the table does. */
   const data = computed<TableExternalState>(() => {
@@ -530,6 +559,7 @@ export function useTableBoard(params: UseTableBoardParams) {
     loadMore,
     openColumns,
     refresh,
+    replacesFilter,
     retryColumn,
     rowId,
     setCollapsed,

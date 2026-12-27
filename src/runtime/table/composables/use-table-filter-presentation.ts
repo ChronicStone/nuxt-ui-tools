@@ -38,7 +38,7 @@ export function useTableFilterPresentation(options: UseTableFilterPresentationPa
   // Filters without an order keep the order the schema declares them in: the author lists the
   // ones people use first. Sorting by key put `account.status` before `status`.
   const definitions = computed(() =>
-    [...options.filters.definitions.value].sort(
+    [...options.filters.offeredDefinitions.value].sort(
       (left, right) => resolveFilterDisplayOrder(left) - resolveFilterDisplayOrder(right),
     ),
   )

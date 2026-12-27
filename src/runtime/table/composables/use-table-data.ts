@@ -18,6 +18,7 @@ import type {
   TableFacetsContext,
   TableFacetResult,
   TableFacetRequestDescriptor,
+  TableFilterState,
   TableGlobalFacetDescriptor,
   TableInfiniteQueryDefinition,
   TableQueryDefinition,
@@ -39,6 +40,7 @@ import {
   extractEmbeddedFacets,
   normalizeExternalState,
   paginateClientRows,
+  resolveAppliedTableFilters,
   resolveTableRowId,
   resolveTableSourceDefinition,
   sortClientRows,
@@ -183,7 +185,12 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
     search: requestSearch.value,
   }))
   const globalFacetDescriptors = computed<TableGlobalFacetDescriptor<string>[]>(() =>
-    resolveTableGlobalFacetDescriptors(params.schema.value.filters?.ui ?? []),
+    resolveTableGlobalFacetDescriptors(
+      resolveAppliedTableFilters({
+        layout: params.layout.activeLayout.value,
+        schema: params.schema.value,
+      }),
+    ),
   )
   const remoteSource = computed(() =>
     params.schema.value.source.mode === 'remote' ? params.schema.value.source : null,
@@ -408,6 +415,17 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
       sorting: requestSorting.value,
     })
   })
+  function readClientRows(filters: TableFilterState) {
+    if (!params.startup.isActive.value) return []
+    return sortClientRows({
+      rows: filterClientRows({
+        filters: params.state.resolveRowFilters(filters),
+        rows: rawData.value.rows,
+        search: requestSearch.value,
+      }),
+      sorting: requestSorting.value,
+    })
+  }
   const data = computed<TableExternalState>(() => {
     if (!params.startup.isActive.value) return { ...exactTableCountState(0), rows: [] }
     if (board.active.value) return board.data.value
@@ -467,8 +485,8 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
     client: {
       isFetching: computed(() => query.isFetching.value),
       isPending: computed(() => query.isPending.value),
+      readRows: readClientRows,
       refetch: () => query.refetch(),
-      rows: clientSortedRows,
       updatedAt: computed(() => query.dataUpdatedAt.value),
     },
     context: contextData,

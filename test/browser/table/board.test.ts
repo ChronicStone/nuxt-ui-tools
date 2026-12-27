@@ -27,9 +27,12 @@ afterEach(async () => {
 
 async function mountBoard(
   options: Partial<DealsSchemaOptions> &
-    Pick<MountOptions, 'breakpoint'> & { deals?: Record<string, number>; width?: number } = {},
+    Pick<MountOptions, 'breakpoint' | 'query'> & {
+      deals?: Record<string, number>
+      width?: number
+    } = {},
 ) {
-  const { breakpoint, deals, width = 1280, ...schema } = options
+  const { breakpoint, deals, query, width = 1280, ...schema } = options
   await page.viewport(width, 800)
   const backend = createDealBackend({
     delay: 5,
@@ -37,6 +40,7 @@ async function mountBoard(
   })
   harness = await mountLoaded({
     breakpoint: breakpoint ?? 'xl',
+    query,
     render: () => h('div', { style: { height: '640px' } }, [h(DataListBoard, { fill: true })]),
     schema: createDealsSchema({ backend, manualOrder: true, onMove: backend.save, ...schema }),
   })
@@ -46,8 +50,9 @@ async function mountBoard(
       (entry) => deals !== undefined || entry.rows.length > 0,
     ),
   )
+  if (!mounted.internals.queryContent.board.isMovable.value) return { backend, harness: mounted }
   /* The drag library is loaded once the board is on screen. */
-  await vi.waitFor(() => expect(card('lead-1').draggable).toBe(true), 5000)
+  await vi.waitFor(() => expect(document.querySelector('article')?.draggable).toBe(true), 5000)
   return { backend, harness: mounted }
 }
 
@@ -267,6 +272,10 @@ describe('board with a keyboard', () => {
   })
 })
 
+function currentTab() {
+  return document.querySelector<HTMLElement>('.nut-dl-board__tab[aria-current]')?.dataset.tab
+}
+
 describe('board layout', () => {
   it('keeps its columns under the page’s own empty and loading states', async () => {
     await page.viewport(1280, 800)
@@ -334,5 +343,50 @@ describe('board layout', () => {
     )
     expect(strip.scrollWidth).toBeGreaterThan(strip.clientWidth)
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
+  })
+
+  it('starts a phone on the columns the filter keeps, and looks at the others without changing it', async () => {
+    const { harness: mounted } = await mountBoard({
+      breakpoint: 'sm',
+      deals: { lead: 3, none: 2, quote: 2, won: 4 },
+      query: { 'f.ui.stage': 'quote' },
+      width: 390,
+    })
+    const strip = must(document.querySelector<HTMLElement>('.nut-dl-board__columns'))
+    await vi.waitFor(() => expect(strip.scrollLeft).toBeGreaterThan(300))
+    expect(currentTab()).toBe('quote')
+
+    /* Two columns away: the strip slides over « won » on its way. */
+    await userEvent.click(must(document.querySelector('[data-tab="~none"]')))
+    await vi.waitFor(() => expect(ids('~none')).toHaveLength(2))
+    await vi.waitFor(() => expect(currentTab()).toBe('~none'))
+    expect(mounted.query()['f.ui.stage']).toBe('quote')
+    /* « Select all » takes what the filter keeps and the column on screen, not « won ». */
+    const { data } = mounted.internals.queryContent
+    await vi.waitFor(() => expect(data.value).toMatchObject({ rowCount: 4 }))
+    expect(data.value.rows).toHaveLength(4)
+  })
+
+  it('keeps a way to the columns a hidden filter leaves out, while their count is unknown', async () => {
+    const { harness: mounted } = await mountBoard({
+      deals: { won: 4 },
+      onMove: undefined,
+      query: { 'f.ui.stage': 'lead' },
+    })
+    await vi.waitFor(() =>
+      expect(mounted.internals.queryContent.status.value.isFetching).toBe(false),
+    )
+    await userEvent.click(must(document.querySelector('[data-column="won"] button')))
+    await vi.waitFor(() => expect(ids('won')).toHaveLength(4))
+  })
+
+  it('leaves alone a filter that keeps none of the columns of a phone', async () => {
+    const { harness: mounted } = await mountBoard({
+      breakpoint: 'sm',
+      query: { 'f.ui.stage': 'lost' },
+      width: 390,
+    })
+    await vi.waitFor(() => expect(ids('lead').length).toBeGreaterThan(0))
+    expect(mounted.query()['f.ui.stage']).toBe('lost')
   })
 })

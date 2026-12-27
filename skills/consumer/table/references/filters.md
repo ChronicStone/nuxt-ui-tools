@@ -21,6 +21,7 @@ UI filters now use one shared top-level structure:
 - `label`
 - `behavior`
 - `display`
+- `layouts`
 - `source`
 - `editor`
 - `preview`
@@ -216,6 +217,22 @@ export default defineAppConfig({
   nuxtUiTools: { dataList: { filters: { defaultLocation: 'auto' } } },
 })
 ```
+
+### `layouts`
+
+`layouts` limits a filter to some views of the list:
+
+```ts
+filter.date('closedAt', { label: 'Closed on', layouts: ['table', 'grid'] })
+```
+
+In the other layouts the filter is hidden and does not narrow the rows. It keeps its value, in the
+URL too, and applies again when the reader comes back. « Reset » only touches the filters on screen.
+
+Without `layouts` a filter shows everywhere, with one exception: a board hides the filter on its own
+`groupBy` field, because its columns already say it. Whatever its `layouts`, that filter still
+decides which columns start open. Add `layouts: ['table', 'board']` to show it above the board as well. A filter that `resolve`s
+to another field, or that only feeds the query, is not hidden.
 
 ### Favorite filters (opt-in)
 
