@@ -16,6 +16,7 @@ import type {
   TableCountMode,
   TableLayout,
   TableGridRenderParams,
+  TablePagedLayout,
   TableRowRenderParams,
   RenderableType,
   TableSortKey,
@@ -73,8 +74,8 @@ export interface TableSelectionSchema {
 }
 
 export interface PaginationConfig {
-  sizeOptions?: number[] | { [key in TableLayout]: number[] }
-  defaultSize?: number | { [key in TableLayout]: number }
+  sizeOptions?: number[] | { [key in TablePagedLayout]: number[] }
+  defaultSize?: number | { [key in TablePagedLayout]: number }
   showPageSizePicker?: boolean
   showPagesList?: boolean
   showPagesCount?: boolean
@@ -92,7 +93,7 @@ export type TableOffsetPaginationSchema = PaginationConfig & {
 
 export interface TableCursorPaginationSchema {
   mode: 'cursor'
-  pageSize?: number | Partial<Record<TableLayout, number>>
+  pageSize?: number | Partial<Record<TablePagedLayout, number>>
   /** Count the source is asked for, as `pagination.count`. Defaults to `none`. */
   count?: TableCountMode
 }

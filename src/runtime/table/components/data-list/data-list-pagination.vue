@@ -17,7 +17,9 @@ const internals = useTableInternals()
 
 <template>
   <slot
-    v-if="internals.pagination.mode.value === 'offset'"
+    v-if="
+      internals.pagination.mode.value === 'offset' && !internals.queryContent.board.active.value
+    "
     :state="internals.pagination.state.value"
     :set-page="internals.pagination.setPage"
     :set-page-size="internals.pagination.setPageSize"

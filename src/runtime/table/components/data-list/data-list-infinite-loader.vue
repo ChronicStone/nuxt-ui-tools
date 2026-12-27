@@ -55,7 +55,9 @@ useIntersectionObserver(
 
 <template>
   <div
-    v-if="internals.pagination.mode.value === 'cursor'"
+    v-if="
+      internals.pagination.mode.value === 'cursor' && !internals.queryContent.board.active.value
+    "
     ref="sentinel"
     data-data-list-infinite-loader
     :class="

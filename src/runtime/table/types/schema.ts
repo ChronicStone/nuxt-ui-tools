@@ -1,4 +1,5 @@
 import type { TableBulkAction, TableRowAction, TableToolbarAction } from './actions'
+import type { TableBoardSchema } from './board'
 import type { TableContextDataFromItems, TableContextItem, TablePageContextItem } from './context'
 import type { TableFiltersSchema } from './filters'
 import type {
@@ -66,6 +67,13 @@ export interface TableSchema<
     TableContextDataFromItems<TPageContextItems>,
     TSortKey
   >
+  /** Records as cards in columns, one column per value of a field. See `TableBoardSchema`. */
+  board?: TableBoardSchema<
+    TRow,
+    TableContextDataFromItems<TContextItems>,
+    TableContextDataFromItems<TPageContextItems>,
+    TSortKey
+  >
   selection?: TableSelectionSchema
   actions?: TableBulkAction<
     TRow,
@@ -112,10 +120,17 @@ export type BuildTableSchema<
   TSortKey extends string = TableKnownFieldPath<InferTableSourceRow<TSource>>,
 > = Omit<
   TableSchema<InferTableSourceRow<TSource>, TContextItems, TPageContextItems, TFilterKey, TSortKey>,
-  'source' | 'table'
+  'source' | 'table' | 'board'
 > & {
   source: ValidateTableSource<TSource, TableContextDataFromItems<TContextItems>>
   table?: TableTableSchema<
+    InferTableSourceRow<TSource>,
+    TableContextDataFromItems<TContextItems>,
+    TableContextDataFromItems<TPageContextItems>,
+    TSortKey,
+    ExtractTableSourceResult<TSource>
+  >
+  board?: TableBoardSchema<
     InferTableSourceRow<TSource>,
     TableContextDataFromItems<TContextItems>,
     TableContextDataFromItems<TPageContextItems>,

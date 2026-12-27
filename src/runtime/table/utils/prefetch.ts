@@ -13,6 +13,7 @@ import {
   isNullish,
   isString,
 } from '../../shared/utils/predicate'
+import { TABLE_LAYOUT_KEYS } from '../constants/layouts'
 import { QUERY_DEFAULTS } from '../constants/query-state'
 import type {
   GenericObject,
@@ -22,12 +23,19 @@ import type {
   TablePaginationState,
   TableCursorPageResult,
   TableOffsetPageResult,
+  TableQueryDefinition,
   TableSchemaView,
   TableSourceExecutionResult,
   TableSourceRequestContext,
   TableSortingRule,
   TableUiFilterDefinition,
 } from '../types'
+import {
+  resolveTableBoardColumns,
+  splitTableBoardFilters,
+  tableBoardColumnKey,
+} from './board/columns'
+import { createTableBoardColumnQuery, createTableBoardRequest } from './board/request'
 import { createTableCursorQueryKey } from './cursor-query'
 import {
   hasPerFilterFacetQuery,
@@ -72,6 +80,7 @@ type OptionQueryResolver = NonNullable<
  * Context queries run first. The source, global facets, and remote filter-option
  * queries then receive that context and the destination route's table state.
  * Page-context queries run last with the prefetched source rows.
+ * A board asks for the first page of each of its open columns instead of one page of rows.
  *
  * @example
  * ```ts
@@ -102,13 +111,16 @@ export function prefetchTable<const TSchema extends { source: object }>(params: 
       })
 
       return resolveTableQueries({
+        board: resolveBoardQueries({ context, route: params.route, schema }),
         request,
         rules: resolveFilterState(params.route, schema).ui,
         schema,
       })
     })
     .stage((stageContext) => {
-      const rows = resolvePrefetchedRows(stageContext.source)
+      const rows = Object.entries(stageContext)
+        .filter(([key]) => key === 'source' || key.startsWith(BOARD_COLUMN_PREFIX))
+        .flatMap(([, result]) => resolvePrefetchedRows(result))
       const context = resolveContextData(schema, stageContext)
 
       return Object.fromEntries(
@@ -119,6 +131,59 @@ export function prefetchTable<const TSchema extends { source: object }>(params: 
             withQueryDefaults(item.query({ context, rows }), QUERY_DEFAULTS.staleTime.context),
           ]),
       )
+    })
+}
+
+const BOARD_COLUMN_PREFIX = 'board-column:'
+
+/** First page of every column a remote board opens with, or `null` in the other layouts. */
+function resolveBoardQueries(options: {
+  schema: TableSchemaView
+  route: Pick<QueryPrefetchRuntimeRoute, 'query'>
+  context: TablePrefetchContext
+}): (readonly [string, QueryPrefetchOption])[] | null {
+  const { context, route, schema } = options
+  if (schema.source.mode !== 'remote' || resolveLayout(route, schema) !== 'board') return null
+
+  const filters = splitTableBoardFilters({
+    context,
+    filters: resolveFilterState(route, schema),
+    schema,
+  })
+  const request = createTableBoardRequest({
+    context,
+    filters: filters.source,
+    schema,
+    sorting: resolveSorting(route, schema, 'board')[0] ?? null,
+  })
+  return resolveTableBoardColumns({ context, schema })
+    .filter((column) => !column.collapsed && filters.showsColumn(column.value))
+    .map((column) => {
+      const definition = createTableBoardColumnQuery({
+        context,
+        request,
+        schema,
+        value: column.value,
+      })
+      return [
+        `${BOARD_COLUMN_PREFIX}${tableBoardColumnKey(column.value)}`,
+        withQueryDefaults(
+          {
+            queryFn: async (queryContext) => ({
+              pageParams: [null],
+              pages: [
+                await definition.queryFn({
+                  ...queryContext,
+                  direction: 'forward',
+                  pageParam: null,
+                }),
+              ],
+            }),
+            queryKey: definition.queryKey,
+          } satisfies TableQueryDefinition<InfiniteData<TablePrefetchSourceResult, string | null>>,
+          QUERY_DEFAULTS.staleTime.data,
+        ),
+      ] as const
     })
 }
 
@@ -150,12 +215,14 @@ function resolveContextData(
 }
 
 function resolveTableQueries(options: {
+  /** A board's column queries, which take the place of the table's own. */
+  board: (readonly [string, QueryPrefetchOption])[] | null
   schema: TableSchemaView
   request: TableSourceRequestContext<GenericObject, TablePrefetchContext, string>
   /** Committed UI filter rules of the destination route, defaults included. */
   rules: TableFilterState<string>['ui']
 }): QueryPrefetchQueries {
-  const entries: (readonly [string, QueryPrefetchOption])[] = [
+  const entries: (readonly [string, QueryPrefetchOption])[] = options.board ?? [
     [
       'source',
       withQueryDefaults(resolveSourcePrefetchQuery(options), QUERY_DEFAULTS.staleTime.data),
@@ -321,7 +388,10 @@ function resolveLayout(
   schema: TableSchemaView,
 ): TableLayout {
   const value = queryValue(route, 'l')
-  return value === 'grid' || value === 'table' ? value : (schema.defaultLayout ?? 'table')
+  const layout = TABLE_LAYOUT_KEYS.find((key) => key === value && schema[key])
+  if (layout) return layout
+  const rest = schema.defaultLayout ?? 'table'
+  return schema[rest] ? rest : (TABLE_LAYOUT_KEYS.find((key) => schema[key]) ?? rest)
 }
 
 function resolvePagination(

@@ -83,6 +83,10 @@ no bulk actions. Toolbar and row actions do not imply row selection. Set
 `selection.mode` to `true` when an application needs selection for a custom workflow
 that is not represented by bulk actions.
 
+## Selection On The Board
+
+A board whose cards can move is selectable by default, so several cards travel together: dragging one of the selected cards takes the others along, and the selection bar offers « Move to ». The checkbox replaces the card's `leading` tile on hover. `selection: { mode: false }` turns it off.
+
 ## Selection In The Grid
 
 When selection is on, every grid card carries a checkbox in its top-right corner (a 44px touch target) and a « select all » row sits above the cards. The checkbox belongs to the library's card shell, so it appears around any `renderItem`, including a custom card, and takes no room in the card's layout. They edit the same selection as the table, so the selection bar and bulk actions appear the same way. Cards without selection stay unchanged. Style the select-all row with `ui.grid.ui.selectAll`; a selected card carries `data-selected="true"`.

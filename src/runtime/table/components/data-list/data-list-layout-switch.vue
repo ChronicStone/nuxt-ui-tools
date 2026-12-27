@@ -9,6 +9,7 @@ import { useUiToolsLocale } from '#ui-tools/i18n'
 import { useDataListBreakpoint } from '../../composables/use-data-list-breakpoint'
 import { useDataListUi } from '../../composables/use-data-list-ui'
 import { useTableInternals } from '../../composables/use-table-internals'
+import { TABLE_LAYOUT_KEYS, TABLE_LAYOUTS } from '../../constants/layouts'
 import type {
   DataListButtonProps,
   DataListControlSize,
@@ -17,12 +18,6 @@ import type {
   TableLayout,
 } from '../../types'
 import { mergeDataListProps, mergeDataListUiClass } from '../../utils'
-
-/** Names each layout, for its tooltip, its accessible name and the labelled form of the switch. */
-const LAYOUT_LABEL_KEYS = {
-  grid: 'table.header.gridView',
-  table: 'table.header.tableView',
-} as const satisfies Record<TableLayout, string>
 
 const props = withDefaults(
   defineProps<{
@@ -33,7 +28,7 @@ const props = withDefaults(
     ui?: DataListLayoutSwitchUi
     props?: DataListLayoutSwitchProps
   }>(),
-  { mobile: false, order: () => ['table', 'grid'] },
+  { mobile: false, order: () => [...TABLE_LAYOUT_KEYS] },
 )
 const resolvedUi = computed<DataListLayoutSwitchUi>(() => ({
   ...dataListUi.ui.value.layoutSwitch?.ui,
@@ -47,6 +42,9 @@ const resolvedSize = computed(
   () => props.size ?? dataListUi.ui.value.layoutSwitch?.size ?? dataListUi.controlSize.value,
 )
 
+const layouts = computed(() =>
+  props.order.filter((layout) => internals.controls.layoutState.value.available.includes(layout)),
+)
 const controlProps = computed<DataListLayoutSwitchProps>(() =>
   mergeDataListProps(dataListUi.ui.value.layoutSwitch?.props, props.props),
 )
@@ -76,23 +74,17 @@ function setLayout(layout: TableLayout) {
     :available="internals.controls.layoutState.value.available"
   >
     <UFieldGroup
-      v-if="
-        internals.controls.gridEnabled.value &&
-        internals.controls.tableEnabled.value &&
-        (mobile || !isMobile)
-      "
+      v-if="layouts.length > 1 && (mobile || !isMobile)"
       :size="resolvedSize"
       :class="mergeDataListUiClass('nut-dl-layout', undefined, resolvedUi.root)"
     >
-      <UTooltip v-for="layout in order" :key="layout" :text="t(LAYOUT_LABEL_KEYS[layout])">
+      <UTooltip v-for="layout in layouts" :key="layout" :text="t(TABLE_LAYOUTS[layout].labelKey)">
         <UButton
           v-bind="buttonProps(internals.controls.tableLayout.value === layout)"
           :data-active="internals.controls.tableLayout.value === layout"
-          :icon="
-            controlProps.icons?.[layout] ?? (layout === 'table' ? 'i-lucide-menu' : 'i-lucide-box')
-          "
-          :label="labels ? t(LAYOUT_LABEL_KEYS[layout]) : undefined"
-          :aria-label="t(LAYOUT_LABEL_KEYS[layout])"
+          :icon="controlProps.icons?.[layout] ?? TABLE_LAYOUTS[layout].icon"
+          :label="labels ? t(TABLE_LAYOUTS[layout].labelKey) : undefined"
+          :aria-label="t(TABLE_LAYOUTS[layout].labelKey)"
           :ui="{
             base: mergeDataListUiClass('nut-dl-layout__btn', undefined, resolvedUi.trigger),
             label: resolvedUi.triggerLabel,

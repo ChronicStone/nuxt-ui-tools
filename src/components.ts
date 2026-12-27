@@ -49,6 +49,7 @@ function getPublicComponents(
       'ErrorState',
       'Table',
       'Grid',
+      'Board',
       'Pagination',
       'InfiniteLoader',
     ].map((part) => ({

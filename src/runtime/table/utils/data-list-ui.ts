@@ -9,6 +9,7 @@ import type {
   DataListSearchConfig,
   DataListUiClass,
   DataListUiConfig,
+  TableLayout,
 } from '../types'
 
 const dataListPopoverContentClass =
@@ -230,7 +231,7 @@ export function resolveDataListTableDensity(density: DataListDensity) {
 
 /** Resolves the boundary owned by assembled content versus a granular content part. */
 export function resolveDataListContentShellClass(options: {
-  layout: 'table' | 'grid'
+  layout: TableLayout
   surface: DataListContentSurface
 }) {
   if (options.layout === 'grid') {
@@ -273,6 +274,7 @@ export function mergeDataListUiConfig(
     density: density ?? componentUi?.density ?? appUi?.density,
     filterPanel: mergePartConfig(appUi?.filterPanel, componentUi?.filterPanel),
     filterTags: mergePartConfig(appUi?.filterTags, componentUi?.filterTags),
+    board: mergeUiConfig(appUi?.board, componentUi?.board),
     grid: mergeUiConfig(appUi?.grid, componentUi?.grid),
     infiniteLoader: mergePartConfig(appUi?.infiniteLoader, componentUi?.infiniteLoader),
     layoutSwitch: mergePartConfig(appUi?.layoutSwitch, componentUi?.layoutSwitch),

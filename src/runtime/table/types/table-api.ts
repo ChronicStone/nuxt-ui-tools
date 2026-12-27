@@ -2,6 +2,7 @@ import type { ComputedRef, WritableComputedRef } from 'vue'
 
 import type { useTableData } from '../composables/use-table-data'
 import type { useTablePagination } from '../composables/use-table-pagination'
+import type { TableBoardApi } from './board'
 import type { TableFilterState } from './query-state'
 import type { TableSchemaView } from './schema'
 import type { TableRowCountFlags } from './state'
@@ -144,6 +145,7 @@ export interface TableApi<TSchema = TableSchemaView> {
     /** Shows the summary rows (`true`) or the full table (`false`), and remembers the choice. */
     set: (active: boolean) => void
   }
+  board: TableBoardApi<ExtractTableRow<TSchema>>
   filters: {
     state: ComputedRef<TableFilterState>
     search: WritableComputedRef<string>

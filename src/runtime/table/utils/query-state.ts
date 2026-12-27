@@ -15,6 +15,7 @@ import type {
   TableCountMode,
   TableFilterOperator,
   TableLayout,
+  TablePagedLayout,
   TableQueryStateFilterRule,
   TableUiFilterDefinition,
   TableQueryStateFilterDefinition,
@@ -51,31 +52,37 @@ export function getDefaultPageSize(params: {
   layout: TableLayout
 }): number {
   const paginationConf = params.schema.pagination
+  const layout = getPagedLayout(params)
   if (!isObject(paginationConf)) {
-    return PAGINATION_DEFAULTS.defaultSize[params.layout]
+    return PAGINATION_DEFAULTS.defaultSize[layout]
   }
   if ('mode' in paginationConf && paginationConf.mode === 'cursor') {
     if (isNumber(paginationConf.pageSize)) {
       return paginationConf.pageSize
     }
     if (isLayoutNumberMap(paginationConf.pageSize)) {
-      return (
-        paginationConf.pageSize[params.layout] ?? PAGINATION_DEFAULTS.defaultSize[params.layout]
-      )
+      return paginationConf.pageSize[layout] ?? PAGINATION_DEFAULTS.defaultSize[layout]
     }
 
-    return PAGINATION_DEFAULTS.defaultSize[params.layout]
+    return PAGINATION_DEFAULTS.defaultSize[layout]
   }
   if (isNumber(paginationConf.defaultSize)) {
     return paginationConf.defaultSize
   }
   if (isLayoutNumberMap(paginationConf.defaultSize)) {
-    return (
-      paginationConf.defaultSize[params.layout] ?? PAGINATION_DEFAULTS.defaultSize[params.layout]
-    )
+    return paginationConf.defaultSize[layout] ?? PAGINATION_DEFAULTS.defaultSize[layout]
   }
 
-  return PAGINATION_DEFAULTS.defaultSize[params.layout]
+  return PAGINATION_DEFAULTS.defaultSize[layout]
+}
+
+/** The layout whose page size applies: a board has none of its own, so it borrows its sibling's. */
+function getPagedLayout(params: {
+  schema: TableSchemaView
+  layout: TableLayout
+}): TablePagedLayout {
+  if (params.layout !== 'board') return params.layout
+  return params.schema.grid && !params.schema.table ? 'grid' : 'table'
 }
 
 export function getPageSizeOptions(params: {
@@ -83,13 +90,14 @@ export function getPageSizeOptions(params: {
   layout: TableLayout
 }): number[] {
   const paginationConf = params.schema.pagination
+  const layout = getPagedLayout(params)
 
   if (!isObject(paginationConf)) {
-    return PAGINATION_DEFAULTS.sizes[params.layout]
+    return PAGINATION_DEFAULTS.sizes[layout]
   }
 
   if ('mode' in paginationConf && paginationConf.mode === 'cursor') {
-    return PAGINATION_DEFAULTS.sizes[params.layout]
+    return PAGINATION_DEFAULTS.sizes[layout]
   }
 
   if (Array.isArray(paginationConf.sizeOptions)) {
@@ -97,17 +105,19 @@ export function getPageSizeOptions(params: {
   }
 
   if (isLayoutPageSizeMap(paginationConf.sizeOptions)) {
-    return paginationConf.sizeOptions[params.layout] ?? PAGINATION_DEFAULTS.sizes[params.layout]
+    return paginationConf.sizeOptions[layout] ?? PAGINATION_DEFAULTS.sizes[layout]
   }
 
-  return PAGINATION_DEFAULTS.sizes[params.layout]
+  return PAGINATION_DEFAULTS.sizes[layout]
 }
 
-function isLayoutNumberMap<T>(value: T): value is T & Partial<Record<TableLayout, number>> {
+function isLayoutNumberMap<T>(value: T): value is T & Partial<Record<TablePagedLayout, number>> {
   return isObject(value)
 }
 
-function isLayoutPageSizeMap<T>(value: T): value is T & Partial<Record<TableLayout, number[]>> {
+function isLayoutPageSizeMap<T>(
+  value: T,
+): value is T & Partial<Record<TablePagedLayout, number[]>> {
   return isObject(value)
 }
 
@@ -115,7 +125,9 @@ export function getDefaultSort(params: {
   schema: TableSchemaView
   layout: TableLayout
 }): { key: string; dir: TableSortingDirection } | null {
-  const defaultSorting = params.schema[params.layout]?.defaultSorting
+  const defaultSorting =
+    params.schema[params.layout]?.defaultSorting ??
+    (params.layout === 'board' ? params.schema.board?.manualOrder : undefined)
   if (!defaultSorting) {
     return null
   } else if (isString(defaultSorting)) {
@@ -132,9 +144,13 @@ export function getSortKeys(params: { schema: TableSchemaView; layout: TableLayo
     keys.add(defaultSort.key)
   }
 
-  for (const option of params.schema.grid?.sortOptions ?? []) {
+  for (const option of [
+    ...(params.schema.grid?.sortOptions ?? []),
+    ...(params.schema.board?.sortOptions ?? []),
+  ]) {
     keys.add(option.key)
   }
+  if (params.schema.board?.manualOrder) keys.add(params.schema.board.manualOrder)
 
   for (const column of params.schema.table?.columns ?? []) {
     if (column.kind === 'field' && column.sortable !== false) {

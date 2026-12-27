@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 
@@ -130,6 +131,12 @@ export default defineNuxtModule<ModuleOptions>({
       ...new Set([...(nuxt.options.vite.resolve.dedupe ?? []), '@nuxt/ui']),
     ]
     nuxt.options.alias.cookiejs ??= cookieEsmPath
+    const dragEntryPoints = resolveDragEntryPoints(consumerRequire)
+    nuxt.options.vite.optimizeDeps ??= {}
+    nuxt.options.vite.optimizeDeps.include = [
+      ...(nuxt.options.vite.optimizeDeps.include ?? []),
+      ...dragEntryPoints,
+    ]
 
     const viewportOptions = normalizeViewportOptions(nuxt.options.viewport)
     nuxt.options.viewport = viewportOptions
@@ -164,6 +171,32 @@ export default defineNuxtModule<ModuleOptions>({
     })
   },
 })
+
+/**
+ * The board's drag library, for Vite to bundle ahead of time. Vite only looks for such packages in
+ * the app's own code; this one is imported from inside this package and depends on CommonJS files a
+ * browser cannot load as they are.
+ */
+function resolveDragEntryPoints(consumerRequire: NodeJS.Require) {
+  const library = '@atlaskit/pragmatic-drag-and-drop'
+  const entryPoints = [
+    `${library}/combine`,
+    `${library}/element/adapter`,
+    `${library}/element/pointer-outside-of-preview`,
+    `${library}/element/set-custom-native-drag-preview`,
+    `${library}-hitbox/closest-edge`,
+    `${library}-auto-scroll/element`,
+  ]
+  return isInstalled(consumerRequire)
+    ? entryPoints.map((id) => `nuxt-ui-tools > ${id}`)
+    : entryPoints
+}
+
+/** Whether the app has this package in its `node_modules`, rather than using it by path. */
+function isInstalled(consumerRequire: NodeJS.Require) {
+  const folders = consumerRequire.resolve.paths('nuxt-ui-tools') ?? []
+  return folders.some((folder) => existsSync(join(folder, 'nuxt-ui-tools', 'package.json')))
+}
 
 function mergeViewportOptions(viewportOptions?: Partial<ViewportOptions>): ViewportOptions {
   return {

@@ -14,6 +14,7 @@ import type {
   TableSchemaView,
 } from '../types'
 import { getDefaultSort, mapPublicQueryState, resolveTableFilterDefaultRules } from '../utils'
+import { tableBoardColumnKey } from '../utils/board/columns'
 import type { useTableColumns } from './use-table-columns'
 import type { useTableControls } from './use-table-controls'
 import type { UseTableDataReturn } from './use-table-data'
@@ -111,6 +112,22 @@ export function useTableApi<TSchema = TableSchemaView>(
     })),
   }
 
+  const { board: runtimeBoard } = params.queryContent
+  const board: TableApi<TSchema>['board'] = {
+    columns: computed(() =>
+      runtimeBoard.columns.value.map((column) => ({
+        ...column,
+        // SAFETY: column rows come from the same schema source as `data.rows`.
+        rows: column.rows as ExtractTableRow<TSchema>[],
+      })),
+    ),
+    loadMore: (value) => runtimeBoard.loadMore(tableBoardColumnKey(value)),
+    move: ({ after, rowIds, to }) =>
+      runtimeBoard.move({ after, rowIds, to: tableBoardColumnKey(to) }),
+    setCollapsed: (value, collapsed) =>
+      runtimeBoard.setCollapsed(tableBoardColumnKey(value), collapsed),
+  }
+
   const filters: TableApi<TSchema>['filters'] = {
     activeCount: computed(() => params.filters.activeUiFilters.value.length),
     clear: params.filters.clearAllFilters,
@@ -154,8 +171,11 @@ export function useTableApi<TSchema = TableSchemaView>(
       params.tree.expansion.reset()
     },
     query() {
-      const { defaultLayout } = params.runtimeSchema.value
-      const nextLayout = defaultLayout ?? 'table'
+      const { defaultLayout = 'table' } = params.runtimeSchema.value
+      const [firstLayout = defaultLayout, ...otherLayouts] = params.layout.available.value
+      const nextLayout = [firstLayout, ...otherLayouts].includes(defaultLayout)
+        ? defaultLayout
+        : firstLayout
       const defaultSort = getDefaultSort({ layout: nextLayout, schema: params.runtimeSchema.value })
 
       params.layout.activeLayout.value = nextLayout
@@ -169,6 +189,7 @@ export function useTableApi<TSchema = TableSchemaView>(
   }
 
   return {
+    board,
     data,
     expansion: params.tree.expansion,
     filters,

@@ -51,6 +51,7 @@ export function useTableGroups(params: UseTableGroupsParams) {
 
   const config = computed(() => {
     const { grid, table } = params.schema.value
+    if (params.layout.activeLayout.value === 'board') return undefined
     if (params.layout.activeLayout.value === 'grid') return grid?.groupBy
     return table?.tree ? undefined : table?.groupBy
   })
@@ -157,7 +158,7 @@ export function useTableGroups(params: UseTableGroupsParams) {
     settle()
     const opening = isCollapsed(group)
     flip(group)
-    if (reducedMotion.value === 'reduce' || params.layout.activeLayout.value === 'grid') return
+    if (reducedMotion.value === 'reduce' || params.layout.activeLayout.value !== 'table') return
 
     const moving = group.rowIds.slice(0, ROW_MOTION_LIMIT)
     motion.value = new Map(

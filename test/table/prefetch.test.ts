@@ -185,6 +185,106 @@ describe('table query prefetch', () => {
     ])
   })
 
+  it('prefetches the board of a list that has no other layout', async () => {
+    const sizes: unknown[] = []
+    const schema = defineTableSchema({
+      board: { columns: [{ label: 'Todo', value: 'todo' }], groupBy: 'status', pageSize: 5 },
+      rowKey: 'id',
+      source: tableSource({
+        mode: 'remote',
+        query: (request) => ({
+          queryFn: () => {
+            sizes.push(request.pagination?.pageSize)
+            return { rowCount: 1, rows: [{ id: 'a', status: 'todo' }] }
+          },
+          queryKey: ['only-board', request],
+        }),
+      }),
+      tableKey: 'only-board',
+    })
+    await executeQueryPrefetchPlan(prefetchTable({ route: { query: {} }, schema }), {
+      queryClient: new QueryClient(),
+    })
+    expect(sizes).toStrictEqual([5])
+  })
+
+  it('prefetches the first page of every open column of a board', async () => {
+    const requests: TableRemoteSourceRequest[] = []
+    let pageContextRows: string[] = []
+    const schema = defineTableSchema({
+      board: {
+        card: { title: ({ row }) => row.name },
+        columns: [
+          { label: 'Todo', value: 'todo' },
+          { label: 'Done', value: 'done' },
+          { collapsed: true, label: 'Archived', value: 'archived' },
+          { label: 'None', value: null },
+        ],
+        groupBy: 'status',
+        manualOrder: 'rank',
+        pageSize: 5,
+      },
+      defaultLayout: 'board',
+      filters: {
+        ui: (filter) => [
+          filter.option('status', {
+            label: 'Status',
+            source: { options: [{ label: 'Todo', value: 'todo' }] },
+          }),
+        ],
+      },
+      pageContext: [
+        {
+          key: 'owners',
+          query: ({ rows }) => ({
+            queryFn: () => {
+              pageContextRows = rows.map((row) => row.id)
+              return rows.length
+            },
+            queryKey: ['owners', rows.length],
+          }),
+        },
+      ],
+      rowKey: 'id',
+      source: tableSource({
+        mode: 'remote',
+        query: (request) => ({
+          queryFn: () => {
+            requests.push(request)
+            const id = `row-${requests.length}`
+            return { rowCount: 1, rows: [{ id, name: id, rank: 1, status: 'todo' }] }
+          },
+          queryKey: ['tasks', request],
+        }),
+      }),
+      tableKey: 'tasks',
+    })
+    const queryClient = new QueryClient()
+
+    await executeQueryPrefetchPlan(prefetchTable({ route: { query: {} }, schema }), { queryClient })
+
+    // One small page per column on screen: the folded column and the table's own query stay out.
+    expect(requests.map((request) => request.pagination)).toStrictEqual(
+      ['todo', 'done', null].map(() => ({
+        count: 'exact',
+        mode: 'offset',
+        pageIndex: 1,
+        pageSize: 5,
+      })),
+    )
+    expect(requests.map((request) => request.sorting)).toStrictEqual(
+      requests.map(() => [{ dir: 'asc', key: 'rank' }]),
+    )
+    expect(pageContextRows).toStrictEqual(['row-1', 'row-2', 'row-3'])
+
+    requests.length = 0
+    await executeQueryPrefetchPlan(
+      prefetchTable({ route: { query: { 'f.ui.status': 'todo' } }, schema }),
+      { queryClient: new QueryClient() },
+    )
+    expect(requests).toHaveLength(1)
+  })
+
   it('prefetches cursor sources into the runtime infinite-query cache shape', async () => {
     let pageContextRows = 0
     const schema = defineTableSchema({

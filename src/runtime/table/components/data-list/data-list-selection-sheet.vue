@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UButton from '@nuxt/ui/components/Button.vue'
 import UDrawer from '@nuxt/ui/components/Drawer.vue'
+import type { DropdownMenuItem } from '@nuxt/ui/components/DropdownMenu.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 
@@ -17,6 +18,8 @@ import type {
 } from '../../types'
 import { mergeDataListProps, mergeDataListUiClass } from '../../utils'
 import { resolveTableActionLabel } from '../../utils/actions'
+import ActionSheetList from '../actions/action-sheet-list.vue'
+import { useBoardMoveMenu } from '../board/board-move-menu'
 
 const props = defineProps<{
   /** Shows the selection / all-results scope switch at the top of the sheet. */
@@ -60,6 +63,17 @@ const scopeOptions = computed(() => [
     value: 'all' as const,
   },
 ])
+/** On a board, the selection can change column: the row opens the list of columns. */
+const move = useBoardMoveMenu({
+  onMoved: () => internals.selection.clearSelection(),
+  rowIds: () => internals.selection.selectedKeys.value,
+})
+const movable = computed(() => move.available.value && !targetsAll.value)
+const choosingColumn = ref<boolean>(false)
+function moveTo(item: DropdownMenuItem) {
+  open.value = false
+  item.onSelect?.(new Event('select'))
+}
 const rows = computed(() => internals.actions.bulkActions.value.map(toRow))
 const groups = computed(() =>
   [
@@ -109,6 +123,7 @@ function toRow(action: TableActionController) {
 
 watch(open, async (value) => {
   if (!value) return
+  choosingColumn.value = movable.value && !rows.value.length
   await nextTick()
   sheetBody.value
     ?.querySelector<HTMLElement>(
@@ -195,7 +210,14 @@ function run(row: ReturnType<typeof toRow>) {
       />
 
       <template #body>
-        <div ref="sheetBody">
+        <ActionSheetList
+          v-if="choosingColumn"
+          :groups="[move.items.value]"
+          :title="move.label.value"
+          @select="moveTo"
+          @back="choosingColumn = false"
+        />
+        <div v-else ref="sheetBody">
           <div
             v-if="scope"
             class="nut-dl-selsheet__scope mx-[10px] mt-2 mb-1 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-0.5 rounded-md bg-elevated p-0.5"
@@ -228,6 +250,17 @@ function run(row: ReturnType<typeof toRow>) {
           </div>
 
           <div class="px-[10px] pt-1">
+            <button
+              v-if="movable"
+              type="button"
+              class="nut-dl-sheet__row nut-dl-selsheet__action nut-dl-selsheet__move flex min-h-[46px] w-full items-center gap-[10px] rounded-lg px-[10px] py-2 text-left text-[15px] text-highlighted outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-inset active:bg-elevated"
+              @click="choosingColumn = true"
+            >
+              <UIcon name="i-lucide-arrow-right-left" class="size-4 shrink-0 text-muted" />
+              <span class="nut-dl-selsheet__label min-w-0 flex-1">{{ move.label.value }}</span>
+              <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-dimmed" />
+            </button>
+            <div v-if="movable && groups.length" class="my-1 border-t border-default" />
             <template v-for="(group, groupIndex) in groups" :key="groupIndex">
               <div v-if="groupIndex" class="my-1 border-t border-default" />
               <button

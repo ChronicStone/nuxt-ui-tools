@@ -91,6 +91,12 @@ function createTableApiStub() {
   }))
 
   const tableApi: TableApi = {
+    board: {
+      columns: computed(() => []),
+      loadMore: () => {},
+      move: () => false,
+      setCollapsed: () => {},
+    },
     data: {
       context,
       error,
