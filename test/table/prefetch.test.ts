@@ -185,6 +185,29 @@ describe('table query prefetch', () => {
     ])
   })
 
+  it('prefetches the board of a list that has no other layout', async () => {
+    const sizes: unknown[] = []
+    const schema = defineTableSchema({
+      board: { columns: [{ label: 'Todo', value: 'todo' }], groupBy: 'status', pageSize: 5 },
+      rowKey: 'id',
+      source: tableSource({
+        mode: 'remote',
+        query: (request) => ({
+          queryFn: () => {
+            sizes.push(request.pagination?.pageSize)
+            return { rowCount: 1, rows: [{ id: 'a', status: 'todo' }] }
+          },
+          queryKey: ['only-board', request],
+        }),
+      }),
+      tableKey: 'only-board',
+    })
+    await executeQueryPrefetchPlan(prefetchTable({ route: { query: {} }, schema }), {
+      queryClient: new QueryClient(),
+    })
+    expect(sizes).toStrictEqual([5])
+  })
+
   it('prefetches the first page of every open column of a board', async () => {
     const requests: TableRemoteSourceRequest[] = []
     let pageContextRows: string[] = []

@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/vue-query'
 import type { InfiniteData, QueryKey } from '@tanstack/vue-query'
-import { computed, readonly, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, readonly, ref, shallowRef, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 
 import { isFunction } from '../../shared/utils/predicate'
@@ -494,7 +494,13 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
     if (!globalFacetDescriptors.value.length) return
     if (hasRemoteFacetQuery.value) await globalFacetsQuery.refetch()
     else if (usesEmbeddedRemoteFacets.value) {
-      await (isCursorPagination.value ? infiniteQuery.refetch() : query.refetch())
+      /* Once counted, facets are left out of the next pages: ask for them again, which is a new
+         request that starts by itself. */
+      const isAsking = requestsEmbeddedFacets.value
+      lastResolvedEmbeddedFacetsKey.value = null
+      await nextTick()
+      const options = { cancelRefetch: isAsking }
+      await (isCursorPagination.value ? infiniteQuery.refetch(options) : query.refetch(options))
     }
   }
 
@@ -655,12 +661,9 @@ export function useTableData(params: UseTableDataParams): UseTableDataReturn {
       }
 
       const normalized = normalizeExternalState(nextQueryData)
-      if (sameExternalState(rawDataState.value, normalized)) {
-        return
-      }
+      if (!sameExternalState(rawDataState.value, normalized)) rawDataState.value = normalized
 
-      rawDataState.value = normalized
-
+      /* Counts can change while the page does not: a board only asks for one row beside them. */
       const embeddedFacets = extractEmbeddedFacets(nextQueryData)
       if (!embeddedFacets) {
         return

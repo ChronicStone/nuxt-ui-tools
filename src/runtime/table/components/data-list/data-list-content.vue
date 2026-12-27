@@ -132,7 +132,11 @@ watch(
     <slot name="before" />
 
     <slot
-      v-if="loading && ($slots['initial-loading'] || $slots.loading)"
+      v-if="
+        loading &&
+        (!isBoard || internals.queryContent.status.value.isBooting) &&
+        ($slots['initial-loading'] || $slots.loading)
+      "
       :name="$slots['initial-loading'] ? 'initial-loading' : 'loading'"
       :layout="internals.controls.tableLayout.value"
     />
@@ -151,7 +155,7 @@ watch(
       />
     </slot>
     <slot
-      v-else-if="empty && $slots.empty"
+      v-else-if="empty && !isBoard && $slots.empty"
       name="empty"
       :layout="internals.controls.tableLayout.value"
       :refresh="refresh"

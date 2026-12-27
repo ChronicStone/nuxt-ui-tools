@@ -164,6 +164,49 @@ describe('board columns', () => {
     expect(carrier?.pagination).toMatchObject({ pageSize: 1 })
   })
 
+  it('keeps the counts beside the rows true after a move, whatever the sort', async () => {
+    const { backend } = await open(
+      { lead: 3, quote: 2, won: 4 },
+      { collapsed: ['won'], facets: true, onMove: (params) => backend.save(params) },
+    )
+    const facet = () =>
+      harness?.internals.queryContent.facets.value.facets
+        .find((entry) => entry.key === 'stage')
+        ?.options.map((option) => `${option.value}:${option.count}`)
+        .sort()
+    await harness?.until(() => shown()[2] === 'won(4):')
+
+    board().move({ rowIds: ['lead-1'], to: 'quote' })
+    await harness?.until(() => facet()?.join() === 'lead:2,quote:3,won:4')
+
+    harness?.table.sorting.set({ dir: 'desc', key: 'amount' })
+    await harness?.flush(10)
+    board().move({ rowIds: ['lead-2'], to: 'won' })
+    await harness?.until(() => facet()?.join() === 'lead:1,quote:3,won:5')
+    expect(shown()[2]).toBe('won(5):')
+  })
+
+  it('says it does not know a count the facets were cut short before', async () => {
+    await open(
+      { lead: 3, quote: 2, won: 1 },
+      { collapsed: ['quote', 'won'], facetLimit: 1, facets: 'query' },
+    )
+    await harness?.until(() => harness?.internals.queryContent.facets.value.facets.length === 1)
+    await harness?.flush()
+    expect(board().columns.value.map((column) => column.count)).toStrictEqual([3, null, null, 0])
+    expect(harness?.internals.queryContent.data.value).toMatchObject({
+      count: 'capped',
+      exact: false,
+      rowCount: 3,
+    })
+  })
+
+  it('counts no rows for a value a complete facet leaves out', async () => {
+    await open({ lead: 3 }, { collapsed: ['quote', 'won'], facets: 'query' })
+    await harness?.until(() => board().columns.value[1]?.count === 0)
+    expect(harness?.internals.queryContent.data.value).toMatchObject({ exact: true, rowCount: 3 })
+  })
+
   it('deals out the rows of a client source without another request', async () => {
     const rows = createDeals({ lead: 30, none: 1, quote: 2 })
     await open({}, { client: () => rows })
@@ -268,6 +311,65 @@ describe('board moves', () => {
     expect(board().move({ rowIds: ['lead-1'], to: 'won' })).toBe(false)
     expect(board().move({ rowIds: ['lead-1'], to: 'lead' })).toBe(false)
     expect(onMove).not.toHaveBeenCalled()
+  })
+
+  it('asks nothing about the cards already in the column', async () => {
+    const onMove = vi.fn()
+    await open({ lead: 1, quote: 1 }, { canMove: ({ row, to }) => row.stage !== to, onMove })
+    const rows = board().rowsOf(['lead-1', 'quote-1'])
+    expect(board().refusal(rows, 'quote')).toBeNull()
+    expect(board().move({ rowIds: ['lead-1', 'quote-1'], to: 'quote' })).toBe(true)
+    await harness?.flush()
+    expect(idsOf(onMove.mock.calls[0]?.[0].rows)).toStrictEqual(['lead-1'])
+  })
+
+  it('retries the cards of one failed move, not those of another', async () => {
+    const down = new Error('down')
+    let fails = true
+    const onMove = vi.fn(async () => {
+      if (fails) throw down
+    })
+    await open({ lead: 3, quote: 1 }, { onMove })
+    board().move({ rowIds: ['lead-1', 'lead-2'], to: 'quote' })
+    board().move({ rowIds: ['lead-3'], to: 'won' })
+    await harness?.until(() => board().failures.value.size === 3)
+    fails = false
+    board().retry('lead-1')
+    expect([...board().failures.value.keys()]).toStrictEqual(['lead-3'])
+    expect([...board().pendingRowIds.value].sort()).toStrictEqual(['lead-1', 'lead-2'])
+  })
+
+  it('saves a move after the one that brought its neighbour, and only then', async () => {
+    const saves = { first: gate(), second: gate() }
+    const onMove = vi.fn(({ rows }: { rows: DealRow[] }) =>
+      rows[0]?.id === 'lead-1' ? saves.first.promise : saves.second.promise,
+    )
+    await open({ lead: 3, quote: 2 }, { manualOrder: true, onMove })
+    board().move({ after: 'quote-1', rowIds: ['lead-1'], to: 'quote' })
+    /* Shares the neighbour without depending on the first move: saved at once. */
+    board().move({ after: 'quote-1', rowIds: ['lead-2'], to: 'quote' })
+    /* Moves the neighbour of the first move: waits for it. */
+    board().move({ after: null, rowIds: ['quote-1'], to: 'won' })
+    await harness?.flush()
+    expect(onMove).toHaveBeenCalledTimes(2)
+    saves.first.resolve()
+    saves.second.resolve()
+    await harness?.until(() => onMove.mock.calls.length === 3)
+  })
+
+  it('asks a late source again for every move it has not caught up with', async () => {
+    const { backend } = await open(
+      { lead: 1, quote: 1, won: 1 },
+      { onMove: (params) => backend.save(params) },
+    )
+    backend.lagging = true
+    board().move({ rowIds: ['lead-1'], to: 'quote' })
+    await harness?.flush(10)
+    board().move({ rowIds: ['won-1'], to: '~none' })
+    await harness?.flush(10)
+    const asked = backend.requests.length
+    /* Two columns for each of the two moves. */
+    await harness?.until(() => backend.requests.length === asked + 4, 4000)
   })
 
   it('tells `onMove` the rows as they were, the new value and the card above', async () => {

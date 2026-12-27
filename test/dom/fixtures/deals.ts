@@ -119,10 +119,14 @@ export interface DealsSchemaOptions {
   manualOrder?: boolean
   cursor?: boolean
   facets?: boolean | 'query'
+  /** How many values the facet lists at most. */
+  facetLimit?: number
   pageSize?: number
   collapsed?: string[]
   enabled?: boolean | string
   onCreate?: (params: { value: string | null }) => void
+  /** Opens a card, which then is a button from edge to edge. */
+  onSelect?: (params: { row: DealRow }) => void
   /** Rows held in the page instead of a server. */
   client?: () => DealRow[]
 }
@@ -171,6 +175,7 @@ export function createDealsSchema(options: DealsSchemaOptions) {
       canMove: options.canMove,
       card: {
         details: ({ row }) => [`${row.amount} €`],
+        onSelect: options.onSelect,
         title: ({ row }) => row.name,
       },
       columns: STAGES.map((stage) => ({
@@ -194,7 +199,7 @@ export function createDealsSchema(options: DealsSchemaOptions) {
           kind: 'option',
           label: 'Étape',
           source: {
-            facet: options.facets ? 'exclude-self' : undefined,
+            facet: options.facets ? { limit: options.facetLimit, mode: 'exclude-self' } : undefined,
             none: { label: 'Sans étape' },
             options: STAGES.flatMap((stage) =>
               stage.value ? [{ label: stage.label, value: stage.value }] : [],

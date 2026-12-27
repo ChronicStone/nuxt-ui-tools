@@ -211,6 +211,8 @@ export interface TableBoardColumnState<
 
 /** A move that was refused by `onMove`, kept with the card until it is retried or moved again. */
 export interface TableBoardMoveFailure {
+  /** The move that failed: cards refused together share it, and are retried together. */
+  move: number
   error: unknown
   to: TableBoardValue
   after: string | null

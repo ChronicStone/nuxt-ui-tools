@@ -128,7 +128,7 @@ export function useTableBoardMoves<TColumn extends TableBoardBaseColumn>(
 
   /**
    * Why these cards may not go to a column: the reason `canMove` gave, `''` when it gave none, and
-   * `null` when they may.
+   * `null` when they may. A card already there does not move, so nothing is asked about it.
    */
   function refusal(rows: readonly GenericObject[], key: string): string | null {
     const column = columns.value.find((candidate) => candidate.key === key)
@@ -136,6 +136,7 @@ export function useTableBoardMoves<TColumn extends TableBoardBaseColumn>(
     const canMove = board.value?.canMove
     if (!isFunction(canMove)) return null
     for (const row of rows) {
+      if (!isManualOrder.value && columnOf(params.rowId(row))?.key === key) continue
       const answer = canMove({ context: params.context.value, row, to: column.value })
       if (isString(answer)) return answer
       if (!answer) return ''
@@ -197,7 +198,8 @@ export function useTableBoardMoves<TColumn extends TableBoardBaseColumn>(
     const earlier = moves.value.filter(
       (other) =>
         !other.confirmed &&
-        other.rowIds.some((id) => rowIds.includes(id) || id === after || id === other.after),
+        ((other.after !== null && rowIds.includes(other.after)) ||
+          other.rowIds.some((id) => rowIds.includes(id) || id === after)),
     )
     forget(rowIds)
     moves.value = [...moves.value, entry]
@@ -232,9 +234,10 @@ export function useTableBoardMoves<TColumn extends TableBoardBaseColumn>(
         moves.value.filter((other) => other.id > entry.id).flatMap((other) => other.rowIds),
       )
       drop(entry.id)
+      const failure = { after: entry.after, error, move: entry.id, to: entry.value }
       const next = new Map(failures.value)
       for (const id of entry.rowIds) {
-        if (!superseded.has(id)) next.set(id, { after: entry.after, error, to: entry.value })
+        if (!superseded.has(id)) next.set(id, failure)
       }
       failures.value = next
       for (const key of [...entry.from, entry.to]) doubtful.add(key)
@@ -246,7 +249,7 @@ export function useTableBoardMoves<TColumn extends TableBoardBaseColumn>(
     if (!failure) return false
     const target = params.columns.value.find((column) => column.value === failure.to)
     const together = [...failures.value]
-      .filter(([, other]) => other.error === failure.error)
+      .filter(([, other]) => other.move === failure.move)
       .map(([id]) => id)
     forget(together)
     return target ? move({ after: failure.after, rowIds: together, to: target.key }) : false
@@ -271,7 +274,8 @@ export function useTableBoardMoves<TColumn extends TableBoardBaseColumn>(
 
   /* ── handing over to the source ────────────────────────────── */
   const syncing = ref<boolean>(false)
-  let lagTimer: ReturnType<typeof setTimeout> | undefined
+  /** One per batch of moves the source has not caught up with. */
+  const lagTimers = new Set<ReturnType<typeof setTimeout>>()
 
   /**
    * Asks the source again for the columns that changed, once nothing is held or being saved: a
@@ -299,8 +303,11 @@ export function useTableBoardMoves<TColumn extends TableBoardBaseColumn>(
 
     const lagging = activeIds(saved.map((entry) => entry.id))
     if (!lagging.length) return
-    clearTimeout(lagTimer)
-    lagTimer = setTimeout(() => void askAgain(lagging), SOURCE_LAG_MS)
+    const timer = setTimeout(() => {
+      lagTimers.delete(timer)
+      void askAgain(lagging)
+    }, SOURCE_LAG_MS)
+    lagTimers.add(timer)
   }
 
   /** Now, or a millisecond later when a column answered within this one: answers are told apart by time. */
@@ -333,7 +340,9 @@ export function useTableBoardMoves<TColumn extends TableBoardBaseColumn>(
     moves.value = pruneTableBoardMoves({ columns: next, moves: moves.value, rowId: params.rowId })
   })
 
-  onScopeDispose(() => clearTimeout(lagTimer))
+  onScopeDispose(() => {
+    for (const timer of lagTimers) clearTimeout(timer)
+  })
 
   const pendingRowIds = computed<ReadonlySet<string>>(
     () => new Set(moves.value.filter((entry) => !entry.confirmed).flatMap((entry) => entry.rowIds)),

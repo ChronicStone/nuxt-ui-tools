@@ -36,8 +36,8 @@ import {
 import { replayTableBoardMoves } from '../utils/board/moves'
 import type { TableBoardMove } from '../utils/board/moves'
 import { createTableBoardColumnQuery, createTableBoardRequest } from '../utils/board/request'
+import { resolveTableGlobalFacetDescriptors } from '../utils/facets'
 import { parseStoredGroupKeys } from '../utils/groups'
-import { exactTableCountState } from '../utils/row-count'
 import { resolveTableRowId } from '../utils/rows'
 import type { TableRuntimeSourceResult } from '../utils/source-request'
 import { readTableSourcePage } from '../utils/source-result'
@@ -263,14 +263,23 @@ export function useTableBoard(params: UseTableBoardParams) {
   const overrides = shallowRef<ReadonlyMap<string, GenericObject>>(new Map())
   watch([scope, sorting], () => (overrides.value = new Map()))
 
+  /** Rows per column as the facets count them, or `null` for a column they say nothing of. */
   const facetCounts = computed(() => {
     const facet = params.facets.result.value.facets.find((entry) => entry.key === groupBy.value)
     if (!facet || facet.status === 'skipped') return null
     const counts = new Map(
       facet.options.map((option) => [tableBoardColumnKey(option.value), option.count]),
     )
-    if (facet.missing !== undefined) counts.set(tableBoardColumnKey(null), facet.missing)
-    return counts
+    const none = tableBoardColumnKey(null)
+    if (facet.missing !== undefined) counts.set(none, facet.missing)
+    const limit = resolveTableGlobalFacetDescriptors(params.schema.value.filters?.ui ?? []).find(
+      (descriptor) => descriptor.key === groupBy.value,
+    )?.limit
+    const listed = facet.options.length
+    const isWhole =
+      !facet.nextCursor && listed < (limit ?? Infinity) && listed >= (facet.total ?? 0)
+    /* A value the source leaves out has no rows, unless the list was cut short before it. */
+    return (key: string) => counts.get(key) ?? (isWhole && key !== none ? 0 : null)
   })
 
   const clientRows = computed(() => {
@@ -323,7 +332,7 @@ export function useTableBoard(params: UseTableBoardParams) {
         if (!rows.has(id)) rows.set(id, overrides.value.get(id) ?? row)
       }
     }
-    const facetCount = facetCounts.value ? (facetCounts.value.get(column.key) ?? 0) : null
+    const facetCount = facetCounts.value?.(column.key) ?? null
     const complete = last !== undefined && !query?.hasNextPage.value
     return {
       ...column,
@@ -432,13 +441,16 @@ export function useTableBoard(params: UseTableBoardParams) {
         column.rows.map((row): [string, GenericObject] => [rowId(row), row]),
       ),
     )
-    const total = listedColumns.value.reduce<number | null>(
-      (sum, column) => (sum === null || column.count === null ? sum : sum + column.count),
-      0,
-    )
+    /* A column nobody counted makes the total a floor: what the others hold, and its own cards. */
+    const exact = listedColumns.value.every((column) => column.countExact && column.count !== null)
     return {
-      ...exactTableCountState(total ?? rows.size),
-      exact: listedColumns.value.every((column) => column.countExact),
+      count: exact ? 'exact' : 'capped',
+      exact,
+      hasNextPage: null,
+      rowCount: listedColumns.value.reduce(
+        (sum, column) => sum + (column.count ?? column.rows.length),
+        0,
+      ),
       rows: [...rows.values()],
     }
   })

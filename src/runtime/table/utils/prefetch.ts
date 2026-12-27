@@ -389,7 +389,9 @@ function resolveLayout(
 ): TableLayout {
   const value = queryValue(route, 'l')
   const layout = TABLE_LAYOUT_KEYS.find((key) => key === value && schema[key])
-  return layout ?? schema.defaultLayout ?? 'table'
+  if (layout) return layout
+  const rest = schema.defaultLayout ?? 'table'
+  return schema[rest] ? rest : (TABLE_LAYOUT_KEYS.find((key) => schema[key]) ?? rest)
 }
 
 function resolvePagination(

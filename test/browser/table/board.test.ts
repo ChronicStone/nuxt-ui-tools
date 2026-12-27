@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser'
 import { h } from 'vue'
 
 import DataListBoard from '#ui-tools/table/components/data-list/data-list-board.vue'
+import DataListContent from '#ui-tools/table/components/data-list/data-list-content.vue'
 import type { TableBoardMoveParams } from '#ui-tools/table/types'
 
 import { createDealBackend, createDeals, createDealsSchema } from '../../dom/fixtures/deals'
@@ -19,6 +20,7 @@ type Move = TableBoardMoveParams<DealRow, string>
 let harness: Harness | undefined
 afterEach(async () => {
   harness?.unmount()
+  localStorage.clear()
   /* After a drop the library shields the page until the mouse moves again. */
   await userEvent.unhover(document.body)
 })
@@ -131,6 +133,24 @@ describe('board with a mouse', () => {
     expect(ids('quote')).toStrictEqual(['quote-1', 'lead-2', 'quote-2', 'quote-3'])
   })
 
+  it('drags a card that opens on click, and opens it on a click only', async () => {
+    const onSelect = vi.fn<(params: { row: DealRow }) => void>()
+    await mountBoard({ onSelect })
+    /* Low on the card, where nothing but the button that opens it is under the pointer. */
+    const low = { x: 20, y: card('lead-1').clientHeight - 6 }
+    await userEvent.click(card('lead-1'), { position: low })
+    expect(onSelect.mock.calls.map(([params]) => params.row.id)).toStrictEqual(['lead-1'])
+
+    await userEvent.dragAndDrop(card('lead-2'), card('quote-1'), {
+      sourcePosition: low,
+      targetPosition: { x: 100, y: 4 },
+    })
+    await vi.waitFor(() =>
+      expect(ids('quote')).toStrictEqual(['lead-2', 'quote-1', 'quote-2', 'quote-3']),
+    )
+    expect(onSelect).toHaveBeenCalledOnce()
+  })
+
   it('reorders inside a column', async () => {
     await mountBoard()
     await dragOnto('lead-1', 'lead-3', 'bottom')
@@ -207,6 +227,36 @@ describe('board with a keyboard', () => {
 })
 
 describe('board layout', () => {
+  it('keeps its columns under the page’s own empty and loading states', async () => {
+    await page.viewport(1280, 800)
+    const backend = createDealBackend({ delay: 5, rows: createDeals({ won: 2 }) })
+    harness = await mountLoaded({
+      render: () =>
+        h('div', { style: { height: '640px' } }, [
+          h(
+            DataListContent,
+            { fit: 'fill' },
+            { empty: () => h('p', 'Rien ici'), loading: () => h('p', 'Un instant') },
+          ),
+        ]),
+      schema: createDealsSchema({ backend, collapsed: ['won'], facets: 'query' }),
+    })
+    const board = harness.internals.queryContent.board
+    await harness.until(() => board.columns.value[2]?.count === 2)
+    await harness.flush(6)
+    /* Every open column is empty, and the folded one is not. */
+    expect(document.body.textContent).not.toContain('Rien ici')
+    expect(count('won')).toBe('2')
+
+    const seen = new Set<boolean>()
+    board.setCollapsed('won', false)
+    for (let round = 0; round < 10; round += 1) {
+      seen.add(document.body.textContent.includes('Un instant'))
+      await harness.flush(1)
+    }
+    expect([...seen]).toStrictEqual([false])
+  })
+
   it('loads a column as it scrolls and keeps only the cards near the screen', async () => {
     await page.viewport(1280, 800)
     const backend = createDealBackend({ delay: 5, rows: createDeals({ lead: 200 }) })

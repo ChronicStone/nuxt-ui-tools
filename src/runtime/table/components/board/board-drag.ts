@@ -124,11 +124,15 @@ export function attachCard(options: {
   )
 }
 
-/** A press on one of the card's own controls, such as its checkbox, does not drag the card. */
+/**
+ * A press on one of the card's own controls, such as its checkbox, does not drag the card. The one
+ * that opens it covers the whole card: pressing it is pressing the card.
+ */
 function isControl(card: HTMLElement, input: { clientX: number; clientY: number }) {
   const pressed = document.elementFromPoint(input.clientX, input.clientY)
   const control = pressed?.closest('button, input, select, textarea, [contenteditable="true"]')
-  return Boolean(control && control !== card && card.contains(control))
+  if (!control || control.matches('.nut-dl-board__open')) return false
+  return control !== card && card.contains(control)
 }
 
 /** A copy of the card for the browser to draw under the pointer, with a count when several move. */
