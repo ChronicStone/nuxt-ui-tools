@@ -1,4 +1,6 @@
-## Unreleased
+## v1.52.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.51.0...v1.52.0)
 
 ### 🚀 Enhancements
 
@@ -12,6 +14,7 @@
 ### 🩹 Fixes
 
 - **table:** on a phone, a row action with `children` opens them inside the sheet; it did nothing before
+- **table:** with facets that travel with the rows (`facets: true`), a refetch that changes the counts but not the page on screen updates the counts
 
 ### ⚠️ Behaviour changes
 
