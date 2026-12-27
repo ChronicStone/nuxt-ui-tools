@@ -1,3 +1,19 @@
+## v1.53.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.52.0...v1.53.0)
+
+### 🚀 Enhancements
+
+- **table:** a board column without cards outlines the place of one, and `empty` gives it its own words: « No signed contract »
+- **table:** it tells cases apart: « No results » when the search or a filter hides the cards, « Drop here » while a card is held over it, a retry when loading failed
+- **table:** a board without any card keeps its columns in view and says it once, with a drawing of cards; `empty-board` still replaces it
+- **table:** new `#art` slot on `TableEmptyState`
+
+### 🩹 Fixes
+
+- **table:** on a phone, a column that starts folded shows it is loading until its cards were read, instead of calling itself empty
+- **table:** a filter on the board's field that resolves to another field counts as hiding cards, so the columns it empties say « No results »
+
 ## v1.52.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.51.0...v1.52.0)

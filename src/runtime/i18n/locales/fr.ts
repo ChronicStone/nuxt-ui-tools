@@ -681,7 +681,9 @@ export default defineUiToolsLocale<Messages>({
         collapse: 'Replier {label}',
         create: 'Ajouter dans {label}',
         currentColumn: 'Colonne actuelle',
-        empty: 'Aucune carte',
+        dropHere: 'Déposer ici',
+        empty: 'Rien ici pour le moment',
+        emptyFiltered: 'Aucun résultat',
         expand: 'Déplier {label}',
         keys: {
           cancel: 'annuler',
@@ -850,8 +852,7 @@ export default defineUiToolsLocale<Messages>({
       states: {
         empty: {
           description: 'Les éléments apparaîtront ici dès qu’ils seront créés.',
-          filteredDescription:
-            'Élargissez la recherche ou réinitialisez les filtres pour retrouver des lignes.',
+          filteredDescription: 'Élargissez la recherche ou réinitialisez les filtres.',
           filteredTitle: 'Aucun résultat pour ces filtres',
           reset: 'Réinitialiser les filtres',
           title: 'Rien à afficher pour l’instant',

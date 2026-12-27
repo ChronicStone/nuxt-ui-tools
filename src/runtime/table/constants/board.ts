@@ -46,8 +46,9 @@ export const TABLE_BOARD_SLOT_CLASSES = {
   count: 'nut-dl-board__count shrink-0 text-[12.5px] whitespace-nowrap text-muted tabular-nums',
   details: 'nut-dl-board__details mt-0.5 block truncate text-[11.5px] leading-[1.3] text-muted',
   dot: 'nut-dl-board__dot size-2 shrink-0 rounded-full',
+  // As tall as a card of two lines, so a column keeps its shape when its last card leaves.
   empty:
-    'nut-dl-board__empty flex flex-wrap items-center gap-x-1.5 px-1.5 py-2.5 text-[13px] text-muted',
+    'nut-dl-board__empty flex min-h-[88px] flex-wrap content-center items-center justify-center gap-x-1.5 rounded-[10px] border border-dashed border-accented px-4 text-center text-[12.5px] leading-[18px] text-muted transition-colors duration-150 data-receives:border-primary data-receives:text-highlighted',
   failure:
     'nut-dl-board__failure mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-error',
   footer: 'nut-dl-board__footer mt-2.5 flex min-w-0 items-center gap-2.5 text-[12px] text-muted',

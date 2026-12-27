@@ -26,13 +26,14 @@ afterEach(async () => {
 })
 
 async function mountBoard(
-  options: Partial<DealsSchemaOptions> & Pick<MountOptions, 'breakpoint'> & { width?: number } = {},
+  options: Partial<DealsSchemaOptions> &
+    Pick<MountOptions, 'breakpoint'> & { deals?: Record<string, number>; width?: number } = {},
 ) {
-  const { breakpoint, width = 1280, ...schema } = options
+  const { breakpoint, deals, width = 1280, ...schema } = options
   await page.viewport(width, 800)
   const backend = createDealBackend({
     delay: 5,
-    rows: createDeals({ lead: 4, none: 1, quote: 3, won: 2 }),
+    rows: createDeals(deals ?? { lead: 4, none: 1, quote: 3, won: 2 }),
   })
   harness = await mountLoaded({
     breakpoint: breakpoint ?? 'xl',
@@ -41,10 +42,12 @@ async function mountBoard(
   })
   const mounted = harness
   await mounted.until(() =>
-    mounted.internals.queryContent.board.openColumns.value.every((entry) => entry.rows.length > 0),
+    mounted.internals.queryContent.board.openColumns.value.every(
+      (entry) => deals !== undefined || entry.rows.length > 0,
+    ),
   )
   /* The drag library is loaded once the board is on screen. */
-  await vi.waitFor(() => expect(card('lead-1').draggable).toBe(true))
+  await vi.waitFor(() => expect(card('lead-1').draggable).toBe(true), 5000)
   return { backend, harness: mounted }
 }
 
@@ -159,6 +162,44 @@ describe('board with a mouse', () => {
     )
   })
 
+  it('turns an empty column into a place to drop while a card is over it', async () => {
+    const { backend } = await mountBoard({ deals: { lead: 2, quote: 1 } })
+    const words = () => column('won').querySelector('.nut-dl-board__empty')?.textContent?.trim()
+    await vi.waitFor(() => expect(words()).toContain('Aucune affaire gagnée'))
+
+    const from = card('lead-1')
+    const to = column('won')
+    const transfer = new DataTransfer()
+    const at = (element: HTMLElement) => {
+      const box = element.getBoundingClientRect()
+      return { clientX: box.x + 60, clientY: box.y + 60 }
+    }
+    const send = (type: string, element: HTMLElement, place = at(element)) =>
+      element.dispatchEvent(
+        new DragEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: transfer,
+          ...place,
+        }),
+      )
+    send('dragstart', from, { clientX: at(from).clientX, clientY: at(from).clientY - 40 })
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    send('dragenter', to)
+    send('dragover', to)
+    await vi.waitFor(() => expect(words()).toMatch(/^(Drop here|Déposer ici)/))
+    send('drop', to)
+    await vi.waitFor(() => expect(ids('won')).toStrictEqual(['lead-1']))
+    expect(backend.requests.length).toBeGreaterThan(0)
+  })
+
+  it('scrolls sideways from over a card, as Shift and the wheel ask', async () => {
+    await mountBoard({ width: 800 })
+    const strip = must(document.querySelector<HTMLElement>('.nut-dl-board__columns'))
+    await userEvent.wheel(card('lead-1'), { delta: { x: 300 } })
+    await vi.waitFor(() => expect(strip.scrollLeft).toBeGreaterThan(100))
+  })
+
   it('leaves a card alone over a column that refuses it', async () => {
     const onMove = vi.fn<(move: Move) => void>()
     await mountBoard({ canMove: ({ to }) => to !== 'won' || 'Montant requis', onMove })
@@ -236,7 +277,7 @@ describe('board layout', () => {
           h(
             DataListContent,
             { fit: 'fill' },
-            { empty: () => h('p', 'Rien ici'), loading: () => h('p', 'Un instant') },
+            { empty: () => h('p', 'La page est vide'), loading: () => h('p', 'Un instant') },
           ),
         ]),
       schema: createDealsSchema({ backend, collapsed: ['won'], facets: 'query' }),
@@ -245,7 +286,7 @@ describe('board layout', () => {
     await harness.until(() => board.columns.value[2]?.count === 2)
     await harness.flush(6)
     /* Every open column is empty, and the folded one is not. */
-    expect(document.body.textContent).not.toContain('Rien ici')
+    expect(document.body.textContent).not.toContain('La page est vide')
     expect(count('won')).toBe('2')
 
     const seen = new Set<boolean>()

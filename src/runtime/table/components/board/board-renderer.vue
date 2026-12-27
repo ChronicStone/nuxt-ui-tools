@@ -14,6 +14,7 @@ import ProgressLine from '../layout/progress-line.vue'
 import TableEmptyState from '../table/table-empty-state.vue'
 import TableOverlayScrollbars from '../table/table-overlay-scrollbars.vue'
 import BoardColumn from './board-column.vue'
+import BoardEmptyArt from './board-empty-art.vue'
 import BoardMark from './board-mark.vue'
 import { labelOf, provideBoardMoving } from './board-moving'
 
@@ -38,7 +39,10 @@ const columns = computed(() =>
 )
 const status = computed(() => internals.queryContent.status.value)
 const error = computed(() => internals.queryContent.error.value)
-/** Every column has answered and none has a card: the list is empty, as in the other layouts. */
+/**
+ * Every column has answered and none has a card. Their names stay where they are, so a search that
+ * finds nothing does not take the board away, and the message is said once under them.
+ */
 const empty = computed(
   () =>
     !status.value.isBooting &&
@@ -183,11 +187,8 @@ function refresh() {
     <slot v-if="error" name="error" :error="error" :retry="refresh">
       <DataListErrorState class="flex-1" :size="size" @retry="refresh" />
     </slot>
-    <slot v-else-if="empty" name="empty">
-      <TableEmptyState class="flex-1" :size="size" />
-    </slot>
     <template v-else>
-      <nav v-if="board.isMobile.value" ref="tabsElement" :class="css('tabs')">
+      <nav v-if="board.isMobile.value && !empty" ref="tabsElement" :class="css('tabs')">
         <button
           v-for="column in columns"
           :key="column.key"
@@ -209,14 +210,27 @@ function refresh() {
         </button>
       </nav>
 
-      <div ref="columnsElement" :class="css('columns')" @scroll.passive="onScroll">
+      <div
+        ref="columnsElement"
+        :class="css('columns')"
+        :data-empty="empty || undefined"
+        @scroll.passive="onScroll"
+      >
         <BoardColumn
           v-for="column in columns"
           :key="column.key"
           :column="column"
           :instructions-id="instructionsId"
+          :bare="empty"
           :ui="ui"
         />
+      </div>
+      <div v-if="empty" class="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[14vh]">
+        <slot name="empty">
+          <TableEmptyState class="flex-1" :size="size">
+            <template #art="{ filtered }"><BoardEmptyArt :filtered="filtered" /></template>
+          </TableEmptyState>
+        </slot>
       </div>
       <TableOverlayScrollbars
         v-if="!board.isMobile.value"
@@ -285,6 +299,12 @@ function refresh() {
 }
 .nut-dl-board__column[data-collapsed] {
   flex: 0 0 var(--nut-dl-board-rail);
+}
+.nut-dl-board__columns[data-empty] {
+  flex: none;
+}
+.nut-dl-board__column[data-bare][data-collapsed] {
+  flex: 0 0 auto;
 }
 .nut-dl-board__column[data-receives] {
   background: var(--nut-dl-board-hover);
@@ -384,6 +404,9 @@ function refresh() {
     flex: 0 0 calc(100% - 20px);
     max-width: none;
     scroll-snap-align: start;
+  }
+  .nut-dl-board__columns[data-empty] {
+    display: none;
   }
   /* The tabs above already name the column. */
   .nut-dl-board__header .nut-dl-board__dot,

@@ -104,6 +104,9 @@ This is where config/registry-driven behavior should live when the feature has m
   demand, and `src/module.ts` lists the library's entry points for Vite: they are reached from
   inside `node_modules` and depend on CommonJS files. A new entry point must be added there, and
   checked with a packed install, because the playground resolves it without the list.
+- A column without cards outlines the place of one (`empty` slot) and picks its words in
+  `board-column.vue`: error, drop target, hidden by a filter (`hidesCards`), the column's `empty`.
+  When every column is empty the renderer keeps their names (`bare`) and shows one message below.
 - A filter on the `groupBy` field narrows the open columns. On a movable board the values it leaves
   out stay as folded columns (`filteredOut`) that take drops; opening one adds its value to the
   filter.

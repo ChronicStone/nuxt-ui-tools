@@ -55,6 +55,16 @@ A column also takes `icon` (instead of the dot, in the same `color`), `limit` (s
 
 A row whose value matches no column is not shown, so declare `value: null` when the field can be empty.
 
+### Columns Without Cards
+
+A column without cards outlines the place of one and says « Nothing here yet ». `empty` gives it its own words, naming the records:
+
+```ts
+{ value: 'signed', label: 'Signed', color: 'success', empty: 'No signed contract' }
+```
+
+The library handles the other cases in the same place: « No results » when the search or another filter hides the column's cards, « Drop here » while a card that may move there is held over it, and a retry when its cards could not load. When no column has a card, the columns keep their names and the list's `empty` schema is said once below them.
+
 ## Moves Are Optimistic
 
 Nothing to write for this: do not patch the query cache in `onMove`.

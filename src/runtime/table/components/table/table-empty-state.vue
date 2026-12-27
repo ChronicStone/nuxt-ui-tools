@@ -15,6 +15,11 @@ const props = defineProps<{
   minHeight?: string
   size?: DataListControlSize
 }>()
+defineSlots<{
+  actions?: () => unknown
+  /** The drawing of a layout; an `icon` from the schema or the app wins over it. */
+  art?: (props: { filtered: boolean }) => unknown
+}>()
 const { t } = useUiToolsLocale()
 const internals = useTableInternals()
 const dataListUi = useDataListUi()
@@ -81,7 +86,8 @@ function reset() {
     :style="{ minHeight: props.minHeight }"
     role="status"
   >
-    <div class="nut-dl-empty__art relative mb-4 flex size-14 items-center justify-center">
+    <slot v-if="$slots.art && !custom?.icon" name="art" :filtered="filtered" />
+    <div v-else class="nut-dl-empty__art relative mb-4 flex size-14 items-center justify-center">
       <span
         class="nut-dl-empty__ring absolute inset-0 rounded-2xl bg-elevated ring ring-inset ring-default"
       />
