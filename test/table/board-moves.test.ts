@@ -217,7 +217,7 @@ describe('optimistic board moves', () => {
     expect(withRowValue(source, 'stage.id', 1)).toBe(source)
   })
 
-  it('replays 20 moves over 10,000 loaded rows within a frame', () => {
+  it('reads each of 10,000 loaded rows once per move, and once to start', () => {
     const columns = ['lead', 'won', 'lost'].map((key) => ({
       count: 3334,
       key,
@@ -232,8 +232,18 @@ describe('optimistic board moves', () => {
         rows: [row(`lead-${index}`, 'lead')],
       }),
     )
-    const start = performance.now()
-    replay(columns, moves)
-    expect(performance.now() - start).toBeLessThan(50)
+    let reads = 0
+    replayTableBoardMoves({
+      columns,
+      groupBy: 'stage',
+      moves,
+      rowId: (entry) => {
+        reads += 1
+        return rowId(entry)
+      },
+      scope: 'all',
+      sorting: null,
+    })
+    expect(reads).toBeLessThanOrEqual((moves.length + 1) * 3 * 3334)
   })
 })
