@@ -107,9 +107,12 @@ This is where config/registry-driven behavior should live when the feature has m
 - A column without cards outlines the place of one (`empty` slot) and picks its words in
   `board-column.vue`: error, drop target, hidden by a filter (`hidesCards`), the column's `empty`.
   When every column is empty the renderer keeps their names (`bare`) and shows one message below.
-- A filter on the `groupBy` field narrows the open columns. On a movable board the values it leaves
-  out stay as folded columns (`filteredOut`) that take drops; opening one adds its value to the
-  filter.
+- A filter on the `groupBy` field narrows the open columns. The values it leaves out stay as folded
+  columns (`filteredOut`); opening one adds its value to the filter. They only go away on a
+  read-only board that shows the filter.
+- Which filters a layout shows and which ones count is decided in `utils/filters/layouts.ts`. The
+  board's own filter counts without being shown. Read `offeredDefinitions` to draw filters and
+  `appliedFilters` to query, never `schema.filters.ui` directly.
 - Columns share the free width between `TABLE_BOARD_GEOMETRY.column` and `columnMax`. Spacing an app
   may change belongs in `TABLE_BOARD_SLOT_CLASSES`, not in the stylesheet: unlayered CSS beats
   `ui.board.ui`.

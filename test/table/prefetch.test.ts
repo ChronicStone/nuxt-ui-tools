@@ -285,6 +285,36 @@ describe('table query prefetch', () => {
     expect(requests).toHaveLength(1)
   })
 
+  it('leaves out the filters the destination layout does not show', async () => {
+    const asked: string[] = []
+    const schema = defineTableSchema({
+      filters: {
+        ui: (filter) => [filter.text('name', { label: 'Name', layouts: ['grid'] })],
+      },
+      grid: { renderItem: ({ row }) => row.name },
+      rowKey: 'id',
+      source: tableSource({
+        mode: 'remote',
+        query: (request) => ({
+          queryFn: () => {
+            asked.push(JSON.stringify(request.filters))
+            return { rowCount: 1, rows: [{ id: 'a', name: 'Ada' }] }
+          },
+          queryKey: ['per-layout', request],
+        }),
+      }),
+      table: { columns: (column) => [column.field('name', { label: 'Name' })] },
+      tableKey: 'per-layout',
+    })
+    for (const l of ['table', 'grid']) {
+      await executeQueryPrefetchPlan(
+        prefetchTable({ route: { query: { 'f.ui.name': 'Ada', l } }, schema }),
+        { queryClient: new QueryClient() },
+      )
+    }
+    expect(asked.map((filters) => filters.includes('Ada'))).toStrictEqual([false, true])
+  })
+
   it('prefetches cursor sources into the runtime infinite-query cache shape', async () => {
     let pageContextRows = 0
     const schema = defineTableSchema({

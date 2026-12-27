@@ -23,6 +23,7 @@ import type {
   RenderableType,
   TableFieldPath,
   TableKnownFieldPath,
+  TableLayout,
   TableTextValue,
 } from './utils'
 
@@ -827,6 +828,13 @@ interface TableFilterDefinitionBase<
     defaultValue?: TValue
   }
   display?: TableFilterDisplayConfig
+  /**
+   * The layouts that show this filter. Elsewhere it is hidden and does not narrow the rows, and its
+   * value waits for the reader to come back. Every layout by default, except that a board hides the
+   * filter on its own `groupBy` field: its columns already say it, and its value still picks which
+   * ones are open. Name `board` to show it there.
+   */
+  layouts?: readonly TableLayout[]
   preview?: TableFilterPreviewConfig
   actions?: TableFilterUiActionLabelsConfig['actions']
   resolve?: {

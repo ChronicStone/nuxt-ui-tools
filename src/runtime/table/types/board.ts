@@ -200,8 +200,8 @@ export interface TableBoardColumnState<
   /** The reader folded it, it starts folded, or their filter leaves it out. */
   collapsed: boolean
   /**
-   * A filter on `groupBy` leaves it out. It stays as a folded strip that cards can be dropped on;
-   * opening it adds its value to the filter.
+   * The filter on `groupBy` leaves it out. It stays as a folded strip, where cards can be dropped,
+   * and opening it adds its value to the filter.
    */
   filteredOut: boolean
   hasNextPage: boolean

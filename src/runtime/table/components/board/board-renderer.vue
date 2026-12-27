@@ -33,15 +33,21 @@ const formatRowCount = useRowCountFormat()
 const { board } = moving
 const instructionsId = useId()
 
-/** A phone shows columns in full, so one the filter leaves out is only offered by « Move to ». */
+/**
+ * A phone shows columns in full. While the bar shows the filter on them, one it leaves out is only
+ * offered by « Move to »; without that filter every column has its tab.
+ */
 const columns = computed(() =>
-  board.columns.value.filter((column) => !column.filteredOut || !board.isMobile.value),
+  board.columns.value.filter(
+    (column) => !column.filteredOut || !board.isMobile.value || board.replacesFilter.value,
+  ),
 )
 const status = computed(() => internals.queryContent.status.value)
 const error = computed(() => internals.queryContent.error.value)
 /**
  * Every column has answered and none has a card. Their names stay where they are, so a search that
- * finds nothing does not take the board away, and the message is said once under them.
+ * finds nothing does not take the board away, and the message is said once under them. A column the
+ * hidden filter leaves out may hold some while its count is unknown: it stays there to be opened.
  */
 const empty = computed(
   () =>
@@ -49,7 +55,7 @@ const empty = computed(
     !status.value.isPending &&
     columns.value.every(
       (column) =>
-        (column.count ?? (column.filteredOut ? 0 : null)) === 0 &&
+        (column.count ?? (column.filteredOut && !board.replacesFilter.value ? 0 : null)) === 0 &&
         !column.isLoading &&
         !column.error,
     ),
@@ -98,10 +104,14 @@ const tabsElement = useTemplateRef<HTMLElement>('tabsElement')
 /** Space before the first column, in px; the stylesheet's `padding`. */
 const PHONE_GUTTER = 12
 const activeKey = ref<string | null>(null)
+/** Where a phone starts: the first column the filter keeps. */
+const firstColumn = computed(
+  () => columns.value.find((column) => !column.filteredOut) ?? columns.value[0],
+)
 const shownKey = computed(() =>
   columns.value.some((column) => column.key === activeKey.value)
     ? activeKey.value
-    : (columns.value[0]?.key ?? null),
+    : (firstColumn.value?.key ?? null),
 )
 /** The bar watches the columns it was given: a new or a lost one changes what there is to scroll. */
 const scrollbars = useTemplateRef<InstanceType<typeof TableOverlayScrollbars>>('scrollbars')
@@ -123,6 +133,14 @@ function showColumn(key: string) {
     left: element.offsetLeft - PHONE_GUTTER,
   })
 }
+watch(
+  () => (board.isMobile.value && columnsElement.value ? firstColumn.value?.key : undefined),
+  (key) => {
+    const element = key !== undefined && activeKey.value === null ? columnElement(key) : null
+    if (element) columnsElement.value?.scrollTo({ left: element.offsetLeft - PHONE_GUTTER })
+  },
+  { flush: 'post' },
+)
 function onScroll() {
   const strip = columnsElement.value
   if (!board.isMobile.value || !strip) return

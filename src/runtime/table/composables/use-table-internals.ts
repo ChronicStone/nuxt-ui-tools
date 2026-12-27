@@ -80,6 +80,7 @@ function createTableInternals<TSchema>(options: { rawSchema: MaybeComputedRef<TS
     schema,
   })
   const filters = useTableFilters({
+    layout,
     queryContent,
     schema,
     state,

@@ -1,3 +1,14 @@
+## v1.54.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.53.0...v1.54.0)
+
+### 🚀 Enhancements
+
+- **table:** `layouts` on a filter names the views that show it (`layouts: ['table']`). Elsewhere it is hidden, does not narrow the rows, and keeps its value for when the reader comes back
+- **table:** a board hides the filter on its own `groupBy` field, which its columns already say. The filter still decides which columns start open; `layouts: ['table', 'board']` keeps it on screen
+- **table:** on a read-only board, columns the filter leaves out stay as folded strips the reader can open, now that no filter is there to bring them back
+- **table:** on a phone, every column has its tab, the board starts on the first one the filter keeps, and looking at another leaves the filter as it is
+
 ## v1.53.0
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.52.0...v1.53.0)

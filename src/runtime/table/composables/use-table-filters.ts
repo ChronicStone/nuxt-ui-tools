@@ -20,17 +20,20 @@ import {
   getFilterLabelText,
   mergeTableFilterDefaultRules,
   resolveTableActiveFilterRules,
+  resolveOfferedTableFilters,
   resolveTableFilterDefaultRules,
   resolveFilterOptionEntries,
 } from '../utils'
 import type { FilterPreviewOptionEntry } from '../utils/filters/preview'
 import type { UseTableDataReturn } from './use-table-data'
 import { useTableFilterSelectedOptions } from './use-table-filter-selected-options'
+import type { useTableLayout } from './use-table-layout'
 import { useTableSearch } from './use-table-search'
 import type { useTableState } from './use-table-state'
 
 export interface UseTableFiltersParams {
   schema: ComputedRef<TableSchemaView>
+  layout: ReturnType<typeof useTableLayout>
   state: ReturnType<typeof useTableState>
   queryContent: Pick<UseTableDataReturn, 'rawData' | 'data'>
 }
@@ -45,6 +48,13 @@ export function useTableFilters(params: UseTableFiltersParams) {
   const definitions = computed<TableUiFilterDefinition[]>(
     () => params.schema.value.filters?.ui ?? [],
   )
+  /** The filters the layout on screen shows. */
+  const offeredDefinitions = computed<TableUiFilterDefinition[]>(() =>
+    resolveOfferedTableFilters({
+      layout: params.layout.activeLayout.value,
+      schema: params.schema.value,
+    }),
+  )
   const effectiveUiFilters = computed<TableQueryStateFilterRule[]>(
     () => params.state.queryState.filters.value.ui ?? [],
   )
@@ -53,13 +63,22 @@ export function useTableFilters(params: UseTableFiltersParams) {
   )
   const activeUiFilters = computed<TableQueryStateFilterRule[]>(() =>
     resolveTableActiveFilterRules({
-      definitions: definitions.value,
-      rules: effectiveUiFilters.value,
+      definitions: offeredDefinitions.value,
+      rules: effectiveUiFilters.value.filter((rule) => !isHidden(rule)),
     }),
   )
   const hasActiveUiFilters = computed(() => activeUiFilters.value.length > 0)
+
+  /** The rule of a filter the layout on screen does not show. */
+  function isHidden(rule: TableQueryStateFilterRule) {
+    return (
+      definitions.value.some((definition) => definition.key === rule.key) &&
+      !offeredDefinitions.value.some((definition) => definition.key === rule.key)
+    )
+  }
+
   const selectedOptions = useTableFilterSelectedOptions({
-    definitions,
+    definitions: offeredDefinitions,
     rules: effectiveUiFilters,
   })
 
@@ -336,11 +355,15 @@ export function useTableFilters(params: UseTableFiltersParams) {
     }
   }
 
+  /** Clears what the reader sees: a filter this layout does not show keeps its value. */
   function clearAllFilters() {
     params.state.queryState.resetPagination()
     params.state.queryState.filters.value = {
       ...params.state.queryState.filters.value,
-      ui: defaultUiFilters.value,
+      ui: [
+        ...defaultUiFilters.value.filter((rule) => !isHidden(rule)),
+        ...effectiveUiFilters.value.filter(isHidden),
+      ],
     }
   }
 
@@ -373,6 +396,7 @@ export function useTableFilters(params: UseTableFiltersParams) {
     getFilterState,
     hasActiveSearch: search.hasActiveSearch,
     hasActiveUiFilters,
+    offeredDefinitions,
     replaceFilters,
     searchPlaceholder: search.searchPlaceholder,
     searchQuery: search.searchQuery,

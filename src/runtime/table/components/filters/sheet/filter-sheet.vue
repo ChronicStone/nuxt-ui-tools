@@ -38,7 +38,7 @@ const triggerProps = computed(() =>
 )
 
 const definitions = computed<TableUiFilterDefinition[]>(
-  () => internals.filters.definitions.value as TableUiFilterDefinition[],
+  () => internals.filters.offeredDefinitions.value as TableUiFilterDefinition[],
 )
 const selectedDefinition = computed(() =>
   definitions.value.find((definition) => definition.key === selectedKey.value),

@@ -1,6 +1,7 @@
 import { defineTableSchema, tableSource } from '#ui-tools/table'
 import type {
   TableBoardMoveParams,
+  TableLayout,
   TableRemoteSourceRequest,
   TableResolvedFilterNode,
 } from '#ui-tools/table/types'
@@ -129,6 +130,10 @@ export function createDealBackend(options: DealBackendOptions) {
 }
 
 export interface DealsSchemaOptions {
+  /** The layouts that show the filter on the stage. */
+  stageLayouts?: TableLayout[]
+  /** Adds a filter on the name, shown in these layouts. */
+  nameLayouts?: TableLayout[]
   /** Turns the filter on the stage into another condition. */
   resolveStage?: () => TableResolvedFilterNode<string>
   backend: ReturnType<typeof createDealBackend>
@@ -221,6 +226,7 @@ export function createDealsSchema(options: DealsSchemaOptions) {
           key: 'stage',
           kind: 'option',
           label: 'Étape',
+          layouts: options.stageLayouts,
           resolve: options.resolveStage,
           source: {
             facet: options.facets ? { limit: options.facetLimit, mode: 'exclude-self' } : undefined,
@@ -230,6 +236,16 @@ export function createDealsSchema(options: DealsSchemaOptions) {
             ),
           },
         },
+        ...(options.nameLayouts
+          ? [
+              {
+                key: 'name' as const,
+                kind: 'text' as const,
+                label: 'Nom',
+                layouts: options.nameLayouts,
+              },
+            ]
+          : []),
       ],
     },
     pagination: options.cursor ? { mode: 'cursor' } : undefined,

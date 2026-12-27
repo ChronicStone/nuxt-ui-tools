@@ -10,6 +10,7 @@ import type {
   TableLayoutControl,
   TableSchemaView,
 } from '../types'
+import { resolveOfferedTableFilters } from '../utils/filters/layouts'
 import type { useTableLayout } from './use-table-layout'
 import type { useTableRowSummary } from './use-table-row-summary'
 
@@ -43,7 +44,8 @@ export function useTableControls(options: UseTableControlsParams) {
       !options.rowSummary.active.value,
     filters:
       Boolean(rawControls.filters[tableLayout.value].value) &&
-      Boolean(options.schema.value.filters?.ui?.length),
+      resolveOfferedTableFilters({ layout: tableLayout.value, schema: options.schema.value })
+        .length > 0,
     layout:
       Boolean(rawControls.layout[tableLayout.value].value) &&
       options.layout.available.value.length > 1,

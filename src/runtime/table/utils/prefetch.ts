@@ -43,6 +43,11 @@ import {
   resolveTableGlobalFacetDescriptors,
 } from './facets'
 import {
+  applyTableLayoutFilters,
+  resolveAppliedTableFilters,
+  resolveOfferedTableFilters,
+} from './filters/layouts'
+import {
   createTableFilterValueCodec,
   getDefaultPageSize,
   getDefaultSort,
@@ -113,6 +118,7 @@ export function prefetchTable<const TSchema extends { source: object }>(params: 
       return resolveTableQueries({
         board: resolveBoardQueries({ context, route: params.route, schema }),
         request,
+        layout: resolveLayout(params.route, schema),
         rules: resolveFilterState(params.route, schema).ui,
         schema,
       })
@@ -217,6 +223,7 @@ function resolveContextData(
 function resolveTableQueries(options: {
   /** A board's column queries, which take the place of the table's own. */
   board: (readonly [string, QueryPrefetchOption])[] | null
+  layout: TableLayout
   schema: TableSchemaView
   request: TableSourceRequestContext<GenericObject, TablePrefetchContext, string>
   /** Committed UI filter rules of the destination route, defaults included. */
@@ -228,8 +235,8 @@ function resolveTableQueries(options: {
       withQueryDefaults(resolveSourcePrefetchQuery(options), QUERY_DEFAULTS.staleTime.data),
     ],
   ]
-  const definitions = options.schema.filters?.ui ?? []
-  const globalFacets = resolveTableGlobalFacetDescriptors(definitions)
+  const definitions = resolveOfferedTableFilters(options)
+  const globalFacets = resolveTableGlobalFacetDescriptors(resolveAppliedTableFilters(options))
   const remoteFacets = options.schema.source.mode === 'remote' ? options.schema.source.facets : null
 
   if (isRemoteFacetResolver(remoteFacets) && globalFacets.length) {
@@ -358,7 +365,9 @@ function resolvePrefetchRequest(options: {
 }): TableSourceRequestContext<GenericObject, TablePrefetchContext, string> {
   const layout = resolveLayout(options.route, options.schema)
   const filters = resolveFilterState(options.route, options.schema)
-  const globalFacets = resolveTableGlobalFacetDescriptors(options.schema.filters?.ui ?? [])
+  const globalFacets = resolveTableGlobalFacetDescriptors(
+    resolveAppliedTableFilters({ layout, schema: options.schema }),
+  )
 
   return {
     context: options.context,
@@ -458,10 +467,14 @@ function resolveFilterState(
     }
   }
 
-  return {
-    search: queryValue(route, 'f.search') ?? '',
-    ui: parseTableFilterQueryState({ definitions, entries }),
-  }
+  return applyTableLayoutFilters({
+    filters: {
+      search: queryValue(route, 'f.search') ?? '',
+      ui: parseTableFilterQueryState({ definitions, entries }),
+    },
+    layout: resolveLayout(route, schema),
+    schema,
+  })
 }
 
 function queryValue(route: Pick<QueryPrefetchRuntimeRoute, 'query'>, key: string) {
