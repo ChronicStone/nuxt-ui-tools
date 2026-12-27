@@ -247,7 +247,6 @@ function create() {
       v-if="folded"
       type="button"
       :class="css('rail')"
-      :aria-label="t('table.board.expand', { label })"
       :title="t('table.board.expand', { label })"
       aria-expanded="false"
       @click="fold(false)"
@@ -263,7 +262,7 @@ function create() {
       <header :class="css('header')">
         <div class="flex min-w-0 flex-1 items-center gap-2">
           <BoardMark :column="column" :dot-class="css('dot')" />
-          <h3 :class="css('title')" :title="label">{{ label }}</h3>
+          <h2 :class="css('title')" :title="label">{{ label }}</h2>
           <span v-if="count" :class="css('count')" :data-over-limit="overLimit || undefined">
             {{ count }}<template v-if="column.limit !== undefined"> / {{ column.limit }}</template>
           </span>

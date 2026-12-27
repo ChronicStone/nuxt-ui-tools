@@ -121,3 +121,24 @@ describe('a board without any card', () => {
     expect(document.querySelector('.nut-dl-board-art')).not.toBeNull()
   })
 })
+
+describe('the name of a column', () => {
+  it('is a heading right under the title of the page', async () => {
+    await mountBoard({ lead: 2 })
+    expect(column('lead').querySelector('h2')?.textContent).toBe('Prospect')
+    expect(column('lead').querySelector('h3')).toBeNull()
+  })
+
+  it('is read with its count when the column is folded, as it shows', async () => {
+    await mountBoard({ lead: 1, won: 2 }, { collapsed: ['won'], facets: true })
+    const rail = must(column('won').querySelector<HTMLElement>('.nut-dl-board__rail'))
+    await vi.waitFor(() =>
+      expect(
+        [...rail.children].map((part) => part.textContent?.trim()).filter(Boolean),
+      ).toStrictEqual(['2', 'Gagné']),
+    )
+    expect(rail.getAttribute('aria-expanded')).toBe('false')
+    // A name of its own would hide the count from a screen reader.
+    expect(rail.hasAttribute('aria-label')).toBe(false)
+  })
+})
