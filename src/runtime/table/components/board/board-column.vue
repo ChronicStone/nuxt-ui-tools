@@ -129,9 +129,15 @@ const height = computed(() => virtualizer.value.getTotalSize())
 
 function measure(component: Element | ComponentPublicInstance | null) {
   const element = component instanceof Element ? component : component?.$el
-  if (element instanceof HTMLElement && element.isConnected) {
+  if (!(element instanceof HTMLElement)) return
+  if (element.isConnected) {
     virtualizer.value.measureElement(element)
+    return
   }
+  /* The first cards of a column are handed over before their list is in the page. */
+  void nextTick(() => {
+    if (element.isConnected) virtualizer.value.measureElement(element)
+  })
 }
 
 /** Where the line between two cards goes, in px from the first card; `null` for no line. */
