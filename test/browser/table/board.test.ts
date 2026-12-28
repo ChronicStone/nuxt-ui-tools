@@ -105,6 +105,33 @@ describe('board with a mouse', () => {
     expect(document.querySelector('.nut-dl-board > .nut-dl-sb--x')).toBeNull()
   })
 
+  it('lays the cards one under the other in the last column to load too', async () => {
+    await page.viewport(1280, 800)
+    const backend = createDealBackend({ rows: createDeals({ lead: 3, quote: 3, won: 2 }) })
+    /* No other column comes after it: nothing renders its cards a second time. */
+    const load = backend.page
+    backend.page = async (request) => {
+      const answer = await load(request)
+      const last = answer.rows.some((row) => row.stage === 'quote')
+      await new Promise((resolve) => setTimeout(resolve, last ? 300 : 0))
+      return answer
+    }
+    harness = await mountLoaded({
+      breakpoint: 'xl',
+      render: () => h('div', { style: { height: '640px' } }, [h(DataListBoard, { fill: true })]),
+      schema: createDealsSchema({ backend }),
+    })
+    await vi.waitFor(() => expect(ids('quote')).toHaveLength(3), 5000)
+
+    for (const key of ['lead', 'quote']) {
+      await vi.waitFor(() => {
+        const boxes = ids(key).map((id) => card(must(id)).getBoundingClientRect())
+        const gaps = boxes.slice(1).map((box, index) => box.top - must(boxes[index]).bottom)
+        expect(gaps.map(Math.round)).toStrictEqual([8, 8])
+      })
+    }
+  })
+
   it('moves a card where it is dropped, before the server has answered', async () => {
     let answer: () => void = () => undefined
     const onMove = vi.fn<(move: Move) => Promise<void>>(

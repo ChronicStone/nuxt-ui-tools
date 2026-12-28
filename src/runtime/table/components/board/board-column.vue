@@ -129,9 +129,15 @@ const height = computed(() => virtualizer.value.getTotalSize())
 
 function measure(component: Element | ComponentPublicInstance | null) {
   const element = component instanceof Element ? component : component?.$el
-  if (element instanceof HTMLElement && element.isConnected) {
+  if (!(element instanceof HTMLElement)) return
+  if (element.isConnected) {
     virtualizer.value.measureElement(element)
+    return
   }
+  /* The first cards of a column are handed over before their list is in the page. */
+  void nextTick(() => {
+    if (element.isConnected) virtualizer.value.measureElement(element)
+  })
 }
 
 /** Where the line between two cards goes, in px from the first card; `null` for no line. */
@@ -241,7 +247,6 @@ function create() {
       v-if="folded"
       type="button"
       :class="css('rail')"
-      :aria-label="t('table.board.expand', { label })"
       :title="t('table.board.expand', { label })"
       aria-expanded="false"
       @click="fold(false)"
@@ -257,7 +262,7 @@ function create() {
       <header :class="css('header')">
         <div class="flex min-w-0 flex-1 items-center gap-2">
           <BoardMark :column="column" :dot-class="css('dot')" />
-          <h3 :class="css('title')" :title="label">{{ label }}</h3>
+          <h2 :class="css('title')" :title="label">{{ label }}</h2>
           <span v-if="count" :class="css('count')" :data-over-limit="overLimit || undefined">
             {{ count }}<template v-if="column.limit !== undefined"> / {{ column.limit }}</template>
           </span>
