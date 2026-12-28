@@ -3,7 +3,7 @@ import UBadge from '@nuxt/ui/components/Badge.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFieldGroup from '@nuxt/ui/components/FieldGroup.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
-import { computed } from 'vue'
+import { computed, useAttrs } from 'vue'
 
 import { useDataListUi } from '../../../composables/use-data-list-ui'
 import type { DataListBadgeProps, DataListButtonProps, TableFilterOperator } from '../../../types'
@@ -14,6 +14,7 @@ import {
   resolveDataListNestedControlSize,
 } from '../../../utils'
 
+defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   label: string
   leadingIcon: string
@@ -32,6 +33,21 @@ const emit = defineEmits<{
   requestMatchMode: []
   clear: []
 }>()
+
+/**
+ * The tag is the popover's trigger: Reka places the editor on it, names the dialog after it, and keeps
+ * the editor open when it is pressed. What Reka says about the popup is for the buttons that open it,
+ * not for the `div` around them.
+ */
+const attrs = useAttrs()
+
+function popupAttrs() {
+  return {
+    'aria-controls': attrs['aria-controls'],
+    'aria-expanded': attrs['aria-expanded'],
+    'aria-haspopup': attrs['aria-haspopup'],
+  }
+}
 
 const showMatchMode = computed(() => props.operatorItems.length > 1)
 const showOperatorPickerFirst = computed(() => !props.active && showMatchMode.value)
@@ -82,6 +98,11 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
 
 <template>
   <div
+    v-bind="$attrs"
+    :type="undefined"
+    :aria-controls="undefined"
+    :aria-expanded="undefined"
+    :aria-haspopup="undefined"
     :class="
       mergeDataListUiClass(
         // A chip keeps its labels whole: in a wrapping bar it moves to the next line instead of
@@ -94,7 +115,7 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
   >
     <template v-if="showOperatorPickerFirst">
       <UButton
-        v-bind="triggerProps"
+        v-bind="{ ...triggerProps, ...popupAttrs() }"
         :ui="{ base: mergeDataListUiClass(DORMANT_CLASS, undefined, ui?.trigger) }"
         @click.stop="emit('requestMatchMode')"
       >
@@ -111,7 +132,7 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
 
     <UButton
       v-else-if="!props.active"
-      v-bind="triggerProps"
+      v-bind="{ ...triggerProps, ...popupAttrs() }"
       :ui="{ base: mergeDataListUiClass(DORMANT_CLASS, undefined, ui?.trigger) }"
       @click.stop="emit('activate', props.operator)"
     >
@@ -137,7 +158,7 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
       "
     >
       <UButton
-        v-bind="activeProps"
+        v-bind="{ ...activeProps, ...popupAttrs() }"
         :ui="{
           base: mergeDataListUiClass(
             'nut-dl-tag__label min-w-0 shrink-0 pr-1 text-muted hover:bg-transparent',
@@ -159,7 +180,7 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
 
       <UButton
         v-if="showMatchMode"
-        v-bind="operatorProps"
+        v-bind="{ ...operatorProps, ...popupAttrs() }"
         :label="props.operatorLabel"
         trailing-icon="i-lucide-chevron-down"
         :ui="{ base: mergeDataListUiClass('shrink-0', undefined, ui?.operatorTrigger) }"
@@ -167,7 +188,7 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
       />
 
       <UButton
-        v-bind="valueProps"
+        v-bind="{ ...valueProps, ...popupAttrs() }"
         :ui="{
           base: mergeDataListUiClass(
             'nut-dl-tag__value min-w-0 max-w-[min(22rem,45vw)] overflow-hidden px-1 hover:bg-transparent',
@@ -239,13 +260,13 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
       </UButton>
 
       <UButton
-        v-bind="dismissProps"
+        v-bind="props.dynamic ? dismissProps : { ...dismissProps, ...popupAttrs() }"
         :icon="props.dynamic ? 'i-lucide-x' : 'i-lucide-chevron-down'"
         square
         :aria-label="props.dynamic ? 'Clear filter' : props.label"
         :ui="{
           base: mergeDataListUiClass(
-            'nut-dl-tag__dismiss shrink-0 pl-0.5 text-dimmed hover:bg-transparent hover:text-default',
+            'nut-dl-tag__dismiss min-w-6 shrink-0 justify-center pl-0.5 text-dimmed hover:bg-transparent hover:text-default',
             undefined,
             ui?.dismiss,
           ),

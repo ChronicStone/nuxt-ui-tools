@@ -80,6 +80,13 @@ describe('filter tags bar', () => {
     expect(w.find('.nut-dl-tag--clear').exists()).toBeFalsy()
   })
 
+  it('gives the dismiss button of a tag a 24 px target', async () => {
+    harness = await mountTags({
+      schema: createAccountsSchema({ statusDefault: ['active'] }),
+    })
+    expect(harness.wrapper.find('.nut-dl-tag__dismiss').classes()).toContain('min-w-6')
+  })
+
   it('selects an option when clicking the row outside its text and checkbox', async () => {
     harness = await mountTags({
       schema: createAccountsSchema({ statusDefault: ['active'] }),

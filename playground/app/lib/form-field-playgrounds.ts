@@ -336,6 +336,19 @@ export const formFieldPlaygrounds: readonly FormFieldPlaygroundDefinition[] = [
         type: 'password',
       },
       {
+        key: 'requirements',
+        label: 'Requirements in a popover',
+        placeholder: 'Enter a password',
+        props: {
+          requirements: [
+            { key: 'length', label: '12 characters', validate: (value) => value.length >= 12 },
+            { key: 'digit', label: 'One digit', validate: (value) => /\d/u.test(value) },
+          ],
+          requirementsDisplay: 'popover',
+        },
+        type: 'password',
+      },
+      {
         default: 'secret-value',
         disabled: () => true,
         key: 'disabled',

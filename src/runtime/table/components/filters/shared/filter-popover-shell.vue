@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import UPopover from '@nuxt/ui/components/Popover.vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import { resolveDataListPopoverContentClass } from '../../../utils'
 
@@ -33,10 +33,41 @@ function handleFocusOutside(event: Event) {
     event.preventDefault()
   }
 }
+
+const root = ref<HTMLElement | null>(null)
+let opener: Element | null = null
+let leftOutside = false
+
+function isInTrigger(target: EventTarget | null) {
+  return target instanceof Element && root.value?.contains(target) === true
+}
+
+function rememberOpener(event: MouseEvent) {
+  opener =
+    event.target instanceof Element ? event.target.closest('button, a, input, [tabindex]') : null
+  leftOutside = false
+}
+
+function handleInteractOutside(event: Event) {
+  if (!event.defaultPrevented && !isInTrigger(event.target)) leftOutside = true
+}
+
+/**
+ * Reka gives the focus back to the trigger element, but a filter tag is a group of buttons that takes
+ * no focus itself: it goes back to the button that opened the editor, or to the first one once a new
+ * value has redrawn the tag. After a press elsewhere, Reka leaves the focus where the person went.
+ */
+function returnFocus(event: Event) {
+  if (leftOutside) return
+  const target = isInTrigger(opener) ? opener : root.value?.querySelector('button')
+  if (!(target instanceof HTMLElement)) return
+  event.preventDefault()
+  target.focus({ preventScroll: true })
+}
 </script>
 
 <template>
-  <div class="contents">
+  <div ref="root" class="contents" @click.capture="rememberOpener">
     <template v-if="embedded">
       <slot name="content" />
     </template>
@@ -49,6 +80,8 @@ function handleFocusOutside(event: Event) {
         sideOffset: 8,
         onFocusOutside: handleFocusOutside,
         onOpenAutoFocus: focusContent,
+        onInteractOutside: handleInteractOutside,
+        onCloseAutoFocus: returnFocus,
       }"
       :ui="{ content: resolvedContentClass }"
       @update:open="emit('updateOpen', $event)"
