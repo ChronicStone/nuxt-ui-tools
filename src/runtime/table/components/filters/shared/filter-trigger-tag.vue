@@ -289,4 +289,10 @@ const labelClass = computed(() => `flex min-w-0 items-center ${geometry.value.to
   --tw-ring-color: var(--ui-border-accented);
   background-color: color-mix(in srgb, var(--nut-dl-tag-bg), var(--ui-text-highlighted) 6%);
 }
+/* The buttons of a tag touch each other: the ring stays inside the one that has the focus, or the next cuts it. */
+.nut-dl-tag--active > button:focus-visible {
+  border-radius: calc(var(--ui-radius) * 1.5);
+  outline: 2px solid color-mix(in srgb, var(--ui-primary) 50%, transparent);
+  outline-offset: -2px;
+}
 </style>
