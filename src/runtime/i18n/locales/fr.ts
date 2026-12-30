@@ -754,6 +754,7 @@ export default defineUiToolsLocale<Messages>({
           empty: 'Aucune option correspondante.',
           loadError: 'Impossible de charger les options.',
           retry: 'Réessayer',
+          selectAll: 'Tout sélectionner',
           skipped: 'Trop de résultats pour lister les valeurs.',
           skippedHint: 'Filtrez d’abord sur un autre critère.',
         },

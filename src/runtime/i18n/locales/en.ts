@@ -747,6 +747,7 @@ export default defineUiToolsLocale<Messages>({
           empty: 'No matching options.',
           loadError: 'Options could not be loaded.',
           retry: 'Retry',
+          selectAll: 'Select all',
           skipped: 'Too many results to list the values.',
           skippedHint: 'Filter on something else first.',
         },

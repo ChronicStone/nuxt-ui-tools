@@ -148,9 +148,11 @@ function handleSelect(options: {
         :selected-icon="props.state.filterUi.value.row.selectedIcon"
         :truncate="props.state.filterUi.value.row.truncate"
         :render-trailing="props.state.filterUi.value.row.renderTrailing"
+        :select-all="props.state.selectAllState.value"
         :size="props.size"
         :ui="props.ui"
         @select="handleSelect($event)"
+        @toggle-all="props.state.toggleAll()"
       />
     </template>
 
