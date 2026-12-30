@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UButton from '@nuxt/ui/components/Button.vue'
-import { computed, TransitionGroup } from 'vue'
+import { computed, nextTick, TransitionGroup, useTemplateRef, watch } from 'vue'
+import type { ComponentPublicInstance } from 'vue'
 
 import { useUiToolsLocale } from '#ui-tools/i18n'
 
@@ -26,6 +27,62 @@ const visibleDefinitions = computed(() => [
 const dynamicSessionDefinition = computed(
   () => internals.filterPresentation.dynamicSessionDefinition.value,
 )
+const addVisible = computed(
+  () =>
+    props.showAdd &&
+    (internals.filterPresentation.dormantDynamicDefinitions.value.length > 0 ||
+      internals.filterPresentation.favoriteDefinitions.value.length > 0 ||
+      dynamicSessionDefinition.value !== undefined),
+)
+const clearVisible = computed(() => props.showClear && internals.filters.hasActiveUiFilters.value)
+
+/* ── the focus of what leaves the bar ────────────────────────── */
+const bar = useTemplateRef<ComponentPublicInstance>('bar')
+/** They stay in the page while they fade out. */
+const leaving = new WeakSet<Element>()
+
+function items() {
+  const element: unknown = bar.value?.$el
+  return element instanceof HTMLElement ? [...element.children] : []
+}
+
+/** The item that has the focus, on itself or in its open editor. */
+function focusedItem() {
+  const active = document.activeElement
+  const editorId = active?.closest('[role="dialog"]')?.id
+  return items().find(
+    (item) =>
+      item.contains(active) ||
+      (editorId && item.querySelector(`[aria-controls="${CSS.escape(editorId)}"]`)),
+  )
+}
+
+function focusTarget(item: Element) {
+  const focusable = 'button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]'
+  return item.matches(focusable) ? item : item.querySelector(focusable)
+}
+
+/** An item that leaves with the focus hands it to the one after it, or to the last one. */
+watch(
+  () =>
+    [
+      ...visibleDefinitions.value.map((definition) => definition.key),
+      addVisible.value,
+      clearVisible.value,
+    ].join('\n'),
+  async () => {
+    const left = focusedItem()
+    if (!left) return
+    const all = items()
+    const before = new Set(all.slice(0, all.indexOf(left)))
+    await nextTick()
+    if (left.isConnected && !leaving.has(left)) return
+    const stay = items().filter((item) => !leaving.has(item) && focusTarget(item))
+    const next = stay.find((item) => !before.has(item)) ?? stay.at(-1)
+    const target = next && focusTarget(next)
+    if (target instanceof HTMLElement) target.focus()
+  },
+)
 
 function clearAll() {
   internals.filters.clearAllFilters()
@@ -45,6 +102,7 @@ function getFilterLabel(definition: TableUiFilterDefinition) {
       dynamicSessionDefinition ||
       internals.filters.hasActiveUiFilters.value
     "
+    ref="bar"
     tag="div"
     :class="
       mergeDataListUiClass(
@@ -58,6 +116,7 @@ function getFilterLabel(definition: TableUiFilterDefinition) {
     enter-from-class="nut-dl-tag--hidden"
     leave-active-class="nut-dl-tag--leaving"
     leave-to-class="nut-dl-tag--hidden"
+    @before-leave="leaving.add($event)"
   >
     <component
       :is="resolveFilterTagComponent(definition)"
@@ -82,12 +141,7 @@ function getFilterLabel(definition: TableUiFilterDefinition) {
 
     <DynamicFilterPicker
       key="__add"
-      v-if="
-        props.showAdd &&
-        (internals.filterPresentation.dormantDynamicDefinitions.value.length ||
-          internals.filterPresentation.favoriteDefinitions.value.length ||
-          dynamicSessionDefinition)
-      "
+      v-if="addVisible"
       :definitions="internals.filterPresentation.dormantDynamicDefinitions.value"
       :session-definition="dynamicSessionDefinition"
       :get-label="getFilterLabel"
@@ -109,7 +163,7 @@ function getFilterLabel(definition: TableUiFilterDefinition) {
     </DynamicFilterPicker>
 
     <UButton
-      v-if="props.showClear && internals.filters.hasActiveUiFilters.value"
+      v-if="clearVisible"
       key="__clear"
       v-bind="
         mergeDataListProps<DataListButtonProps>(
