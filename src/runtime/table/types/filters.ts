@@ -153,6 +153,12 @@ export interface TableOptionFilterUiSelectionConfig {
   mode?: TableOptionFilterSelectionMode
   allowEmpty?: boolean
   max?: number
+  /**
+   * A « Select all » row above a multiple list. It ticks the options in view, so it follows the
+   * search, and unticks them once they all are. The `source.none` entry is never part of it. A
+   * paged remote list shows the row once every page is loaded, and `max` turns it off.
+   */
+  selectAll?: boolean
 }
 
 export interface TableOptionFilterUiTreeConfig {
@@ -482,6 +488,7 @@ export interface TableOptionFilterUiResolved {
     mode: 'single' | 'multiple'
     allowEmpty: boolean
     max: number | undefined
+    selectAll: boolean
   }
   row: {
     showCounts: boolean

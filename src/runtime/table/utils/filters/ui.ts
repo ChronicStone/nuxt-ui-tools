@@ -146,6 +146,7 @@ export function resolveOptionFilterUi(
       allowEmpty: selection.allowEmpty ?? true,
       max: selection.max,
       mode,
+      selectAll: selection.selectAll ?? false,
     },
     tree: {
       branchSelection: tree?.branchSelection ?? 'children',

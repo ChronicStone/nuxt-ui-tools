@@ -5,6 +5,8 @@ import USkeleton from '@nuxt/ui/components/Skeleton.vue'
 import { computed } from 'vue'
 import type { VNodeChild } from 'vue'
 
+import { useUiToolsLocale } from '#ui-tools/i18n'
+
 import { useDataListUi } from '../../../composables/use-data-list-ui'
 import { TABLE_FILTER_NONE_VALUE } from '../../../constants/query-state'
 import type {
@@ -36,10 +38,12 @@ const props = withDefaults(
     selectedIcon?: string
     truncate?: boolean
     renderTrailing?: (entry: TableFilterOptionEntry) => VNodeChild
+    /** Whether every option in view is picked; `null` leaves the « Select all » row out. */
+    selectAll?: boolean | 'indeterminate' | null
     size?: DataListControlSize
     ui?: DataListFilterEditorUi
   }>(),
-  { truncate: true },
+  { selectAll: null, truncate: true },
 )
 
 const emit = defineEmits<{
@@ -51,8 +55,10 @@ const emit = defineEmits<{
       sectionKey: string
     },
   ]
+  toggleAll: []
 }>()
 
+const { t } = useUiToolsLocale()
 const dataListUi = useDataListUi()
 const size = computed(
   () => props.size ?? dataListUi.ui.value.filterTags?.size ?? dataListUi.controlSize.value,
@@ -70,6 +76,44 @@ const geometry = computed(() => resolveDataListControlGeometry(size.value))
 
 <template>
   <div :class="mergeDataListUiClass('grid grid-cols-1 gap-0.5', undefined, ui?.list)">
+    <template v-if="props.selectAll !== null">
+      <div
+        :class="
+          mergeDataListUiClass(
+            `nut-dl-option flex min-w-0 cursor-pointer items-center rounded-md text-left text-default outline-none transition-colors hover:bg-elevated ${sizeClasses.option}`,
+            undefined,
+            ui?.option,
+          )
+        "
+        data-filter-option-select-all
+        @click="emit('toggleAll')"
+      >
+        <UCheckbox
+          :model-value="props.selectAll"
+          v-bind="checkboxProps"
+          :size="size"
+          :aria-label="t('table.filters.options.selectAll')"
+          :icon="props.selectedIcon"
+          :ui="{ base: ui?.optionCheckbox }"
+          @click.stop="emit('toggleAll')"
+        />
+        <span
+          :class="
+            mergeDataListUiClass(
+              `min-w-0 flex-1 truncate ${sizeClasses.optionLabel}`,
+              undefined,
+              ui?.optionLabel,
+            )
+          "
+        >
+          {{ t('table.filters.options.selectAll') }}
+        </span>
+      </div>
+      <div
+        :class="mergeDataListUiClass('my-1 border-t border-default', undefined, ui?.listDivider)"
+      />
+    </template>
+
     <template v-for="section in props.sections" :key="section.key">
       <div
         v-if="section.dividerBefore && section.entries.length"

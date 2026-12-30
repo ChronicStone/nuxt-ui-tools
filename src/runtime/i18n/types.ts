@@ -211,6 +211,8 @@ export interface UiToolsTableMessages {
       skippedHint: string
       /** The server skipped this filter's counts (too many results): options show without them. */
       countsSkipped: string
+      /** The row that ticks every option in view (`selection.selectAll`). */
+      selectAll: string
     }
     booleans: {
       true: string

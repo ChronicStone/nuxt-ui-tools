@@ -506,6 +506,15 @@ filter.option('certification', {
 - list presentation only (single and multiple selection); tree rows do not render it
 - it can also be set per operator under `editor.operators.<operator>.row`
 
+### Select All
+
+Set `editor.selection.selectAll: true` on a multiple list to put a « Select all » row above its options:
+
+- it ticks the options in view, so after a search it only acts on the matches; once they are all ticked it unticks them
+- the `source.none` entry is never part of it
+- a `source.remote` list shows the row once every page is loaded, usually after a search
+- it needs `mode: 'multiple'` and the list presentation, and is off when `selection.max` is set
+
 ### Remote Paginated Options
 
 Use `source.remote` when a list is too long to load at once (users, companies, projects). It follows the form engine's remote options and the shared `RemoteOptionsResult` contract:

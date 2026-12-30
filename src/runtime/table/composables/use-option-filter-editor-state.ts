@@ -303,6 +303,45 @@ export function useOptionFilterEditorState(options: UseOptionFilterEditorStatePa
     options.setSelectedValues([...options.selectedValues.value, value])
   }
 
+  /** The options « Select all » acts on: the list in view, without the `source.none` entry. */
+  const selectAllValues = computed(() => {
+    const { selection, presentation } = filterUi.value
+    const { enabled, hasMore } = optionSource.remote
+    const offered =
+      selection.selectAll &&
+      selection.mode === 'multiple' &&
+      isNullish(selection.max) &&
+      presentation !== 'tree' &&
+      !(enabled.value && hasMore.value)
+
+    return offered
+      ? displayEntries.value.flatMap((entry) =>
+          isNullish(entry.value) || entry.value === TABLE_FILTER_NONE_VALUE ? [] : [entry.value],
+        )
+      : []
+  })
+
+  const selectAllState = computed<boolean | 'indeterminate' | null>(() => {
+    const total = selectAllValues.value.length
+    if (total < 2) return null
+    const picked = selectAllValues.value.filter((value) =>
+      selectedValueKeys.value.has(String(value)),
+    ).length
+
+    return picked === total || (picked > 0 && 'indeterminate')
+  })
+
+  function toggleAll() {
+    const shown = new Set(selectAllValues.value.map(String))
+    const others = options.selectedValues.value.filter((value) => !shown.has(String(value)))
+    if (selectAllState.value !== true) {
+      options.setSelectedValues([...others, ...selectAllValues.value])
+      return
+    }
+    if (!filterUi.value.selection.allowEmpty && !others.length) return
+    options.setSelectedValues(others)
+  }
+
   function toggleTreeEntry(entry: {
     value?: PrimitiveFilterValue
     selectable: boolean
@@ -398,6 +437,8 @@ export function useOptionFilterEditorState(options: UseOptionFilterEditorStatePa
     flatRadioValue,
     optionSource,
     resetExpandedIds,
+    selectAllState,
+    toggleAll,
     toggleExpanded,
     toggleTreeEntry,
     toggleValue,

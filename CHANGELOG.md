@@ -1,3 +1,11 @@
+## v1.55.0
+
+[compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.54.1...v1.55.0)
+
+### 🚀 Enhancements
+
+- **table:** `selection.selectAll` on an option filter puts a « Select all » row above a multiple list. It ticks the options in view, so it follows the search, and unticks them once they all are. « None » stays out of it, and a paged remote list shows it once every page is loaded
+
 ## v1.54.1
 
 [compare changes](https://github.com/ChronicStone/nuxt-ui-tools/compare/v1.54.0...v1.54.1)
